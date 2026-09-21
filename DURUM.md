@@ -18,6 +18,18 @@ Debug'da hata verebilir, Finder'dan Raf'a sürükleme, Spotify açıkken Çalan.
 | Lisans | ✅ | Polar `license-keys/validate`, Keychain, 24 sa yeniden doğrulama, 7 gün offline grace; `FeatureGate` — free: Agent HUD + Notlar; Pro: Çalan, Raf, Oturum, Radar. `PerchPolarOrganizationID` boşken her şey free |
 | Ayarlar + Onboarding | ✅ | System Settings dili: Genel (girişte başlat, menü simgesi, 4 hover kaydırıcısı) / Kenarlar (8 zone haritası, sürükle-bırak, NSMenu) / Modüller (aç-kapa, Notlar klasörü, HUD tercihleri) / İzinler (AX, Otomasyon, Bildirim — sormadan okunur) / Hakkında. 4 adımlı onboarding; izin isteği artık orada. Kapalı modül zone'unu korur |
 
+### Kota gerçek zamanlı (gece)
+- **Claude Code:** keychain `Claude Code-credentials` (en yeni öğe) → `GET api.anthropic.com/api/oauth/usage`
+  (`anthropic-beta: oauth-2025-04-20`) → `limits[]` (session/weekly_all/weekly_opus, percent, resets_at);
+  fidelity `.official`. Keychain diyaloğu yalnız panel ilk açılışında / eylem düğmesinde;
+  zamanlayıcı okumaları etkileşimsiz, `security find-generic-password` yedek yolu (Codenotch).
+- **Codex:** `~/.codex/auth.json` → `GET chatgpt.com/backend-api/wham/usage` (`ChatGPT-Account-Id`)
+  → `rate_limit.primary_window/secondary_window`. API-anahtarı modunda rollout JSONL.
+- Kadans: 30 sn; panel açılınca `refreshIfStale(10)`; reset anında otomatik yoklama; 429'da
+  `Retry-After` beklemesi; ağ yoksa son resmî okuma `stale`. Uydurma sayı yok.
+- HUD: üstte "YANIT BEKLİYOR" (tıkla → uygulamayı öne al), "az önce" tazelik, canlı geri sayım;
+  "türetilmiş" → "tahmini" (resmî veride rozet yok). Çalan başlığında oynatıcının gerçek simgesi.
+
 ### Tasarım geçişi (akşam)
 - Paneller içeriği sarar (`hugsContent`, `HuggingScrollView`); `intrinsicSize` üst sınır.
 - İki agent, "görmeden düzeltme yok" kuralıyla (offscreen render → PNG → bak):
