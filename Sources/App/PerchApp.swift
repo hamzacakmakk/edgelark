@@ -139,7 +139,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(
+        // Marka işareti (kenara tünemiş kuş); katalogda yoksa SF Symbol yedeği.
+        let mark = NSImage(named: "MenuBarMark")
+        mark?.accessibilityDescription = "Perch"
+        item.button?.image = mark ?? NSImage(
             systemSymbolName: "bird",
             accessibilityDescription: "Perch"
         )
