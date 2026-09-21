@@ -33,10 +33,16 @@ public struct OnboardingView: View {
 
     /// - Parameters:
     ///   - model: Kenar haritası için ayar modeli.
+    ///   - initialStep: Açılışta gösterilecek adım; önizleme ve görsel testler için.
     ///   - onFinish: "Bitti" ya da son adımdan çıkışta çağrılır; pencereyi kapatır.
-    public init(model: SettingsModel, onFinish: @escaping () -> Void) {
+    public init(
+        model: SettingsModel,
+        initialStep: OnboardingStep = .welcome,
+        onFinish: @escaping () -> Void
+    ) {
         self.model = model
         self.onFinish = onFinish
+        _step = State(initialValue: initialStep)
     }
 
     public var body: some View {
