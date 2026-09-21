@@ -11,7 +11,7 @@ import Observation
 @Observable
 public final class ModuleRegistry {
     /// Yerleşimin saklandığı `UserDefaults` anahtarı.
-    public static let assignmentsDefaultsKey = "perch.shell.zoneAssignments"
+    nonisolated public static let assignmentsDefaultsKey = "perch.shell.zoneAssignments"
 
     /// Kayıtlı modüller.
     public private(set) var modules: [ModuleID: any WorkspaceModule] = [:]

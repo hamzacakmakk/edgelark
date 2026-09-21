@@ -2,7 +2,7 @@ import Foundation
 
 /// Kullanıcının o an içinde olduğu iş bağlamı. Context Engine üretir,
 /// tüm modüller buna göre yeniden şekillenir. Perch'in omurgası budur.
-public struct WorkContext: Equatable, Sendable {
+nonisolated public struct WorkContext: Equatable, Sendable {
     /// Ön plandaki uygulamanın bundle identifier'ı.
     public var frontmostBundleID: String?
     /// Ön plandaki uygulamanın görünen adı.
@@ -29,7 +29,7 @@ public struct WorkContext: Equatable, Sendable {
 }
 
 /// Çözümlenmiş bir çalışma projesi. Genellikle bir git deposu.
-public struct Project: Equatable, Hashable, Sendable, Identifiable {
+nonisolated public struct Project: Equatable, Hashable, Sendable, Identifiable {
     /// Depo kökünün dosya yolu.
     public var root: URL
     /// Görünen ad — genellikle kök klasörün adı.
@@ -48,7 +48,7 @@ public struct Project: Equatable, Hashable, Sendable, Identifiable {
 }
 
 /// Bir projenin git anlık görüntüsü. Ucuz olacak şekilde okunur, sık tazelenir.
-public struct GitStatus: Equatable, Hashable, Sendable {
+nonisolated public struct GitStatus: Equatable, Hashable, Sendable {
     public var branch: String?
     /// Çalışma ağacında değişmiş dosya sayısı.
     public var dirtyCount: Int

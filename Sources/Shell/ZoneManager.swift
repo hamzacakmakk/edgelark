@@ -66,13 +66,17 @@ public final class ZoneManager {
         registry.onAssignmentChange = { [weak self] zone in
             self?.assignmentDidChange(zone)
         }
+        installModuleRequestObservers()
     }
+
+    private var moduleObservers: [any NSObjectProtocol] = []
 
     deinit {
         MainActor.assumeIsolated {
             removeMonitors()
             tickTimer?.invalidate()
             cancelPermissionWatch?()
+            moduleObservers.forEach(NotificationCenter.default.removeObserver)
         }
     }
 
@@ -122,9 +126,46 @@ public final class ZoneManager {
         apply(state.open(zone, at: clock()))
     }
 
+    /// Tek bir zone'u kapatır (modülün kapatma isteği).
+    public func dismiss(_ zone: Zone) {
+        apply(state.dismiss(zone, at: clock()))
+    }
+
     /// Tüm panelleri kapatır (Escape, ekran kilidi vb.).
     public func dismissAll() {
         apply(state.reset())
+    }
+
+    // MARK: - Modül istekleri
+
+    /// Modüllerden gelen kapat/aç bildirimlerini dinler. Modüller Shell'i tanımaz;
+    /// yalnız `ModuleID` gönderir, zone eşlemesini registry yapar.
+    private func installModuleRequestObservers() {
+        let center = NotificationCenter.default
+        // `Notification` Sendable değil; kimlik closure sınırını geçmeden çıkarılır.
+        moduleObservers.append(center.addObserver(
+            forName: .perchModuleRequestsDismiss, object: nil, queue: .main
+        ) { [weak self] note in
+            let raw = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+            MainActor.assumeIsolated {
+                guard let self, let zone = self.zone(forModuleRawID: raw) else { return }
+                self.dismiss(zone)
+            }
+        })
+        moduleObservers.append(center.addObserver(
+            forName: .perchModuleRequestsExpand, object: nil, queue: .main
+        ) { [weak self] note in
+            let raw = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+            MainActor.assumeIsolated {
+                guard let self, let zone = self.zone(forModuleRawID: raw) else { return }
+                self.open(zone)
+            }
+        })
+    }
+
+    private func zone(forModuleRawID raw: String?) -> Zone? {
+        guard let raw else { return nil }
+        return registry.zone(for: ModuleID(raw))
     }
 
     /// Bir zone'un güncel fazı.
@@ -216,12 +257,19 @@ public final class ZoneManager {
 
     private func apply(_ outcome: ZoneHoverOutcome) {
         for change in outcome.changes {
-            presenter.apply(
-                change.phase,
-                to: change.zone,
-                module: registry.module(for: change.zone),
-                on: currentScreen
-            )
+            let module = registry.module(for: change.zone)
+            let wasOpen = phases[change.zone, default: .hidden].isOpen
+            let willBeOpen = change.phase.isOpen
+
+            // Yaşam döngüsü kancaları: modül açılmadan önce hazırlanır (odak, disk),
+            // kapanmadan önce bekleyen işini bitirir (kaydet).
+            if !wasOpen && willBeOpen {
+                module?.panelWillAppear(on: change.zone.edge)
+            } else if wasOpen && !willBeOpen {
+                module?.panelWillDisappear()
+            }
+
+            presenter.apply(change.phase, to: change.zone, module: module, on: currentScreen)
         }
         if !outcome.changes.isEmpty {
             phases = state.phases

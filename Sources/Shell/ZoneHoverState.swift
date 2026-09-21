@@ -216,6 +216,21 @@ public struct ZoneHoverState: Equatable, Sendable {
         return ZoneHoverOutcome(changes: changes, nextDeadline: nextDeadline())
     }
 
+    /// Tek bir zone'u kapat (modülün kendi kapatma isteği, ör. Escape). Pinli olsa
+    /// da kapanır; imleç hâlâ zone'un üstündeyse yeniden tetiklenmesin diye sayaçlar
+    /// sıfırlanır — kullanıcı çıkıp tekrar girmeden panel geri gelmez.
+    public mutating func dismiss(_ zone: Zone, at time: TimeInterval) -> ZoneHoverOutcome {
+        var changes: [ZoneHoverChange] = []
+        graceDeadlines[zone] = nil
+        if hoveredZone == zone {
+            armedAt = nil
+            peekAt = nil
+        }
+        set(.hidden, for: zone, into: &changes)
+        resolve(at: time, into: &changes)
+        return ZoneHoverOutcome(changes: changes, nextDeadline: nextDeadline())
+    }
+
     /// Her şeyi kapat. Ekran yapılandırması değişince veya izleme durdurulunca
     /// çağrılır; pinlenmiş paneller de kapanır.
     public mutating func reset() -> ZoneHoverOutcome {

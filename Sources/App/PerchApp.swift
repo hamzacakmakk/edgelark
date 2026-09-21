@@ -42,7 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Modüller birleştirildikçe buraya eklenir. Zone yerleşimini
     /// `ModuleRegistry` `preferredZones`'a göre kendi yapar.
     private func registerModules() {
-        registry.register([])
+        registry.register([
+            NotesModule(),
+        ])
     }
 
     private func installStatusItem() {

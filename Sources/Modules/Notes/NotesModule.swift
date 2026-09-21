@@ -2,23 +2,6 @@ import AppKit
 import Observation
 import SwiftUI
 
-// MARK: - Shell sözleşmesi
-
-public extension Notification.Name {
-    /// Bir modül panelinin kapatılmasını istiyor (ör. Notlar'da Escape).
-    ///
-    /// Modüller Shell'i doğrudan çağırmaz. Shell ya `NotesModule.onDismissRequest`
-    /// closure'ını kurar ya da bu bildirimi dinler; `userInfo` içinde
-    /// `PerchModuleNotification.moduleIDKey` anahtarıyla modül kimliği bulunur.
-    static let perchModuleRequestsDismiss = Notification.Name("com.hamzacakmak.perch.module.requestsDismiss")
-}
-
-/// Modül → Shell bildirimlerinin `userInfo` anahtarları.
-nonisolated public enum PerchModuleNotification {
-    /// Değer: `ModuleID.rawValue` (String).
-    public static let moduleIDKey = "perch.moduleID"
-}
-
 // MARK: - Notlar modülü
 
 /// Proje-scoped scratch notlar.
@@ -143,6 +126,11 @@ public final class NotesModule: WorkspaceModule {
     ///
     /// Dosya Perch dışında değiştiyse diskteki hâli kazanır; editörde yazılmamış
     /// metin varsa kaybolmaz, `## Perch'ten kurtarılan` başlığıyla altına eklenir.
+    public func panelWillAppear(on edge: ScreenEdge) {
+        hostEdge = edge
+        panelWillAppear()
+    }
+
     public func panelWillAppear() {
         requestFocus()
         enqueue { [weak self] in

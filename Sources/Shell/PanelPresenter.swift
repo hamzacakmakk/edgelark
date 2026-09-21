@@ -137,12 +137,17 @@ public final class PanelPresenter {
             screenID: layout.id
         )
         host.model.phase = phase
-        host.window.setInteractive(phase == .expanded || phase == .pinned)
+        host.window.setInteractive(phase.isOpen)
 
         if phase == .hidden {
             scheduleHide(host)
         } else {
             host.window.present()
+            // Nonactivating panel key olmadan içindeki metin alanı yazı alamaz.
+            // Uygulama aktive edilmez — yalnız bu panel klavye odağını alır.
+            if phase.isOpen, !host.window.isKeyWindow {
+                host.window.makeKey()
+            }
         }
     }
 

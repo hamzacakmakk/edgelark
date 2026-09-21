@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Bir modülün kararlı kimliği. Yapılandırmada ve kısayollarda bu değer saklanır,
 /// dolayısıyla asla değiştirilmez.
-public struct ModuleID: Hashable, Codable, Sendable, RawRepresentable {
+nonisolated public struct ModuleID: Hashable, Codable, Sendable, RawRepresentable {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
     public init(_ rawValue: String) { self.rawValue = rawValue }
@@ -16,7 +16,7 @@ public struct ModuleID: Hashable, Codable, Sendable, RawRepresentable {
 }
 
 /// Bir modüle dışarıdan gelen komut: kısayol, komut paleti veya başka bir modül.
-public enum ModuleIntent: Equatable, Sendable {
+nonisolated public enum ModuleIntent: Equatable, Sendable {
     /// Modülün ana eylemi — panel açıldığında odaklanılacak şey.
     case primary
     /// Serbest metin girdisi (komut paletinden).
@@ -62,9 +62,18 @@ public protocol WorkspaceModule: AnyObject, Observable {
 
     /// Dışarıdan komut geldi.
     func handle(_ intent: ModuleIntent) async
+
+    /// Panel görünür olmak üzere (`.expanded` veya `.pinned`'a geçiş). Modül odak
+    /// ister, diskten tazeler, veri çeker. `edge` panelin yaslandığı kenar.
+    func panelWillAppear(on edge: ScreenEdge)
+
+    /// Panel gizlenmek üzere. Modül bekleyen kayıtları yazar, zamanlayıcıları durdurur.
+    func panelWillDisappear()
 }
 
 public extension WorkspaceModule {
     var intrinsicSize: PanelSize { .regular }
     func handle(_ intent: ModuleIntent) async {}
+    func panelWillAppear(on edge: ScreenEdge) {}
+    func panelWillDisappear() {}
 }

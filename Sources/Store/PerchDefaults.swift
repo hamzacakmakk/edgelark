@@ -99,7 +99,7 @@ nonisolated public enum PerchDefaultsKeys {
     /// Panelde erişilebilir görev listesi gösterilsin mi?
     public static let notesShowsTaskList = PerchDefaultsKey<Bool>("notes.showsTaskList", default: true)
     /// Zone kimliği → modül kimliği eşleşmesi.
-    public static let zoneAssignments = PerchDefaultsKey<[String: String]>("zones.assignments", default: [:])
+    public static let zoneAssignments = PerchDefaultsKey<[String: String]>(ModuleRegistry.assignmentsDefaultsKey, default: [:])
 }
 
 // MARK: - Property wrapper

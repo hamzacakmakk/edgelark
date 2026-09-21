@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// Ekranın hangi kenarına yaslandığımız.
-public enum ScreenEdge: String, CaseIterable, Codable, Sendable {
+nonisolated public enum ScreenEdge: String, CaseIterable, Codable, Sendable {
     case top, bottom, leading, trailing
 
     /// Bu kenar boyunca paneller yatay mı dizilir?
@@ -11,7 +11,7 @@ public enum ScreenEdge: String, CaseIterable, Codable, Sendable {
 
 /// Bir kenar üzerindeki konum. Kenar Sistemi 8 zone'dan oluşur:
 /// 4 kenar ortası + 4 köşe.
-public enum ZoneAnchor: String, CaseIterable, Codable, Sendable {
+nonisolated public enum ZoneAnchor: String, CaseIterable, Codable, Sendable {
     /// Kenarın ortası.
     case center
     /// Kenarın başlangıç köşesi (üst/alt için sol, yan kenarlar için üst).
@@ -21,7 +21,7 @@ public enum ZoneAnchor: String, CaseIterable, Codable, Sendable {
 }
 
 /// Ekran çevresindeki tetikleme bölgesi. Her zone en fazla bir modül barındırır.
-public struct Zone: Hashable, Codable, Sendable, Identifiable {
+nonisolated public struct Zone: Hashable, Codable, Sendable, Identifiable {
     public let edge: ScreenEdge
     public let anchor: ZoneAnchor
 
@@ -42,7 +42,7 @@ public struct Zone: Hashable, Codable, Sendable, Identifiable {
 }
 
 /// Bir panelin açıkken talep ettiği boyut. Shell bunu ekrana sığacak şekilde kırpar.
-public struct PanelSize: Hashable, Sendable {
+nonisolated public struct PanelSize: Hashable, Sendable {
     public var width: CGFloat
     public var height: CGFloat
 
@@ -57,7 +57,7 @@ public struct PanelSize: Hashable, Sendable {
 }
 
 /// Panelin görünürlük aşaması. Shell yönetir, modüller yalnız okur.
-public enum PanelPhase: Equatable, Sendable {
+nonisolated public enum PanelPhase: Equatable, Sendable {
     /// Tamamen gizli.
     case hidden
     /// İmleç zone'a değdi; ince ipucu şeridi görünür.
@@ -66,4 +66,7 @@ public enum PanelPhase: Equatable, Sendable {
     case expanded
     /// Tam açık ve imleç çıkınca kapanmayacak şekilde pinlenmiş.
     case pinned
+
+    /// Panel içeriği görünür ve etkileşimli mi (`.expanded` veya `.pinned`).
+    public var isOpen: Bool { self == .expanded || self == .pinned }
 }
