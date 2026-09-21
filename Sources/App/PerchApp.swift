@@ -24,6 +24,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let presenter = PanelPresenter()
     private lazy var zoneManager = ZoneManager(presenter: presenter, registry: registry)
 
+    // Omurga: hangi projede olduğumuzu bilir, tüm modülleri yeniden kapsamlandırır.
+    private let contextEngine = ContextEngine()
+    private let agentHUD = AgentHUDModule()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         installStatusItem()
@@ -31,18 +35,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Onboarding (Faz 5) gelince izin isteği oraya taşınır; şimdilik ilk
         // açılışta sistem diyaloğu gösterilir, izin verilince kendiliğinden başlar.
         zoneManager.start(promptForPermission: true)
+        startContextEngine()
+        agentHUD.start()
         PerchLog.app.info("Perch başladı")
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        agentHUD.stop()
+        contextEngine.stop()
         zoneManager.stop()
         presenter.teardown()
+    }
+
+    /// Bağlam değişimini tek noktadan tüm modüllere yayar. Motor kendi debounce'unu
+    /// yapar ve aynı bağlamı iki kez yayınlamaz; burada ek filtre gerekmez.
+    private func startContextEngine() {
+        contextEngine.onChange = { [weak self] context in
+            self?.registry.contextDidChange(context)
+        }
+        contextEngine.start()
+        registry.contextDidChange(contextEngine.current)
     }
 
     /// Modüller birleştirildikçe buraya eklenir. Zone yerleşimini
     /// `ModuleRegistry` `preferredZones`'a göre kendi yapar.
     private func registerModules() {
         registry.register([
+            agentHUD,
             NotesModule(),
         ])
     }

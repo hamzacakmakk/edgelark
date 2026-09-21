@@ -4,19 +4,9 @@ import SwiftUI
 
 // MARK: - Shell sözleşmesi
 
+// `perchModuleRequestsExpand` Core'da (`ModuleNotifications.swift`) tanımlıdır;
+// bu modül `userInfo`'ya ek olarak `reason` ve `sessionID` de koyar.
 public extension Notification.Name {
-    /// Bir modül, panelinin açılmasını istiyor.
-    ///
-    /// Shell bunu dinler ve ilgili modülün panelini `expanded` aşamasına getirir.
-    /// Modül Shell'i **doğrudan çağırmaz**; tek bağ bu bildirimdir.
-    ///
-    /// `userInfo`:
-    /// - ``PerchNotificationKey/moduleID``: `ModuleID.rawValue` (String)
-    /// - ``PerchNotificationKey/reason``: neden açıldığı (String)
-    /// - ``PerchNotificationKey/sessionID``: varsa ilgili oturum (String)
-    static let perchModuleRequestsExpand =
-        Notification.Name("com.hamzacakmak.perch.module.requestsExpand")
-
     /// Bir agent oturumu koşmayı bıraktı (bitti ya da girdi bekliyor).
     ///
     /// Bilgilendirmedir: Session ve Günün Özeti modülleri de bunu dinleyebilir.
@@ -30,7 +20,8 @@ public extension Notification.Name {
 /// ``Notification/userInfo`` anahtarları. Değerlerin tamamı `String`'dir —
 /// bildirimler süreç içi ama aktörler arası geçtiği için basit tutulur.
 nonisolated public enum PerchNotificationKey {
-    public static let moduleID = "moduleID"
+    /// Shell'in okuduğu anahtarla aynı — bkz. `PerchModuleNotification.moduleIDKey`.
+    public static let moduleID = PerchModuleNotification.moduleIDKey
     public static let reason = "reason"
     public static let providerID = "providerID"
     public static let sessionID = "sessionID"
