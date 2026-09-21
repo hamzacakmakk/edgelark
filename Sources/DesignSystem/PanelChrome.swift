@@ -14,6 +14,9 @@ public struct PanelChrome<Content: View, Actions: View>: View {
     private let title: String
     private let symbol: String
     private let subtitle: String?
+    /// Metin yerine küçük bir görünüm (ör. oynatıcı simgesi + ad). Verilmişse
+    /// `subtitle` metni çizilmez.
+    private let subtitleView: AnyView?
     private let content: Content
     private let actions: Actions
 
@@ -36,6 +39,32 @@ public struct PanelChrome<Content: View, Actions: View>: View {
         self.title = title
         self.symbol = symbol
         self.subtitle = subtitle
+        self.subtitleView = nil
+        self.content = content()
+        self.actions = actions()
+    }
+
+    /// Alt başlık olarak metin yerine küçük bir görünüm alan biçim — örneğin
+    /// Çalan panelinde oynatıcının simgesi + adı. Görünüm caption ölçeğinde ve
+    /// ikincil renkte çizilir; tek satır kalır. Sözleşmedeki asıl imzaya **ek**tir.
+    ///
+    /// - Parameters:
+    ///   - title: Panel başlığı.
+    ///   - symbol: Başlığın solundaki SF Symbol adı.
+    ///   - subtitleView: Başlığın altındaki bağlam satırı; genelde bir `HStack`.
+    ///   - content: Panelin gövdesi.
+    ///   - actions: Alt eylem çubuğu.
+    public init(
+        title: String,
+        symbol: String,
+        @ViewBuilder subtitleView: () -> some View,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.title = title
+        self.symbol = symbol
+        self.subtitle = nil
+        self.subtitleView = AnyView(subtitleView())
         self.content = content()
         self.actions = actions()
     }
@@ -79,7 +108,11 @@ public struct PanelChrome<Content: View, Actions: View>: View {
                 Text(title)
                     .font(.perchPanelTitle)
                     .foregroundStyle(.primary)
-                if let subtitle {
+                if let subtitleView {
+                    subtitleView
+                        .font(.perchCaption)
+                        .foregroundStyle(.secondary)
+                } else if let subtitle {
                     Text(subtitle)
                         .font(.perchCaption)
                         .foregroundStyle(.secondary)
@@ -139,6 +172,16 @@ public extension PanelChrome where Actions == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.init(title: title, symbol: symbol, subtitle: subtitle, content: content) { EmptyView() }
+    }
+
+    /// Alt eylem çubuğu olmayan, alt başlığı görünüm olan panel.
+    init(
+        title: String,
+        symbol: String,
+        @ViewBuilder subtitleView: () -> some View,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(title: title, symbol: symbol, subtitleView: subtitleView, content: content) { EmptyView() }
     }
 }
 

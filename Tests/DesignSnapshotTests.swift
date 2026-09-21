@@ -196,6 +196,24 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         await coordinator.refresh()
         XCTAssertNotNil(module.projectPreset)
         try await SnapshotSupport.panel(module, name: "nowplaying-preset", edge: .bottom)
+        // Kapak yok: çipte kapak kutusu yerine oynatıcının kendi simgesi.
+        try await SnapshotSupport.peek(module.peekView, name: "nowplaying-peek-no-artwork", edge: .bottom)
+
+        // Müzik'te çalıyor: alt başlıkta ve peek rozetinde Müzik'in simgesi (her Mac'te kurulu).
+        let musicPlayer = SnapshotFakePlayer(id: .appleMusic, snapshot: NowPlayingSnapshot(
+            playerID: .appleMusic, trackID: "1234", title: "Gymnopédie No. 1",
+            artist: "Erik Satie", album: "Gymnopédies", artwork: artwork, artworkURL: nil,
+            duration: 200, position: 45, isPlaying: true, volume: 40
+        ))
+        let musicCoordinator = MediaCoordinator(players: [musicPlayer], defaults: defaults)
+        let musicModule = NowPlayingModule(coordinator: musicCoordinator, presets: FocusPresetStore(defaults: SnapshotSupport.isolatedDefaults()))
+        musicModule.panelWillAppear(on: .bottom)
+        musicCoordinator.stop()
+        await musicCoordinator.refresh()
+        XCTAssertEqual(musicCoordinator.activePlayerID, .appleMusic)
+        XCTAssertNotNil(MediaPlayerID.appleMusic.appIcon, "Müzik her Mac'te kurulu; simgesi sistemden okunmalı")
+        try await SnapshotSupport.panel(musicModule, name: "nowplaying-music", edge: .bottom)
+        try await SnapshotSupport.peek(musicModule.peekView, name: "nowplaying-peek-music", edge: .bottom)
 
         // Boş durum: oynatıcı çalışmıyor.
         let idlePlayer = SnapshotFakePlayer(id: .spotify, snapshot: nil, isRunning: false)
