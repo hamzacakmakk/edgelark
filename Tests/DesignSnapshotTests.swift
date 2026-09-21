@@ -395,6 +395,87 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         await emptyModule.awaitPendingWork()
         try await SnapshotSupport.panel(emptyModule, name: "clipboard-empty", edge: .bottom)
         try await SnapshotSupport.peek(emptyModule.peekView, name: "clipboard-peek-empty", edge: .bottom)
+
+    // MARK: Takvim
+
+    @MainActor
+    func testCalendarSnapshots() async throws {
+        let now = Date.now
+        let calendar = Calendar.current
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        func color(_ ns: NSColor) -> CalendarColor? { CalendarColor(cgColor: ns.cgColor) }
+        func event(
+            _ id: String, _ title: String, _ start: Date, minutes: Int = 30,
+            allDay: Bool = false, color: CalendarColor? = nil, notes: String? = nil
+        ) -> CalendarEvent {
+            CalendarEvent(
+                eventIdentifier: id, title: title, start: start,
+                end: start.addingTimeInterval(TimeInterval(minutes * 60)),
+                isAllDay: allDay, calendarTitle: "İş", calendarColor: color, notes: notes
+            )
+        }
+        let blue = color(.systemBlue), green = color(.systemGreen), purple = color(.systemPurple)
+        let events = [
+            event("standup", "Standup", now.addingTimeInterval(15 * 60 + 20), minutes: 15, color: blue,
+                  notes: "Katıl: https://us02web.zoom.us/j/81234567890?pwd=abc"),
+            event("review", "Perch tasarım incelemesi", now.addingTimeInterval(2 * 3600), minutes: 45, color: purple),
+            event("client", "Müşteri görüşmesi", now.addingTimeInterval(3 * 3600), color: green),
+            event("release", "Sürüm haftası", calendar.startOfDay(for: now), minutes: 24 * 60, allDay: true, color: green),
+            event("plan", "Sprint planlama", tomorrow.addingTimeInterval(9 * 3600), minutes: 60, color: blue),
+            event("one", "1:1 — Ayşe", tomorrow.addingTimeInterval(11 * 3600), color: purple),
+            event("retro", "Retro", tomorrow.addingTimeInterval(15 * 3600), color: blue),
+            event("demo", "Demo", tomorrow.addingTimeInterval(17 * 3600), color: blue),
+        ]
+
+        func makeModule(_ source: StaticCalendarSource) -> CalendarModule {
+            let defaults = SnapshotSupport.isolatedDefaults()
+            defaults.set(0, forKey: PerchDefaultsKeys.calendarRevealMinutesBefore.name)
+            return CalendarModule(source: source, defaults: defaults, notificationCenter: NotificationCenter())
+        }
+
+        let module = makeModule(StaticCalendarSource(events: events))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.panelWillAppear(on: .top)
+        await module.ensureAccessAndRefresh()
+        XCTAssertEqual(module.agenda.next?.title, "Standup")
+        try await SnapshotSupport.panel(module, name: "calendar-next", edge: .top)
+        try await SnapshotSupport.peek(module.peekView, name: "calendar-peek", edge: .top)
+        module.stop()
+
+        // 5 dk kala turuncu; sürerken "şimdi".
+        let soon = makeModule(StaticCalendarSource(events: [
+            event("standup", "Standup", now.addingTimeInterval(4 * 60), minutes: 15, color: blue,
+                  notes: "https://meet.google.com/abc-defg-hij"),
+        ]))
+        await soon.ensureAccessAndRefresh()
+        try await SnapshotSupport.panel(soon, name: "calendar-soon", edge: .top)
+        try await SnapshotSupport.peek(soon.peekView, name: "calendar-peek-soon", edge: .top)
+        soon.stop()
+
+        let ongoing = makeModule(StaticCalendarSource(events: [
+            event("standup", "Standup", now.addingTimeInterval(-3 * 60), minutes: 15, color: blue),
+        ]))
+        await ongoing.ensureAccessAndRefresh()
+        try await SnapshotSupport.panel(ongoing, name: "calendar-ongoing", edge: .top)
+        try await SnapshotSupport.peek(ongoing.peekView, name: "calendar-peek-now", edge: .top)
+        ongoing.stop()
+
+        let empty = makeModule(StaticCalendarSource(events: []))
+        await empty.ensureAccessAndRefresh()
+        XCTAssertTrue(empty.agenda.isEmpty)
+        try await SnapshotSupport.panel(empty, name: "calendar-empty", edge: .top)
+        try await SnapshotSupport.peek(empty.peekView, name: "calendar-peek-empty", edge: .top)
+        empty.stop()
+
+        let denied = makeModule(StaticCalendarSource(status: .denied, events: events))
+        await denied.ensureAccessAndRefresh()
+        XCTAssertEqual(denied.authorization, .denied)
+        try await SnapshotSupport.panel(denied, name: "calendar-denied", edge: .top)
+        denied.stop()
+
+        // İzin henüz sorulmadı: gerekçe metni.
+        let rationale = makeModule(StaticCalendarSource(status: .notDetermined, events: events))
+        try await SnapshotSupport.panel(rationale, name: "calendar-permission", edge: .top)
     }
 }
 
