@@ -420,9 +420,15 @@ private struct ProviderSection: View {
         .accessibilityHint("Bu sağlayıcıyı yeniden yoklar")
     }
 
-    /// Alt satır: sadakat rozeti + durum özeti.
+    /// Alt satır: verinin kaynağı + durum özeti. Resmî (satıcı API'si) veride kaynak
+    /// yazılmaz; yerel loglardan tahmin ediliyorsa "tahmini", elle girildiyse "elle".
     private var subtitle: String {
-        var parts = [snapshot.fidelity.badge]
+        var parts: [String] = []
+        switch snapshot.fidelity {
+        case .official: break
+        case .derived: parts.append("tahmini")
+        case .manual: parts.append("elle")
+        }
         if let summary = snapshot.status.localizedSummary { parts.append(summary) }
         return parts.joined(separator: " · ")
     }

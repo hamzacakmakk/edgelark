@@ -17,6 +17,8 @@ public struct PanelChrome<Content: View, Actions: View>: View {
     /// Metin yerine küçük bir görünüm (ör. oynatıcı simgesi + ad). Verilmişse
     /// `subtitle` metni çizilmez.
     private let subtitleView: AnyView?
+    /// Verilirse başlığın solundaki SF Symbol yerine çizilir (ör. oynatıcının simgesi).
+    private let iconView: AnyView?
     private let content: Content
     private let actions: Actions
 
@@ -40,6 +42,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
         self.symbol = symbol
         self.subtitle = subtitle
         self.subtitleView = nil
+        self.iconView = nil
         self.content = content()
         self.actions = actions()
     }
@@ -65,6 +68,27 @@ public struct PanelChrome<Content: View, Actions: View>: View {
         self.symbol = symbol
         self.subtitle = nil
         self.subtitleView = AnyView(subtitleView())
+        self.iconView = nil
+        self.content = content()
+        self.actions = actions()
+    }
+
+    /// Başlık simgesi olarak SF Symbol yerine özel bir görünüm alan biçim — Çalan
+    /// panelinde oynatıcının gerçek uygulama simgesi. 20×20 pt'ye sığdırılır.
+    /// Sözleşmedeki asıl imzaya **ek**tir.
+    public init(
+        title: String,
+        symbol: String,
+        @ViewBuilder icon: () -> some View,
+        @ViewBuilder subtitleView: () -> some View,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.title = title
+        self.symbol = symbol
+        self.subtitle = nil
+        self.subtitleView = AnyView(subtitleView())
+        self.iconView = AnyView(icon())
         self.content = content()
         self.actions = actions()
     }
@@ -98,11 +122,17 @@ public struct PanelChrome<Content: View, Actions: View>: View {
 
     private var header: some View {
         HStack(spacing: Metrics.grid) {
-            Image(systemName: symbol)
-                .symbolRenderingMode(.hierarchical)
-                .font(.perchPanelTitle)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+            if let iconView {
+                iconView
+                    .frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: symbol)
+                    .symbolRenderingMode(.hierarchical)
+                    .font(.perchPanelTitle)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
 
             VStack(alignment: .leading, spacing: Metrics.grid / 4) {
                 Text(title)

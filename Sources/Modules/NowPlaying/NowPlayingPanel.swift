@@ -29,6 +29,7 @@ public struct NowPlayingPanel: View {
         PanelChrome(
             title: module.title,
             symbol: module.symbolName,
+            icon: { headerIcon },
             subtitleView: { subtitleView }
         ) {
             VStack(alignment: .leading, spacing: Metrics.grid) {
@@ -58,12 +59,21 @@ public struct NowPlayingPanel: View {
 
     /// Alt başlık: aktif oynatıcının simgesi + adı ("ne çalıyorsa oraya"); oynatıcı
     /// yoksa aktif proje. Simge sistemden gelir, ad metin olarak kalır (VoiceOver).
+    /// Başlık simgesi: oynatıcı varsa onun gerçek uygulama simgesi, yoksa nota.
+    @ViewBuilder private var headerIcon: some View {
+        if let player = module.coordinator.activePlayerID {
+            PlayerIconView(player: player, size: 20)
+        } else {
+            Image(systemName: module.symbolName)
+                .symbolRenderingMode(.hierarchical)
+                .font(.perchPanelTitle)
+                .foregroundStyle(.secondary)
+        }
+    }
+
     @ViewBuilder private var subtitleView: some View {
         if let player = module.coordinator.activePlayerID {
-            HStack(spacing: Metrics.grid / 2) {
-                PlayerIconView(player: player, size: Metrics.grid * 2)
-                Text(player.displayName)
-            }
+            Text(player.displayName)
         } else if let name = module.context.project?.name {
             Text(name)
         }
