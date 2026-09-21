@@ -267,13 +267,51 @@ private struct StepDots: View {
     }
 }
 
-/// Kenar sisteminin çizimi: ekranı temsil eden yuvarlak dikdörtgen ve dört kenarın
-/// ortasında accent renkli ipucu şeritleri. Resim dosyası yok.
+/// Karşılama çizimi: marka işaretinin büyük hâli — ekranı temsil eden yuvarlak
+/// dikdörtgen, üst kenarına tünemiş kuş ve dört kenarda ipucu şeritleri. Marka rengi
+/// burada serbest (`PLAN.md` §5.5); işaretin geometrisi `Scripts/render-icon.swift` ile
+/// aynıdır (`docs/design/brand.md`). Resim dosyası yok.
 private struct EdgeSystemIllustration: View {
+    /// Marka gradyanı: gece mavisi → menekşe (ikon zemini).
+    private static let night = Color(red: 0x1A / 255, green: 0x22 / 255, blue: 0x56 / 255)
+    private static let violet = Color(red: 0x5A / 255, green: 0x3C / 255, blue: 0xC8 / 255)
+    /// Kuş koyu pencere zemininde de seçilsin diye gradyanın açık ucu.
+    private static let lilac = Color(red: 0x7B / 255, green: 0x61 / 255, blue: 0xFF / 255)
+
+    private static let birdSize = CGSize(width: 84, height: 65)
+
     var body: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(.quaternary)
-            .strokeBorder(.separator, lineWidth: 1)
+        VStack(spacing: 0) {
+            bird
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, 36)
+                // Ayaklar ekranın üst çizgisine basar.
+                .padding(.bottom, -3)
+                .zIndex(1)
+            screen
+        }
+    }
+
+    private var bird: some View {
+        PerchBirdShape()
+            .fill(LinearGradient(colors: [Self.lilac, Self.violet], startPoint: .top, endPoint: .bottom))
+            .overlay {
+                // Göz: zemini gösteren küçük delik.
+                GeometryReader { proxy in
+                    Circle()
+                        .frame(width: proxy.size.width * 0.075, height: proxy.size.width * 0.075)
+                        .position(x: proxy.size.width * 0.72, y: proxy.size.height * 0.16)
+                        .blendMode(.destinationOut)
+                }
+            }
+            .compositingGroup()
+            .frame(width: Self.birdSize.width, height: Self.birdSize.height)
+    }
+
+    private var screen: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(LinearGradient(colors: [Self.night, Self.violet], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .strokeBorder(.white.opacity(0.18), lineWidth: 1)
             .overlay(alignment: .top) { horizontalStrip.padding(.top, Metrics.grid / 2) }
             .overlay(alignment: .bottom) { horizontalStrip.padding(.bottom, Metrics.grid / 2) }
             .overlay(alignment: .leading) { verticalStrip.padding(.leading, Metrics.grid / 2) }
@@ -282,14 +320,44 @@ private struct EdgeSystemIllustration: View {
 
     private var horizontalStrip: some View {
         Capsule()
-            .fill(.tint)
+            .fill(.white.opacity(0.7))
             .frame(width: Metrics.peekLength, height: Metrics.peekThickness)
     }
 
     private var verticalStrip: some View {
         Capsule()
-            .fill(.tint)
+            .fill(.white.opacity(0.7))
             .frame(width: Metrics.peekThickness, height: Metrics.peekLength)
+    }
+}
+
+/// Marka kuşu: sağa bakan, tombul; ayakları çerçevenin alt kenarına değer.
+/// Noktalar `Scripts/render-icon.swift` › `birdPath` ile birebir aynıdır.
+private struct PerchBirdShape: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height)
+        }
+        var path = Path()
+        path.move(to: p(1.00, 0.28))
+        path.addLine(to: p(0.85, 0.36))
+        path.addCurve(to: p(0.62, 0.88), control1: p(0.93, 0.56), control2: p(0.86, 0.86))
+        path.addCurve(to: p(0.22, 0.68), control1: p(0.42, 0.90), control2: p(0.30, 0.80))
+        path.addLine(to: p(0.02, 0.76))
+        path.addLine(to: p(0.00, 0.62))
+        path.addCurve(to: p(0.50, 0.30), control1: p(0.18, 0.44), control2: p(0.34, 0.30))
+        path.addCurve(to: p(0.70, 0.02), control1: p(0.48, 0.14), control2: p(0.58, 0.02))
+        path.addCurve(to: p(0.86, 0.20), control1: p(0.80, 0.02), control2: p(0.86, 0.10))
+        path.closeSubpath()
+        let legWidth = rect.width * 0.055
+        for x in [0.44, 0.58] as [CGFloat] {
+            let top = p(x, 0.80)
+            path.addRoundedRect(
+                in: CGRect(x: top.x - legWidth / 2, y: top.y, width: legWidth, height: rect.maxY - top.y),
+                cornerSize: CGSize(width: legWidth / 2, height: legWidth / 2)
+            )
+        }
+        return path
     }
 }
 
