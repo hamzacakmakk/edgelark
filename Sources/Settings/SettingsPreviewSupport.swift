@@ -1,0 +1,54 @@
+#if DEBUG
+import Foundation
+
+/// Önizlemeler için sistemden bağımsız bağımlılıklar.
+extension SettingsModel {
+    /// Geçici bir `UserDefaults` suite'i, dört örnek modül ve sahte izin/giriş
+    /// öğesi kaynaklarıyla kurulmuş model. Her erişim yeni bir örnek verir.
+    static var preview: SettingsModel {
+        let suite = "com.hamzacakmak.perch.preview"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+
+        let registry = ModuleRegistry(defaults: defaults)
+        let settings = PerchSettings(defaults: defaults)
+        let modules = [
+            ModuleDescriptor(id: .notes, title: "Notlar", symbolName: "note.text"),
+            ModuleDescriptor(id: .agentHUD, title: "Agent'lar", symbolName: "circle.hexagongrid"),
+            ModuleDescriptor(id: .nowPlaying, title: "Çalan", symbolName: "music.note"),
+            ModuleDescriptor(id: .shelf, title: "Raf", symbolName: "tray"),
+        ]
+        registry.assign(.notes, to: Zone(.leading, .center))
+        registry.assign(.agentHUD, to: Zone(.top, .center))
+        registry.assign(.shelf, to: Zone(.trailing, .center))
+
+        return SettingsModel(
+            registry: registry,
+            settings: settings,
+            moduleDescriptors: modules,
+            agentHUDPreferences: AgentHUDPreferences(defaults: defaults),
+            loginItem: PreviewLoginItem(),
+            permissionProbe: PreviewPermissionProbe()
+        )
+    }
+}
+
+/// `SMAppService`'e dokunmayan giriş öğesi.
+final class PreviewLoginItem: LoginItemController {
+    var status: LaunchAtLoginStatus = .notRegistered
+    deinit {}
+    func register() throws { status = .enabled }
+    func unregister() throws { status = .notRegistered }
+}
+
+/// Sabit izin durumları veren yoklayıcı.
+final class PreviewPermissionProbe: PermissionProbe {
+    deinit {}
+    func accessibilityGranted() -> Bool { true }
+    func notificationStatus() async -> NotificationPermissionStatus { .notDetermined }
+    func requestNotifications() async -> NotificationPermissionStatus { .authorized }
+    func automationStatus(for target: AutomationTarget) -> AutomationPermissionStatus {
+        target == .spotify ? .appNotRunning : .granted
+    }
+}
+#endif
