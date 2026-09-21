@@ -1,0 +1,425 @@
+import AppKit
+import SwiftUI
+
+// MARK: - Peek
+
+/// Pano modülünün kapalıyken kenarda görünen ipucu: son kopyanın tür simgesi.
+/// Sayı rozeti yok — geçmişin kaç öğe olduğu bilgi değil, gürültü.
+public struct ClipboardPeek: View {
+    private let edge: ScreenEdge
+    private let symbol: String?
+
+    /// - Parameters:
+    ///   - edge: Şeridin yaslandığı kenar.
+    ///   - symbol: Son öğenin tür simgesi; geçmiş boşsa modül simgesi.
+    public init(edge: ScreenEdge, symbol: String?) {
+        self.edge = edge
+        self.symbol = symbol
+    }
+
+    public var body: some View {
+        PeekStripLayout(edge: edge) {
+            Image(systemName: symbol ?? "doc.on.clipboard")
+                .symbolRenderingMode(.hierarchical)
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .animation(Motion.value, value: symbol)
+    }
+}
+
+// MARK: - Panel
+
+/// Pano panelinin tamamı: arama, bölümlü liste, eylem çubuğu.
+///
+/// Tıklanan satır panoya geri konur ve panel kapanır. Klavye: yazmak arar, ↑/↓
+/// seçer, Return geri koyar, ⌘1–⌘9 ilk dokuz öğeyi doğrudan geri koyar, Escape
+/// önce aramayı temizler sonra paneli kapatır (monitör modülde).
+public struct ClipboardPanel: View {
+    private let module: ClipboardModule
+
+    @FocusState private var isSearchFocused: Bool
+    @State private var confirmsClear = false
+    @State private var confirmResetTask: Task<Void, Never>?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(module: ClipboardModule) {
+        self.module = module
+    }
+
+    public var body: some View {
+        PanelChrome(
+            title: module.title,
+            symbol: module.symbolName,
+            subtitle: module.scopeTitle
+        ) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        } actions: {
+            statusLabel
+            Spacer(minLength: Metrics.grid)
+            clearButton
+        }
+        .background {
+            ClipboardWindowReader { module.hostWindow = $0 }
+        }
+        .onExitCommand { module.requestDismiss() }
+    }
+
+    // MARK: Gövde
+
+    @ViewBuilder private var content: some View {
+        if module.items.isEmpty {
+            PerchEmptyState(
+                "Pano geçmişi boş",
+                symbol: "doc.on.clipboard",
+                description: "Kopyaladıkların burada, projeye göre birikir. Tıkla, panoya geri koy."
+            )
+        } else {
+            VStack(alignment: .leading, spacing: Metrics.grid) {
+                searchField
+                if module.sections.isEmpty {
+                    PerchEmptyState(
+                        "Sonuç yok",
+                        symbol: "magnifyingglass",
+                        description: "“\(module.searchQuery)” ile eşleşen kopya bulunamadı."
+                    )
+                } else {
+                    list
+                }
+            }
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: Metrics.grid / 2 + Metrics.grid / 4) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField("Geçmişte ara", text: queryBinding)
+                .textFieldStyle(.plain)
+                .font(.perchRowTitle)
+                .focused($isSearchFocused)
+                .accessibilityLabel("Pano geçmişinde ara")
+                .onSubmit { module.restoreSelected() }
+            if !module.searchQuery.isEmpty {
+                Button {
+                    module.searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.borderless)
+                .help("Aramayı temizle")
+                .accessibilityLabel("Aramayı temizle")
+            }
+        }
+        .padding(.horizontal, Metrics.grid)
+        .frame(minHeight: Metrics.rowHeight)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.cornerInner, style: .continuous)
+                .fill(.quaternary.opacity(0.6))
+        )
+        .onAppear { isSearchFocused = true }
+        .onChange(of: module.focusToken) { isSearchFocused = true }
+    }
+
+    private var queryBinding: Binding<String> {
+        Binding(
+            get: { module.searchQuery },
+            set: { module.searchQuery = $0 }
+        )
+    }
+
+    private var list: some View {
+        ScrollViewReader { proxy in
+            HuggingScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    let sections = module.sections
+                    let hasProject = module.activeProject != nil
+                    section("Sabitlenenler", sections.pinned, isFirst: true)
+                    section("Bu proje", sections.project, isFirst: sections.pinned.isEmpty)
+                    section(
+                        hasProject || !sections.pinned.isEmpty ? "Diğer" : "Geçmiş",
+                        sections.other,
+                        isFirst: sections.pinned.isEmpty && sections.project.isEmpty
+                    )
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .onChange(of: module.selectedIndex) { _, index in
+                let ordered = module.sections.ordered
+                guard ordered.indices.contains(index) else { return }
+                withAnimation(Motion.adaptive(Motion.value, reduceMotion: reduceMotion)) {
+                    proxy.scrollTo(ordered[index].id)
+                }
+            }
+        }
+        .animation(Motion.adaptive(Motion.value, reduceMotion: reduceMotion), value: module.items.map(\.id))
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, _ items: [ClipboardItem], isFirst: Bool) -> some View {
+        if !items.isEmpty {
+            PerchSectionHeader(title) {
+                PerchBadge("\(items.count)")
+            }
+            .accessibilityLabel("\(title), \(items.count) öğe")
+            .padding(.top, isFirst ? 0 : Metrics.grid)
+            ForEach(items) { item in
+                ClipboardRow(item: item, module: module)
+                    .id(item.id)
+            }
+        }
+    }
+
+    // MARK: Alt çubuk
+
+    @ViewBuilder private var statusLabel: some View {
+        if let errorMessage = module.errorMessage {
+            Label(errorMessage, systemImage: "exclamationmark.triangle")
+                .font(.perchCaption)
+                .foregroundStyle(.red)
+                .accessibilityLabel("Hata: \(errorMessage)")
+        } else if let message = module.transientMessage {
+            Text(message)
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+                .transition(.opacity)
+        } else if !module.searchQuery.isEmpty {
+            Text("\(module.sections.count) sonuç · ↩ geri koy")
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+        } else if !module.items.isEmpty {
+            Text("\(module.items.count) öğe · ⌘1–9 geri koy")
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+        } else {
+            Text(module.isWatching ? "Pano izleniyor" : "Boş")
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// İki adımlı temizleme: ilk tık "Temizle?" sorusuna döner, 3 sn içinde ikinci
+    /// tık sabitlenmemiş tüm öğeleri siler.
+    @ViewBuilder private var clearButton: some View {
+        if module.items.contains(where: { !$0.isPinned }) {
+            clearButtonBody
+        }
+    }
+
+    private var clearButtonBody: some View {
+        Button {
+            if confirmsClear {
+                module.clearHistory()
+                confirmsClear = false
+                confirmResetTask?.cancel()
+            } else {
+                confirmsClear = true
+                confirmResetTask?.cancel()
+                confirmResetTask = Task {
+                    try? await Task.sleep(for: .seconds(3))
+                    guard !Task.isCancelled else { return }
+                    confirmsClear = false
+                }
+            }
+        } label: {
+            if confirmsClear {
+                Text("Temizle?")
+                    .foregroundStyle(.red)
+            } else {
+                Image(systemName: "trash")
+            }
+        }
+        .help("Sabitlenmemiş tüm kopyaları temizle")
+        .accessibilityLabel(confirmsClear ? "Temizlemeyi onayla" : "Geçmişi temizle")
+        .accessibilityHint("Sabitlenen öğeler kalır")
+    }
+}
+
+// MARK: - Satır
+
+/// Tek geçmiş öğesi: tür simgesi, iki satırlık önizleme, kaynak uygulama simgesi
+/// ve göreli zaman.
+///
+/// Tıkla → panoya geri koy. Dışarıya sürüklenebilir; sağ tık menüsü ve VoiceOver
+/// eylemleri sabitle/sil/Rafa gönder sunar.
+struct ClipboardRow: View {
+    let item: ClipboardItem
+    let module: ClipboardModule
+
+    @State private var isHovered = false
+
+    /// Kaynak uygulama simgesinin kenarı.
+    private static let appIconSize: CGFloat = 14
+    private static let locale = Locale(identifier: "tr_TR")
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.grid) {
+            Image(systemName: item.symbolName)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.secondary)
+                .frame(width: Metrics.grid * 2 + Metrics.grid / 2, alignment: .center)
+                .accessibilityHidden(true)
+
+            Text(item.preview)
+                .font(item.isCodeLike ? .perchMono : .perchRowTitle)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: Metrics.grid / 2) {
+                if let icon = ClipboardAppIcons.icon(for: item.sourceBundleID) {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: Self.appIconSize, height: Self.appIconSize)
+                        .accessibilityHidden(true)
+                }
+                // SwiftUI biçimin kendi yerel ayarını ortamınkiyle ezer; Türkçe ortamdan verilir.
+                Text(item.copiedAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
+                    .environment(\.locale, Self.locale)
+                    .font(.perchCaption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .fixedSize()
+            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+        }
+        .padding(.vertical, Metrics.grid / 2)
+        .padding(.horizontal, Metrics.grid / 2)
+        .frame(minHeight: Metrics.rowHeight)
+        .background {
+            if module.isSelected(item) || isHovered {
+                RoundedRectangle(cornerRadius: Metrics.cornerInner / 2 + 1, style: .continuous)
+                    .fill(module.isSelected(item) ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.quinary))
+            }
+        }
+        .padding(.horizontal, -Metrics.grid / 2)
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .onTapGesture { module.restore(item) }
+        .onDrag {
+            module.itemProvider(for: item)
+        } preview: {
+            Label(item.preview, systemImage: item.symbolName)
+                .font(.perchRowTitle)
+                .lineLimit(1)
+                .padding(.horizontal, Metrics.grid)
+                .padding(.vertical, Metrics.grid / 2)
+                .background(
+                    Color(nsColor: .windowBackgroundColor),
+                    in: RoundedRectangle(cornerRadius: Metrics.cornerInner, style: .continuous)
+                )
+        }
+        .contextMenu { menuItems }
+        .help(helpText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.accessibilityLabel)
+        .accessibilityValue(accessibilityValue)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Panoya geri koyar")
+        .accessibilityAction { module.restore(item) }
+        .accessibilityAction(named: Text(item.isPinned ? "Sabitlemeyi çöz" : "Sabitle")) { module.togglePin(item) }
+        .accessibilityAction(named: Text("Rafa gönder")) {
+            if module.canSendToShelf(item) { module.sendToShelf(item) }
+        }
+        .accessibilityAction(named: Text("Sil")) { module.remove(item) }
+    }
+
+    @ViewBuilder private var menuItems: some View {
+        Button("Panoya Koy", systemImage: "doc.on.clipboard") { module.restore(item) }
+        Button(
+            item.isPinned ? "Sabitlemeyi Çöz" : "Sabitle",
+            systemImage: item.isPinned ? "pin.slash" : "pin"
+        ) { module.togglePin(item) }
+        Button("Rafa Gönder", systemImage: "tray.and.arrow.down") { module.sendToShelf(item) }
+            .disabled(!module.canSendToShelf(item))
+        Divider()
+        Button("Sil", systemImage: "trash", role: .destructive) { module.remove(item) }
+    }
+
+    private var helpText: String {
+        guard let number = module.shortcutNumber(for: item) else { return "Panoya geri koy" }
+        return "Panoya geri koy (⌘\(number))"
+    }
+
+    private var accessibilityValue: String {
+        var parts: [String] = []
+        if item.isPinned { parts.append("Sabitlenmiş") }
+        if let name = ClipboardAppIcons.name(for: item.sourceBundleID) { parts.append(name) }
+        parts.append(item.copiedAt.formatted(.relative(presentation: .named).locale(Self.locale)))
+        if let number = module.shortcutNumber(for: item) { parts.append("Komut \(number)") }
+        return parts.joined(separator: ", ")
+    }
+}
+
+// MARK: - Uygulama simgeleri
+
+/// Kaynak uygulamanın simgesi ve adı; bundle kimliğine göre önbelleklenir.
+@MainActor
+enum ClipboardAppIcons {
+    private static var icons: [String: NSImage] = [:]
+    private static var names: [String: String] = [:]
+    private static var missing: Set<String> = []
+
+    static func icon(for bundleID: String?) -> NSImage? {
+        guard let bundleID, !missing.contains(bundleID) else { return nil }
+        if let cached = icons[bundleID] { return cached }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            missing.insert(bundleID)
+            return nil
+        }
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        icons[bundleID] = icon
+        return icon
+    }
+
+    static func name(for bundleID: String?) -> String? {
+        guard let bundleID, !missing.contains(bundleID) else { return nil }
+        if let cached = names[bundleID] { return cached }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            missing.insert(bundleID)
+            return nil
+        }
+        let name = FileManager.default.displayName(atPath: url.path)
+            .replacingOccurrences(of: ".app", with: "")
+        names[bundleID] = name
+        return name
+    }
+}
+
+// MARK: - Pencere köprüsü
+
+/// Görünümün yaşadığı `NSWindow`'u modüle bildirir; kısayollar yalnız o pencerede yakalanır.
+private struct ClipboardWindowReader: NSViewRepresentable {
+    let onWindow: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> ClipboardWindowReaderView {
+        let view = ClipboardWindowReaderView()
+        view.onWindow = onWindow
+        return view
+    }
+
+    func updateNSView(_ nsView: ClipboardWindowReaderView, context: Context) {
+        nsView.onWindow = onWindow
+        nsView.onWindow?(nsView.window)
+    }
+}
+
+private final class ClipboardWindowReaderView: NSView {
+    var onWindow: ((NSWindow?) -> Void)?
+
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        onWindow?(window)
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
