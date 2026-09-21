@@ -11,7 +11,6 @@ gen:
 build: gen
 	@xcodebuild -project $(APP).xcodeproj -scheme $(APP) -configuration Debug \
 		-derivedDataPath $(BUILD_DIR) build \
-		CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
 		| grep -E "error:|warning:|BUILD" || true
 
 run: build
@@ -20,8 +19,7 @@ run: build
 
 test: gen
 	@xcodebuild -project $(APP).xcodeproj -scheme $(APP) -configuration Debug \
-		-derivedDataPath $(BUILD_DIR) test \
-		CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+		-derivedDataPath $(BUILD_DIR) test
 
 sign: build
 	@./Scripts/sign-local.sh $(APP_PATH)

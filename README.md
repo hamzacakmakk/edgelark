@@ -28,6 +28,15 @@ make run     # çalıştırır
 
 `.xcodeproj` repoda tutulmaz; `project.yml` tek doğruluk kaynağıdır.
 
+**İmza:** Debug build'ler makinedeki *Apple Development* sertifikasıyla imzalanır
+(`project.yml` → `DEVELOPMENT_TEAM`). Bu şart: macOS Erişilebilirlik iznini imzaya
+bağlar; ad-hoc imza her derlemede değiştiği için izin her build'de sessizce düşer
+(Sistem Ayarları'nda açık görünür ama `AXIsProcessTrusted` false döner). Başka bir
+makinede geliştirirken `DEVELOPMENT_TEAM`'i kendi Team ID'nle değiştir
+(`security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject` → OU).
+İzin yine de bozulursa: `tccutil reset Accessibility com.hamzacakmak.perch` ve
+Sistem Ayarları'ndan yeniden aç.
+
 ## Dağıtım
 
 Developer ID + notarization ile doğrudan dağıtım. Mac App Store değil —

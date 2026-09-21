@@ -20,8 +20,11 @@ settings:
     SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: ""
-    CODE_SIGN_IDENTITY: "-"
+    # Sabit kimlikle imzalanır: macOS Erişilebilirlik iznini imzaya bağlar, ad-hoc
+    # imza her derlemede değiştiği için izin her build'de düşüyordu. Apple Development
+    # sertifikası geliştirme için yeterli; dağıtımda build-release.sh Developer ID kullanır.
+    DEVELOPMENT_TEAM: 46C7R9Q957
+    CODE_SIGN_IDENTITY: "Apple Development"
     CODE_SIGN_STYLE: Manual
     ENABLE_HARDENED_RUNTIME: YES
     DEAD_CODE_STRIPPING: YES
