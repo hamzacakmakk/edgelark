@@ -31,22 +31,19 @@ public struct GeneralSettingsView: View {
 
                 if let error = model.launchAtLoginError {
                     Label(error, systemImage: "exclamationmark.triangle")
-                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-            }
 
-            Section {
                 Toggle(isOn: hideIconBinding) {
                     Text(String(localized: "Menü Çubuğu Simgesini Gizle"))
-                    Text(String(localized: "Simge gizliyken Ayarlar'a Perch'i Finder ya da Spotlight'tan yeniden açarak ulaşırsınız."))
+                    Text(String(localized: "Ayarlar'a Perch'i Finder ya da Spotlight'tan yeniden açarak ulaşırsınız."))
                 }
             }
 
             Section {
                 DurationRow(
                     title: String(localized: "Peek gecikmesi"),
-                    subtitle: String(localized: "İmleç kenara değince ipucu şeridi bu kadar sonra belirir."),
+                    subtitle: String(localized: "İpucu şeridinin belirmesi."),
                     value: $model.peekDelay,
                     range: PerchSettings.hoverPeekDelayRange,
                     step: 0.01,
@@ -54,7 +51,7 @@ public struct GeneralSettingsView: View {
                 )
                 DurationRow(
                     title: String(localized: "Açılma gecikmesi"),
-                    subtitle: String(localized: "İpucu şeridinde bu kadar durunca panel tam açılır."),
+                    subtitle: String(localized: "Şeritte durunca panelin açılması."),
                     value: $model.expandDelay,
                     range: PerchSettings.hoverExpandDelayRange,
                     step: 0.01,
@@ -62,7 +59,7 @@ public struct GeneralSettingsView: View {
                 )
                 DurationRow(
                     title: String(localized: "Kapanma payı"),
-                    subtitle: String(localized: "İmleç çıktıktan sonra panel bu kadar süre açık kalır."),
+                    subtitle: String(localized: "İmleç çıkınca panelin açık kalması."),
                     value: $model.graceInterval,
                     range: PerchSettings.hoverGraceIntervalRange,
                     step: 0.05,
@@ -70,18 +67,24 @@ public struct GeneralSettingsView: View {
                 )
                 DurationRow(
                     title: String(localized: "Kendiliğinden açılan panel"),
-                    subtitle: String(localized: "Bir agent bitince açılan panel, imleç gelmezse bu kadar sonra kapanır."),
+                    subtitle: String(localized: "Agent bitince açılan panelin kalma süresi."),
                     value: $model.revealHoldDuration,
                     range: PerchSettings.revealHoldDurationRange,
                     step: 1,
                     unit: .seconds
                 )
-                Button(String(localized: "Varsayılanlara Dön")) {
-                    model.resetTuning()
+                LabeledContent {
+                    Button(String(localized: "Varsayılanlara Dön")) {
+                        model.resetTuning()
+                    }
+                    .disabled(model.usesDefaultTuning)
+                } label: {
+                    Text(String(localized: "Varsayılan süreler"))
                 }
-                .disabled(model.usesDefaultTuning)
             } header: {
                 Text(String(localized: "Kenar Hassasiyeti"))
+            } footer: {
+                Text(String(localized: "Değişiklikler kenarlara hemen uygulanır."))
             }
         }
         .formStyle(.grouped)
@@ -135,7 +138,7 @@ public struct GeneralSettingsView: View {
 
 // MARK: - Süre satırı
 
-/// Kaydırıcı + değer etiketi. Etiket sütunu başlık ve açıklama taşır.
+/// Kaydırıcı + değer etiketi. Etiket sütunu başlık ve kısa açıklama taşır.
 private struct DurationRow: View {
     enum Unit {
         case milliseconds
@@ -151,17 +154,16 @@ private struct DurationRow: View {
 
     var body: some View {
         LabeledContent {
-            HStack(spacing: Metrics.grid) {
-                Slider(value: $value, in: range, step: step, label: { Text(title) })
-                    .labelsHidden()
-                    .accessibilityValue(formatted)
-                    .frame(minWidth: Metrics.grid * 16)
-                Text(formatted)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: Metrics.grid * 8, alignment: .trailing)
-                    .accessibilityHidden(true)
-            }
+            // Sabit genişlik: kaydırıcı sütunu büyüyüp etiket sütununu sıkıştırmasın.
+            Slider(value: $value, in: range, step: step, label: { Text(title) })
+                .labelsHidden()
+                .accessibilityValue(formatted)
+                .frame(width: Metrics.grid * 20)
+            Text(formatted)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: Metrics.grid * 7, alignment: .trailing)
+                .accessibilityHidden(true)
         } label: {
             Text(title)
             Text(subtitle)

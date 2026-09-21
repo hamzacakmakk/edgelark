@@ -36,68 +36,95 @@ public extension Zone {
 
 // MARK: - Harita
 
-/// Ekranı temsil eden dikdörtgen ve kenarlarındaki 8 slot.
+/// Ekranı temsil eden yuvarlak dikdörtgen ve kenarlarının içindeki 8 slot.
 ///
-/// System Settings › Masaüstü ve Dock › Sıcak Köşeler'in dili: köşelerde ve kenar
-/// ortalarında sistem düğmeleri. Slota tıklamak gerçek bir `NSMenu` açar; slotlar
-/// birbirine sürüklenerek yer değiştirir (dolu hedefle takas). VoiceOver'da harita
-/// 8 öğedir: her slot kenar adı (etiket) + modül adı (değer) olarak okunur.
+/// System Settings › Masaüstü ve Dock › Sıcak Köşeler'in dili: ekran mock'u
+/// `quaternary` dolgu + ince kenar, slotlar kenara yaslanmış yuvarlak kareler.
+/// Dolu slot accent zeminde modül sembolü, boş slot kesikli çerçeve. Notch'lu
+/// ekranda üst-orta slot notch'un altında durur. Slota tıklamak gerçek bir
+/// `NSMenu` açar; slotlar birbirine sürüklenerek yer değiştirir (dolu hedefle
+/// takas). VoiceOver'da harita 8 öğedir: her slot kenar adı (etiket) + modül adı
+/// (değer) olarak okunur.
 public struct ZoneMapView: View {
     /// Haritanın boyu.
     public enum Style {
-        /// Kenarlar sekmesi: simge + ad.
+        /// Kenarlar sekmesi: 288×176 ekran, 36 pt slot.
         case full
-        /// Onboarding: yalnız simge.
+        /// Onboarding: 256×160 ekran, 32 pt slot.
         case compact
     }
 
     private let model: SettingsModel
     private let style: Style
 
+    /// Ekranda notch var mı? `NSScreen.main` üzerinden okunur; harita gerçek
+    /// donanımı yansıtır.
+    private let hasNotch: Bool
+
     public init(model: SettingsModel, style: Style = .full) {
+        self.init(model: model, style: style, hasNotch: (NSScreen.main?.safeAreaInsets.top ?? 0) > 0)
+    }
+
+    /// Notch'u dışarıdan sabitleyen başlatıcı — önizleme ve görsel testler için.
+    init(model: SettingsModel, style: Style, hasNotch: Bool) {
         self.model = model
         self.style = style
+        self.hasNotch = hasNotch
     }
 
     private var screenSize: CGSize {
         switch style {
-        case .full: CGSize(width: Metrics.grid * 42, height: Metrics.grid * 26)
-        case .compact: CGSize(width: Metrics.grid * 32, height: Metrics.grid * 20)
+        case .full: CGSize(width: 288, height: 176)
+        case .compact: CGSize(width: 256, height: 160)
         }
     }
 
-    private var slotWidth: CGFloat {
+    private var slotSize: CGFloat {
         switch style {
-        case .full: Metrics.grid * 13
-        case .compact: Metrics.grid * 4
+        case .full: 36
+        case .compact: 32
         }
     }
 
-    /// Düğme yüksekliği için pay; slotlar ekranın kenarına yarı yarıya biner.
-    private var slotHeight: CGFloat { Metrics.rowHeight }
+    /// Slotların ekran kenarına uzaklığı.
+    private var inset: CGFloat { Metrics.grid }
+
+    private var notchSize: CGSize {
+        CGSize(width: (screenSize.width * 0.22).rounded(), height: style == .full ? 10 : 8)
+    }
 
     public var body: some View {
-        RoundedRectangle(cornerRadius: Metrics.cornerInner, style: .continuous)
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(.quaternary)
             .strokeBorder(.separator, lineWidth: 1)
             .frame(width: screenSize.width, height: screenSize.height)
+            .overlay(alignment: .top) {
+                if hasNotch {
+                    UnevenRoundedRectangle(
+                        bottomLeadingRadius: notchSize.height / 2,
+                        bottomTrailingRadius: notchSize.height / 2,
+                        style: .continuous
+                    )
+                    .fill(.black)
+                    .frame(width: notchSize.width, height: notchSize.height)
+                }
+            }
             .accessibilityHidden(true)
-            .overlay(alignment: .topLeading) { slot(Zone(.top, .start)).offset(x: -slotWidth / 2, y: -slotHeight / 2) }
-            .overlay(alignment: .top) { slot(Zone(.top, .center)).offset(y: -slotHeight / 2) }
-            .overlay(alignment: .topTrailing) { slot(Zone(.top, .end)).offset(x: slotWidth / 2, y: -slotHeight / 2) }
-            .overlay(alignment: .leading) { slot(Zone(.leading, .center)).offset(x: -slotWidth / 2) }
-            .overlay(alignment: .trailing) { slot(Zone(.trailing, .center)).offset(x: slotWidth / 2) }
-            .overlay(alignment: .bottomLeading) { slot(Zone(.bottom, .start)).offset(x: -slotWidth / 2, y: slotHeight / 2) }
-            .overlay(alignment: .bottom) { slot(Zone(.bottom, .center)).offset(y: slotHeight / 2) }
-            .overlay(alignment: .bottomTrailing) { slot(Zone(.bottom, .end)).offset(x: slotWidth / 2, y: slotHeight / 2) }
-            .padding(.horizontal, slotWidth / 2)
-            .padding(.vertical, slotHeight / 2)
+            .overlay(alignment: .topLeading) { slot(Zone(.top, .start)) }
+            .overlay(alignment: .top) { slot(Zone(.top, .center)).padding(.top, hasNotch ? notchSize.height : 0) }
+            .overlay(alignment: .topTrailing) { slot(Zone(.top, .end)) }
+            .overlay(alignment: .leading) { slot(Zone(.leading, .center)) }
+            .overlay(alignment: .trailing) { slot(Zone(.trailing, .center)) }
+            .overlay(alignment: .bottomLeading) { slot(Zone(.bottom, .start)) }
+            .overlay(alignment: .bottom) { slot(Zone(.bottom, .center)) }
+            .overlay(alignment: .bottomTrailing) { slot(Zone(.bottom, .end)) }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(String(localized: "Kenar haritası"))
     }
 
     private func slot(_ zone: Zone) -> some View {
-        ZoneSlotView(model: model, zone: zone, style: style, width: slotWidth)
+        ZoneSlotView(model: model, zone: zone, size: slotSize)
+            .padding(inset)
     }
 }
 
@@ -107,14 +134,16 @@ public struct ZoneMapView: View {
 private struct ZoneSlotView: View {
     let model: SettingsModel
     let zone: Zone
-    let style: ZoneMapView.Style
-    let width: CGFloat
+    let size: CGFloat
 
     @State private var anchor = MenuAnchor()
     @State private var menu = ZoneSlotMenu()
     @State private var isTargeted = false
 
     private var descriptor: ModuleDescriptor? { model.descriptor(in: zone) }
+
+    /// Slot köşesi: ekranın 12 pt köşesinin içinde, sidebar simgeleriyle aynı dil.
+    private let cornerRadius: CGFloat = 8
 
     var body: some View {
         let descriptor = descriptor
@@ -128,14 +157,14 @@ private struct ZoneSlotView: View {
             }
         } label: {
             label(for: descriptor)
-                .frame(width: width)
+                .frame(width: size, height: size)
+                .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         }
-        .buttonStyle(.bordered)
-        .controlSize(style == .compact ? .small : .regular)
+        .buttonStyle(.plain)
         .background(MenuAnchorView(anchor: anchor))
         .overlay {
             if isTargeted {
-                RoundedRectangle(cornerRadius: Metrics.grid / 2 + 1, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(.tint, lineWidth: 2)
             }
         }
@@ -154,18 +183,22 @@ private struct ZoneSlotView: View {
 
     @ViewBuilder
     private func label(for descriptor: ModuleDescriptor?) -> some View {
-        let title = descriptor?.title ?? String(localized: "Boş")
-        let symbol = descriptor?.symbolName ?? "plus"
-        switch style {
-        case .full:
-            Label(title, systemImage: symbol)
-                .labelStyle(.titleAndIcon)
-                .lineLimit(1)
-                .foregroundStyle(descriptor == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-        case .compact:
-            Label(title, systemImage: symbol)
-                .labelStyle(.iconOnly)
-                .foregroundStyle(descriptor == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+        if let descriptor {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(.tint)
+                .overlay {
+                    Image(systemName: descriptor.symbolName)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.white)
+                }
+        } else {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                .overlay {
+                    Image(systemName: "plus")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.tertiary)
+                }
         }
     }
 }
@@ -269,8 +302,8 @@ private final class ZoneSlotMenu: NSObject {
 #if DEBUG
 #Preview("Kenar haritası") {
     VStack(spacing: Metrics.gutter * 2) {
-        ZoneMapView(model: .preview, style: .full)
-        ZoneMapView(model: .preview, style: .compact)
+        ZoneMapView(model: .preview, style: .full, hasNotch: true)
+        ZoneMapView(model: .preview, style: .compact, hasNotch: false)
     }
     .padding(Metrics.gutter * 2)
 }

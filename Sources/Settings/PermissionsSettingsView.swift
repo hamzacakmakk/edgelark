@@ -4,9 +4,11 @@ import SwiftUI
 
 /// İzinler sekmesi: Erişilebilirlik, Otomasyon, Bildirimler.
 ///
-/// Her satır iznin **neden** gerektiğini tek cümleyle söyler; durum rozeti pencere
-/// öne geldiğinde (`NSWindow.didBecomeKeyNotification`) tazelenir — kullanıcı
-/// Sistem Ayarları'ndan dönünce doğru rengi görür.
+/// Her satır `LabeledContent`: solda sembollü `Label` + iznin **neden** gerektiğini
+/// söyleyen tek cümle, sağda durum rozeti ve tek bir düğme (izin henüz
+/// istenmediyse "İzin Ver…", yoksa "Sistem Ayarları'nı Aç"). Rozet pencere öne
+/// geldiğinde (`NSWindow.didBecomeKeyNotification`) tazelenir — kullanıcı Sistem
+/// Ayarları'ndan dönünce doğru rengi görür.
 public struct PermissionsSettingsView: View {
     private let model: SettingsModel
 
@@ -18,61 +20,57 @@ public struct PermissionsSettingsView: View {
         Form {
             Section {
                 LabeledContent {
-                    HStack(spacing: Metrics.grid) {
-                        StatusBadge(
-                            granted: model.permissions.accessibility,
-                            text: model.permissions.accessibility
-                                ? String(localized: "Verildi")
-                                : String(localized: "Verilmedi")
-                        )
-                        if !model.permissions.accessibility {
-                            Button(String(localized: "İzin Ver…")) { model.requestAccessibility() }
-                        }
+                    StatusBadge(
+                        granted: model.permissions.accessibility,
+                        text: model.permissions.accessibility
+                            ? String(localized: "Verildi")
+                            : String(localized: "Verilmedi")
+                    )
+                    if model.permissions.accessibility {
                         Button(String(localized: "Sistem Ayarları'nı Aç")) {
                             PermissionSettingsLink.openAccessibility()
                         }
+                    } else {
+                        Button(String(localized: "İzin Ver…")) { model.requestAccessibility() }
                     }
                 } label: {
-                    Text(String(localized: "Erişilebilirlik"))
+                    Label(String(localized: "Erişilebilirlik"), systemImage: "accessibility")
                     Text(String(localized: "İmleç kenara gelince paneli açmak ve hangi projede olduğunuzu pencere başlığından anlamak için."))
                 }
             }
 
             Section {
-                ForEach(AutomationTarget.all) { target in
-                    LabeledContent {
-                        automationBadge(for: target)
-                    } label: {
-                        Text(target.title)
-                    }
-                }
                 LabeledContent {
                     Button(String(localized: "Sistem Ayarları'nı Aç")) {
                         PermissionSettingsLink.openAutomation()
                     }
                 } label: {
-                    Text(String(localized: "Otomasyon"))
+                    Label(String(localized: "Otomasyon"), systemImage: "gearshape")
                     Text(String(localized: "Çalan parçayı gösterip kontrol etmek için Spotify ve Müzik ile konuşmak gerekir; izin ilk kullanımda istenir."))
                 }
-            } header: {
-                Text(String(localized: "Otomasyon"))
+                ForEach(AutomationTarget.all) { target in
+                    LabeledContent {
+                        automationBadge(for: target)
+                    } label: {
+                        Label(target.title, systemImage: "music.note")
+                    }
+                }
             }
 
             Section {
                 LabeledContent {
-                    HStack(spacing: Metrics.grid) {
-                        notificationBadge
-                        if model.permissions.notifications == .notDetermined {
-                            Button(String(localized: "İzin İste…")) {
-                                Task { await model.requestNotifications() }
-                            }
+                    notificationBadge
+                    if model.permissions.notifications == .notDetermined {
+                        Button(String(localized: "İzin İste…")) {
+                            Task { await model.requestNotifications() }
                         }
+                    } else {
                         Button(String(localized: "Sistem Ayarları'nı Aç")) {
                             PermissionSettingsLink.openNotifications()
                         }
                     }
                 } label: {
-                    Text(String(localized: "Bildirimler"))
+                    Label(String(localized: "Bildirimler"), systemImage: "bell.badge")
                     Text(String(localized: "Bir agent oturumu bitince ya da girdi beklediğinde haber vermek için."))
                 }
             }
@@ -117,17 +115,18 @@ public struct PermissionsSettingsView: View {
 
 // MARK: - Durum rozeti
 
-/// Yeşil/gri nokta + kısa durum metni. VoiceOver tek öğe olarak okur.
+/// Küçük yeşil/gri nokta + kısa durum metni (`caption`). VoiceOver tek öğe olarak okur.
 struct StatusBadge: View {
     let granted: Bool
     let text: String
 
     var body: some View {
         HStack(spacing: Metrics.grid / 2) {
-            Image(systemName: "circle.fill")
-                .imageScale(.small)
-                .foregroundStyle(granted ? AnyShapeStyle(.green) : AnyShapeStyle(.tertiary))
+            Circle()
+                .fill(granted ? AnyShapeStyle(.green) : AnyShapeStyle(.tertiary))
+                .frame(width: Metrics.grid, height: Metrics.grid)
             Text(text)
+                .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

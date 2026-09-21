@@ -21,7 +21,12 @@ public enum OnboardingStep: Int, CaseIterable, Sendable {
 
 // MARK: - Görünüm
 
-/// Onboarding penceresinin içeriği: 4 adım, altta ilerleme ve düğmeler.
+/// Onboarding penceresinin içeriği: 4 adım, altta ilerleme noktaları ve düğmeler.
+///
+/// Her adım aynı iskelet: üstte görsel, `title` başlık, en fazla iki cümlelik
+/// `body` açıklama. Alt çubukta solda 4 nokta, sağda birincil düğme
+/// (`.borderedProminent`) ve varsa solunda ikincil (`.bordered`). Adım geçişi
+/// Reduce Motion açıkken yalnız fade.
 public struct OnboardingView: View {
     private let model: SettingsModel
     private let onFinish: () -> Void
@@ -33,21 +38,25 @@ public struct OnboardingView: View {
 
     /// - Parameters:
     ///   - model: Kenar haritası için ayar modeli.
+    ///   - initialStep: Açılışta gösterilecek adım; önizleme ve görsel testler için.
     ///   - onFinish: "Bitti" ya da son adımdan çıkışta çağrılır; pencereyi kapatır.
-    public init(model: SettingsModel, onFinish: @escaping () -> Void) {
+    public init(
+        model: SettingsModel,
+        initialStep: OnboardingStep = .welcome,
+        onFinish: @escaping () -> Void
+    ) {
         self.model = model
         self.onFinish = onFinish
+        _step = State(initialValue: initialStep)
     }
 
     public var body: some View {
         VStack(spacing: 0) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(Metrics.gutter * 2)
+                .padding(.horizontal, Metrics.gutter * 2)
                 .id(step)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
-
-            Divider()
 
             footer
                 .padding(Metrics.gutter)
@@ -73,39 +82,23 @@ public struct OnboardingView: View {
     }
 
     private var welcome: some View {
-        VStack(spacing: Metrics.gutter) {
+        StepLayout(
+            title: String(localized: "Perch'e Hoş Geldiniz"),
+            description: String(localized: "Araçlarınız ekranın kenarlarında durur; imleci kenara götürünce açılır. Notlar ve agent'lar hangi projede olduğunuzu bilir.")
+        ) {
             EdgeSystemIllustration()
-                .frame(width: Metrics.grid * 28, height: Metrics.grid * 18)
+                .frame(width: 240, height: 150)
                 .accessibilityHidden(true)
-
-            Text(String(localized: "Perch'e hoş geldiniz"))
-                .font(.title.weight(.semibold))
-
-            VStack(alignment: .leading, spacing: Metrics.grid) {
-                Label(String(localized: "Araçlarınız ekranın kenarlarına tüner; imleci kenara götürünce açılır."), systemImage: "rectangle.inset.filled")
-                Label(String(localized: "Hangi projede olduğunuzu bilir; notlar ve agent'lar o projeye göre değişir."), systemImage: "point.3.connected.trianglepath.dotted")
-                Label(String(localized: "Notlarınız kendi klasörünüzde düz metin olarak durur."), systemImage: "doc.text")
-            }
-            .labelStyle(OnboardingLabelStyle())
         }
     }
 
     private var accessibility: some View {
-        VStack(spacing: Metrics.gutter) {
-            Image(systemName: "hand.raised")
-                .symbolRenderingMode(.hierarchical)
-                .font(.largeTitle)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-
-            Text(String(localized: "Erişilebilirlik izni"))
-                .font(.title.weight(.semibold))
-
-            Text(String(localized: "Perch bu izni iki şey için ister: imleç ekran kenarına gelince paneli açmak ve öndeki pencerenin başlığından hangi projede olduğunuzu anlamak. Tuş vuruşlarınızı okumaz."))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: Metrics.grid * 52)
-
+        StepLayout(
+            title: String(localized: "Erişilebilirlik İzni"),
+            description: String(localized: "İmleç kenara gelince paneli açmak ve öndeki pencerenin başlığından projeyi anlamak için gerekir. Tuş vuruşlarınız okunmaz.")
+        ) {
+            StepSymbol(name: "accessibility")
+        } trailing: {
             StatusBadge(
                 granted: accessibilityGranted,
                 text: accessibilityGranted
@@ -116,52 +109,40 @@ public struct OnboardingView: View {
     }
 
     private var edges: some View {
-        VStack(spacing: Metrics.gutter) {
-            Text(String(localized: "Kenarları seçin"))
-                .font(.title.weight(.semibold))
-
-            Text(String(localized: "Varsayılan yerleşim budur. Bir slota tıklayıp modülü değiştirebilirsiniz; Ayarlar › Kenarlar'dan her zaman düzenlenir."))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: Metrics.grid * 52)
-
+        StepLayout(
+            title: String(localized: "Kenarları Seçin"),
+            description: String(localized: "Varsayılan yerleşim budur; bir slota tıklayıp modülü değiştirebilirsiniz. Ayarlar › Kenarlar'dan her zaman düzenlenir.")
+        ) {
             ZoneMapView(model: model, style: .compact)
         }
     }
 
     private var ready: some View {
-        VStack(spacing: Metrics.gutter) {
-            Image(systemName: "checkmark.circle")
-                .symbolRenderingMode(.hierarchical)
-                .font(.largeTitle)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-
-            Text(String(localized: "Hazır"))
-                .font(.title.weight(.semibold))
-
-            VStack(alignment: .leading, spacing: Metrics.grid) {
-                Label(tip(for: .notes, fallback: String(localized: "İmleci sol kenara götürün: notlarınız orada.")), systemImage: "note.text")
-                Label(tip(for: .agentHUD, fallback: String(localized: "İmleci üst kenara götürün: agent'larınız ve limitleriniz orada.")), systemImage: "circle.hexagongrid")
-                Label(String(localized: "Panele tıklayınca sabitlenir; Escape ile kapanır."), systemImage: "pin")
-            }
-            .labelStyle(OnboardingLabelStyle())
+        StepLayout(
+            title: String(localized: "Hazır"),
+            description: readyDescription
+        ) {
+            StepSymbol(name: "checkmark.circle")
         }
     }
 
-    /// Modülün gerçekten durduğu kenarı söyleyen ipucu; yerleşmemişse genel cümle.
-    private func tip(for id: ModuleID, fallback: String) -> String {
-        guard let zone = model.zone(for: id), let module = model.descriptor(for: id) else { return fallback }
-        return String(localized: "İmleci \(zone.localizedTitle.lowercased()) bölgesine götürün: \(module.title) orada.")
+    /// Modüllerin gerçekten durduğu kenarları söyleyen iki cümle.
+    private var readyDescription: String {
+        let placements = [ModuleID.notes, .agentHUD].compactMap { id -> String? in
+            guard let zone = model.zone(for: id), let module = model.descriptor(for: id) else { return nil }
+            return String(localized: "\(module.title) için \(zone.localizedTitle.lowercased())")
+        }
+        let first = placements.isEmpty
+            ? String(localized: "İmleci ekranın kenarına götürün; modülleriniz orada.")
+            : String(localized: "İmleci kenara götürün: \(placements.joined(separator: ", ")).")
+        return first + " " + String(localized: "Panele tıklayınca sabitlenir; Escape ile kapanır.")
     }
 
     // MARK: Alt çubuk
 
     private var footer: some View {
         HStack(spacing: Metrics.grid) {
-            Text(String(localized: "Adım \(step.ordinal) / \(OnboardingStep.allCases.count)"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            StepDots(current: step)
 
             Spacer()
 
@@ -172,11 +153,11 @@ public struct OnboardingView: View {
                 if accessibilityGranted {
                     primaryButton(String(localized: "Devam")) { advance() }
                 } else {
-                    Button(String(localized: "Sonra")) { advance() }
-                    primaryButton(String(localized: "İzin Ver")) { requestAccessibility() }
+                    secondaryButton(String(localized: "Sonra")) { advance() }
+                    primaryButton(String(localized: "İzin Ver…")) { requestAccessibility() }
                 }
             case .edges:
-                primaryButton(String(localized: "Bu İyi")) { advance() }
+                primaryButton(String(localized: "Devam")) { advance() }
             case .ready:
                 primaryButton(String(localized: "Bitti")) { onFinish() }
             }
@@ -187,6 +168,11 @@ public struct OnboardingView: View {
         Button(title, action: action)
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.defaultAction)
+    }
+
+    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.bordered)
     }
 
     private func advance() {
@@ -209,71 +195,101 @@ public struct OnboardingView: View {
     }
 }
 
-// MARK: - Yardımcılar
+// MARK: - Adım iskeleti
 
-/// Simge sabit genişlikte, metin sarılır.
-private struct OnboardingLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.grid) {
-            configuration.icon
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.tint)
-                .frame(width: Metrics.grid * 3)
-            configuration.title
-                .fixedSize(horizontal: false, vertical: true)
+/// Üstte görsel, ortada başlık + açıklama, isteğe bağlı bir alt öğe. Hepsi ortalı.
+private struct StepLayout<Visual: View, Trailing: View>: View {
+    let title: String
+    let description: String
+    @ViewBuilder let visual: () -> Visual
+    @ViewBuilder let trailing: () -> Trailing
+
+    init(
+        title: String,
+        description: String,
+        @ViewBuilder visual: @escaping () -> Visual,
+        @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
+    ) {
+        self.title = title
+        self.description = description
+        self.visual = visual
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        VStack(spacing: Metrics.gutter) {
+            visual()
+
+            VStack(spacing: Metrics.grid) {
+                Text(title)
+                    .font(.title.bold())
+                Text(description)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 400)
+            }
+
+            trailing()
         }
     }
 }
 
-/// Kenar sisteminin çizimi: ekran, kenarlardaki ipucu şeritleri ve sol kenarda açık
-/// bir panel. Resim dosyası yok; tamamı şekil ve semantik renk.
-private struct EdgeSystemIllustration: View {
+/// Adımın büyük sembolü: hiyerarşik, accent renkli.
+private struct StepSymbol: View {
+    let name: String
+
     var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            let strip = CGSize(width: Metrics.peekLength * 0.6, height: Metrics.peekThickness)
-            ZStack {
-                RoundedRectangle(cornerRadius: Metrics.cornerInner, style: .continuous)
-                    .fill(.quaternary)
-                    .strokeBorder(.separator, lineWidth: 1)
+        Image(systemName: name)
+            .symbolRenderingMode(.hierarchical)
+            .font(.largeTitle)
+            .imageScale(.large)
+            .foregroundStyle(.tint)
+            .frame(height: 64)
+            .accessibilityHidden(true)
+    }
+}
 
-                // Kenar ortalarındaki şeritler.
-                Capsule().fill(.tint)
-                    .frame(width: strip.width, height: strip.height)
-                    .position(x: size.width / 2, y: strip.height)
-                Capsule().fill(.tint)
-                    .frame(width: strip.width, height: strip.height)
-                    .position(x: size.width / 2, y: size.height - strip.height)
-                Capsule().fill(.tint)
-                    .frame(width: strip.height, height: strip.width)
-                    .position(x: size.width - strip.height, y: size.height / 2)
+/// İlerleme noktaları: 4 nokta, geçerli olan koyu.
+private struct StepDots: View {
+    let current: OnboardingStep
 
-                // Köşe noktaları.
-                ForEach(0..<4, id: \.self) { index in
-                    Circle().fill(.tint.opacity(0.6))
-                        .frame(width: strip.height, height: strip.height)
-                        .position(
-                            x: index % 2 == 0 ? Metrics.grid : size.width - Metrics.grid,
-                            y: index < 2 ? Metrics.grid : size.height - Metrics.grid
-                        )
-                }
-
-                // Sol kenarda açık panel.
-                RoundedRectangle(cornerRadius: Metrics.grid, style: .continuous)
-                    .fill(.background)
-                    .shadow(color: .black.opacity(0.12), radius: Metrics.grid / 2, y: 1)
-                    .overlay(alignment: .topLeading) {
-                        VStack(alignment: .leading, spacing: Metrics.grid / 2) {
-                            Capsule().fill(.secondary).frame(width: size.width * 0.18, height: 3)
-                            Capsule().fill(.tertiary).frame(width: size.width * 0.26, height: 3)
-                            Capsule().fill(.tertiary).frame(width: size.width * 0.22, height: 3)
-                        }
-                        .padding(Metrics.grid)
-                    }
-                    .frame(width: size.width * 0.36, height: size.height * 0.6)
-                    .position(x: size.width * 0.2, y: size.height / 2)
+    var body: some View {
+        HStack(spacing: Metrics.grid) {
+            ForEach(OnboardingStep.allCases, id: \.rawValue) { step in
+                Circle()
+                    .fill(step == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.quaternary))
+                    .frame(width: Metrics.grid, height: Metrics.grid)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Adım \(current.ordinal) / \(OnboardingStep.allCases.count)"))
+    }
+}
+
+/// Kenar sisteminin çizimi: ekranı temsil eden yuvarlak dikdörtgen ve dört kenarın
+/// ortasında accent renkli ipucu şeritleri. Resim dosyası yok.
+private struct EdgeSystemIllustration: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(.quaternary)
+            .strokeBorder(.separator, lineWidth: 1)
+            .overlay(alignment: .top) { horizontalStrip.padding(.top, Metrics.grid / 2) }
+            .overlay(alignment: .bottom) { horizontalStrip.padding(.bottom, Metrics.grid / 2) }
+            .overlay(alignment: .leading) { verticalStrip.padding(.leading, Metrics.grid / 2) }
+            .overlay(alignment: .trailing) { verticalStrip.padding(.trailing, Metrics.grid / 2) }
+    }
+
+    private var horizontalStrip: some View {
+        Capsule()
+            .fill(.tint)
+            .frame(width: Metrics.peekLength, height: Metrics.peekThickness)
+    }
+
+    private var verticalStrip: some View {
+        Capsule()
+            .fill(.tint)
+            .frame(width: Metrics.peekThickness, height: Metrics.peekLength)
     }
 }
 
@@ -282,5 +298,9 @@ private struct EdgeSystemIllustration: View {
 #if DEBUG
 #Preview("Onboarding") {
     OnboardingView(model: .preview) {}
+}
+
+#Preview("Onboarding — Kenarlar") {
+    OnboardingView(model: .preview, initialStep: .edges) {}
 }
 #endif
