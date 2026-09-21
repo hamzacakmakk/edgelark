@@ -95,6 +95,74 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         try await SnapshotSupport.peek(emptyModule.peekView, name: "agenthud-peek-empty", edge: .top)
     }
 
+    /// Yanıt bekleyen oturumlar: panelin en üstünde "YANIT BEKLİYOR" bölümü, sağlayıcı
+    /// bölümlerinde turuncu satır, peek'te turuncu şerit + bekleyen adedi.
+    @MainActor
+    func testAgentHUDWaitingSnapshots() async throws {
+        let directory = try SnapshotSupport.temporaryDirectory()
+        let now = Date.now
+        let claude = FakeClaudeProvider(snapshot: ProviderSnapshot(
+            providerID: .claudeCode,
+            fidelity: .derived,
+            status: .ok,
+            limits: [
+                UsageLimit(
+                    id: "5h", label: "5 saatlik pencere",
+                    consumption: Consumption(ratio: 0.42, basis: .vendorReported),
+                    window: LimitWindow(kind: .rolling5Hours, resetsAt: now.addingTimeInterval(2 * 3600 + 13 * 60))
+                ),
+            ],
+            sessions: [
+                AgentSession(id: "s1", providerID: .claudeCode, title: "Perch tasarım geçişi", projectPath: "/tmp/perch",
+                             startedAt: now.addingTimeInterval(-48 * 60), updatedAt: now.addingTimeInterval(-4 * 60),
+                             state: .waitingForInput, hostBundleID: "com.todesktop.230313mzl4w4u92"),
+                AgentSession(id: "s2", providerID: .claudeCode, title: "matchcut", projectPath: "/tmp/matchcut",
+                             startedAt: now.addingTimeInterval(-25 * 60), updatedAt: now, state: .running),
+            ],
+            capturedAt: now
+        ))
+        let codex = FakeCodexProvider(snapshot: ProviderSnapshot(
+            providerID: .codex,
+            fidelity: .official,
+            status: .ok,
+            limits: [
+                UsageLimit(
+                    id: "week", label: "haftalık pencere",
+                    consumption: Consumption(ratio: 0.78, basis: .vendorReported),
+                    window: LimitWindow(kind: .weekly, resetsAt: now.addingTimeInterval(3 * 86400))
+                ),
+            ],
+            sessions: [
+                AgentSession(id: "c1", providerID: .codex, title: "dmv", projectPath: "/tmp/dmv",
+                             startedAt: now.addingTimeInterval(-90 * 60), updatedAt: now.addingTimeInterval(-37 * 60),
+                             state: .waitingForInput),
+            ],
+            capturedAt: now
+        ))
+        let store = UsageStore(
+            providers: [claude, codex],
+            backoff: ProviderBackoff(directory: directory),
+            cacheDirectory: directory
+        )
+        await store.refreshAll()
+
+        let module = AgentHUDModule(
+            store: store,
+            preferences: AgentHUDPreferences(defaults: SnapshotSupport.isolatedDefaults())
+        )
+        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        XCTAssertEqual(module.waitingSessions.map(\.id), ["c1", "s1"], "en uzun süredir bekleyen önce")
+        XCTAssertNotNil(module.lastRefreshedAt)
+
+        try await SnapshotSupport.panel(module, name: "agenthud-waiting", edge: .top)
+        try await SnapshotSupport.peek(module.peekView, name: "agenthud-peek-waiting", edge: .top)
+
+        // Bekleyen sağlayıcı gizlenince bölüm ve rozet de düşer.
+        module.setProvider(.codex, visible: false)
+        module.setProvider(.claudeCode, visible: false)
+        XCTAssertTrue(module.waitingSessions.isEmpty)
+    }
+
     // MARK: Notlar
 
     @MainActor
@@ -196,6 +264,24 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         await coordinator.refresh()
         XCTAssertNotNil(module.projectPreset)
         try await SnapshotSupport.panel(module, name: "nowplaying-preset", edge: .bottom)
+        // Kapak yok: çipte kapak kutusu yerine oynatıcının kendi simgesi.
+        try await SnapshotSupport.peek(module.peekView, name: "nowplaying-peek-no-artwork", edge: .bottom)
+
+        // Müzik'te çalıyor: alt başlıkta ve peek rozetinde Müzik'in simgesi (her Mac'te kurulu).
+        let musicPlayer = SnapshotFakePlayer(id: .appleMusic, snapshot: NowPlayingSnapshot(
+            playerID: .appleMusic, trackID: "1234", title: "Gymnopédie No. 1",
+            artist: "Erik Satie", album: "Gymnopédies", artwork: artwork, artworkURL: nil,
+            duration: 200, position: 45, isPlaying: true, volume: 40
+        ))
+        let musicCoordinator = MediaCoordinator(players: [musicPlayer], defaults: defaults)
+        let musicModule = NowPlayingModule(coordinator: musicCoordinator, presets: FocusPresetStore(defaults: SnapshotSupport.isolatedDefaults()))
+        musicModule.panelWillAppear(on: .bottom)
+        musicCoordinator.stop()
+        await musicCoordinator.refresh()
+        XCTAssertEqual(musicCoordinator.activePlayerID, .appleMusic)
+        XCTAssertNotNil(MediaPlayerID.appleMusic.appIcon, "Müzik her Mac'te kurulu; simgesi sistemden okunmalı")
+        try await SnapshotSupport.panel(musicModule, name: "nowplaying-music", edge: .bottom)
+        try await SnapshotSupport.peek(musicModule.peekView, name: "nowplaying-peek-music", edge: .bottom)
 
         // Boş durum: oynatıcı çalışmıyor.
         let idlePlayer = SnapshotFakePlayer(id: .spotify, snapshot: nil, isRunning: false)

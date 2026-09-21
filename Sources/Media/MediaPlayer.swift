@@ -39,6 +39,44 @@ nonisolated public enum MediaPlayerID: String, CaseIterable, Codable, Sendable, 
     public var isInstalled: Bool {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil
     }
+
+    /// Uygulamanın sistemdeki **gerçek** simgesi; kurulu değilse `nil` (arayüz
+    /// `music.note` gösterir). Marka görseli bundle'a gömülmez — simge her zaman
+    /// kullanıcının Mac'indeki kurulu sürümden okunur ve önbelleklenir.
+    @MainActor
+    public var appIcon: NSImage? {
+        MediaPlayerIconCache.shared.icon(for: self)
+    }
+}
+
+/// Oynatıcı simgelerinin önbelleği. `NSWorkspace.icon(forFile:)` her çağrıda
+/// diske gider; görünümler her çizimde sormasın diye sonuç burada tutulur.
+/// "Kurulu değil" cevabı da hatırlanır.
+@MainActor
+final class MediaPlayerIconCache {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
+    static let shared = MediaPlayerIconCache()
+
+    private var icons: [MediaPlayerID: NSImage?] = [:]
+
+    init() {}
+
+    /// Oynatıcının uygulama simgesi; kurulu değilse `nil`.
+    func icon(for id: MediaPlayerID) -> NSImage? {
+        if let cached = icons[id] { return cached }
+        let icon = NSWorkspace.shared
+            .urlForApplication(withBundleIdentifier: id.bundleID)
+            .map { NSWorkspace.shared.icon(forFile: $0.path) }
+        icons[id] = .some(icon)
+        return icon
+    }
+
+    /// Önbelleği boşaltır (uygulama sonradan kurulduysa/silindiyse).
+    func invalidate() {
+        icons.removeAll()
+    }
 }
 
 // MARK: - Anlık görüntü

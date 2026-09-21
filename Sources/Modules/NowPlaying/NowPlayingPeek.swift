@@ -2,10 +2,11 @@ import SwiftUI
 
 /// Çalan modülünün kapalıyken kenarda görünen ipucu şeridi.
 ///
-/// Kapak varsa küçük bir küp, yoksa `music.note`; parça çalıyorsa yanında üç
-/// çubuklu ses dalgası. Geometri `PeekStripLayout`'tan gelir; çipin içinde sembol
-/// yerine kapak durur. Etkileşimli değildir, ekran okuyucudan gizlidir — içerik
-/// panel açıldığında okunur.
+/// Çipte "ne çalıyor"un yanında "nerede çalıyor" da okunur: kapak varsa küçük bir
+/// küp ve sağ altında oynatıcının uygulama simgesi (Müzik'in "şu an çalıyor" dili);
+/// kapak yoksa doğrudan oynatıcı simgesi; oynatıcı yoksa `music.note`. Parça
+/// çalıyorsa yanında üç çubuklu ses dalgası. Geometri `PeekStripLayout`'tan gelir.
+/// Etkileşimli değildir, ekran okuyucudan gizlidir — içerik panel açıldığında okunur.
 public struct NowPlayingPeek: View {
     private let module: NowPlayingModule
 
@@ -16,13 +17,64 @@ public struct NowPlayingPeek: View {
     public var body: some View {
         let playing = module.isPlaying
         PeekStripLayout(edge: module.hostEdge, tint: playing ? .accentColor : .secondary) {
-            ArtworkView(image: module.coordinator.artworkImage, size: Metrics.grid * 2, cornerRadius: 3)
+            chipArtwork
             if playing {
                 SoundWaveView(isAnimating: true)
                     .transition(.opacity)
             }
         }
         .animation(Motion.value, value: playing)
+    }
+
+    /// Çipin sol öğesi: kapak + oynatıcı rozeti / yalnız oynatıcı simgesi / nota.
+    @ViewBuilder private var chipArtwork: some View {
+        if let player = module.coordinator.activePlayerID {
+            if let artwork = module.coordinator.artworkImage {
+                ArtworkView(image: artwork, size: Metrics.grid * 2, cornerRadius: 3)
+                    .overlay(alignment: .bottomTrailing) {
+                        PlayerIconView(player: player, size: Metrics.grid)
+                            .offset(x: Metrics.grid / 4, y: Metrics.grid / 4)
+                    }
+            } else {
+                PlayerIconView(player: player, size: Self.playerIconSize)
+            }
+        } else {
+            ArtworkView(image: nil, size: Metrics.grid * 2, cornerRadius: 3)
+        }
+    }
+
+    /// Kapaksız çipte oynatıcı simgesi; Agent HUD'ın 14 pt halkalarıyla aynı ölçek.
+    private static let playerIconSize: CGFloat = 14
+}
+
+// MARK: - Oynatıcı simgesi
+
+/// Oynatıcının **gerçek** uygulama simgesi (`MediaPlayerID.appIcon`); uygulama kurulu
+/// değilse `music.note`. Marka görseli gömülü değildir, sistemden okunur.
+///
+/// Erişilebilirlikten gizlidir: oynatıcının adı her zaman yanındaki metinde
+/// (alt başlık, düğme etiketi) okunur; simge yalnız görsel ipucudur.
+struct PlayerIconView: View {
+    let player: MediaPlayerID
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let icon = player.appIcon {
+                Image(nsImage: icon)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+            } else {
+                Image(systemName: "music.note")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.secondary)
+                    .font(size >= Metrics.grid * 2 ? .caption : .caption2)
+                    .imageScale(size < Metrics.grid * 1.5 ? .small : .medium)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 

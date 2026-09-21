@@ -29,7 +29,7 @@ public struct NowPlayingPanel: View {
         PanelChrome(
             title: module.title,
             symbol: module.symbolName,
-            subtitle: subtitle
+            subtitleView: { subtitleView }
         ) {
             VStack(alignment: .leading, spacing: Metrics.grid) {
                 if let snapshot = module.coordinator.snapshot {
@@ -56,9 +56,17 @@ public struct NowPlayingPanel: View {
         }
     }
 
-    private var subtitle: String? {
-        if let player = module.coordinator.activePlayerID { return player.displayName }
-        return module.context.project?.name
+    /// Alt başlık: aktif oynatıcının simgesi + adı ("ne çalıyorsa oraya"); oynatıcı
+    /// yoksa aktif proje. Simge sistemden gelir, ad metin olarak kalır (VoiceOver).
+    @ViewBuilder private var subtitleView: some View {
+        if let player = module.coordinator.activePlayerID {
+            HStack(spacing: Metrics.grid / 2) {
+                PlayerIconView(player: player, size: Metrics.grid * 2)
+                Text(player.displayName)
+            }
+        } else if let name = module.context.project?.name {
+            Text(name)
+        }
     }
 }
 
@@ -278,14 +286,20 @@ private struct EmptySection: View {
     }
 }
 
-/// Alt çubuk: kurulu oynatıcıları açan düğmeler.
+/// Alt çubuk: kurulu oynatıcıları açan düğmeler — her biri kendi uygulama simgesiyle.
 private struct OpenPlayerButtons: View {
     let module: NowPlayingModule
 
     var body: some View {
         ForEach(module.installedPlayers, id: \.self) { player in
-            Button("\(player.displayName) aç") {
+            Button {
                 MediaCoordinator.openPlayer(player)
+            } label: {
+                Label {
+                    Text("\(player.displayName) aç")
+                } icon: {
+                    PlayerIconView(player: player, size: Metrics.grid * 2)
+                }
             }
             .accessibilityLabel("\(player.displayName) uygulamasını aç")
         }

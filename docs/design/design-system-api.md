@@ -157,8 +157,20 @@ public struct PanelChrome<Content: View, Actions: View>: View {
                 subtitle: String? = nil,
                 @ViewBuilder content: () -> Content,
                 @ViewBuilder actions: () -> Actions)
+
+    /// Alt başlık metin yerine küçük bir görünüm (ör. oynatıcı simgesi + ad).
+    /// Caption ölçeğinde, ikincil renkte ve tek satır çizilir. Asıl imzaya EKtir.
+    public init(title: String,
+                symbol: String,
+                @ViewBuilder subtitleView: () -> some View,
+                @ViewBuilder content: () -> Content,
+                @ViewBuilder actions: () -> Actions)
 }
 ```
+
+Alt başlıkta simge taşıyan modül (Çalan: Spotify/Müzik'in gerçek uygulama simgesi)
+`subtitleView` ile 16 pt simge + `Text` verir; simge `accessibilityHidden`, ad metin
+olarak kalır ki başlık VoiceOver'da "Çalan, Spotify" okunsun.
 
 ## PeekStrip — kapalı hâldeki ipucu
 
