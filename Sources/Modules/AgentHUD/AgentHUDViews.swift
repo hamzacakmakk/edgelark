@@ -109,8 +109,9 @@ struct ProviderGauge: View {
 
 // MARK: - Peek
 
-/// Kapalı hâlde kenarda görünen şerit: sağlayıcı başına küçük halka.
+/// Kapalı hâlde kenarda görünen şerit: çipin içinde sağlayıcı başına 14 pt halka.
 /// Koşan oturum varsa halkada dönen yay, girdi bekleyen varsa kehribar nabız.
+/// Geometri diğer modüllerle aynı (`PeekStripLayout`).
 struct AgentHUDPeekView: View {
     let module: AgentHUDModule
 
@@ -118,9 +119,9 @@ struct AgentHUDPeekView: View {
         let snapshots = module.visibleSnapshots
         Group {
             if snapshots.isEmpty {
-                PeekStrip(edge: .top, symbol: module.symbolName)
+                PeekStrip(edge: module.hostEdge, symbol: module.symbolName)
             } else {
-                HStack(spacing: Metrics.grid / 2) {
+                PeekStripLayout(edge: module.hostEdge, tint: tint(for: snapshots)) {
                     ForEach(snapshots, id: \.providerID) { snapshot in
                         ProviderGauge(
                             ratio: snapshot.consumptionRatio,
@@ -128,24 +129,17 @@ struct AgentHUDPeekView: View {
                             lineWidth: 2,
                             active: snapshot.hasRunningSession,
                             waiting: snapshot.hasWaitingSession,
-                            tint: tint(for: snapshot)
+                            tint: snapshot.status.needsAttention ? .secondary : .accentColor
                         )
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(module.store.displayName(for: snapshot.providerID))
-                        .accessibilityValue(AgentHUDFormatting.accessibilityValue(for: snapshot.primaryLimit))
                     }
                 }
-                .padding(.horizontal, Metrics.grid / 2)
-                .frame(minHeight: Metrics.peekThickness * 3)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Agent limitleri")
             }
         }
-        .allowsHitTesting(false)
     }
 
-    private func tint(for snapshot: ProviderSnapshot) -> Color {
-        snapshot.status.needsAttention ? .secondary : .accentColor
+    /// Koşan ya da bekleyen oturum varsa şerit accent renge döner.
+    private func tint(for snapshots: [ProviderSnapshot]) -> Color {
+        snapshots.contains { $0.hasRunningSession || $0.hasWaitingSession } ? .accentColor : .secondary
     }
 }
 
@@ -163,11 +157,11 @@ struct AgentHUDPanelView: View {
         ) {
             let visible = module.visibleSnapshots
             if visible.isEmpty {
-                ContentUnavailableView {
-                    Label("Sağlayıcı yok", systemImage: "circle.hexagongrid")
-                } description: {
-                    Text("Claude Code, Codex veya Copilot kullanıyorsan aşağıdaki + ile ekle.")
-                }
+                PerchEmptyState(
+                    "Sağlayıcı yok",
+                    symbol: "circle.hexagongrid",
+                    description: "Claude Code, Codex veya Copilot kullanıyorsan + ile ekle."
+                )
             } else {
                 HuggingScrollView {
                     VStack(alignment: .leading, spacing: Metrics.grid * 1.5) {
@@ -175,8 +169,6 @@ struct AgentHUDPanelView: View {
                             ProviderSection(module: module, snapshot: snapshot)
                         }
                     }
-                    .padding(.vertical, Metrics.grid / 2)
-                    .padding(.horizontal, 2)
                 }
             }
         } actions: {
@@ -193,7 +185,6 @@ struct AgentHUDPanelView: View {
             } label: {
                 Label("Tümünü yenile", systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.borderless)
             .help("Tüm sağlayıcıları yeniden yokla")
         }
     }
@@ -348,10 +339,11 @@ private struct ProviderSection: View {
             Button(module.authActionTitle(for: snapshot)) {
                 module.performAuthAction(for: snapshot)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .buttonStyle(.borderless)
+            .tint(.accentColor)
+            .font(.perchCaption)
         }
-        .padding(.leading, Metrics.grid * 4.5)
+        .padding(.leading, Self.sessionIndent)
     }
 
     // MARK: Oturumlar
@@ -360,40 +352,38 @@ private struct ProviderSection: View {
     private var sessions: some View {
         let ordered = module.orderedSessions(in: snapshot)
         if !ordered.isEmpty {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(ordered) { session in
                     SessionRow(session: session, highlighted: module.isHighlighted(session))
                 }
             }
-            .padding(.leading, Metrics.grid * 4.5)
+            .padding(.leading, Self.sessionIndent)
             .animation(Motion.adaptive(Motion.value, reduceMotion: reduceMotion), value: ordered)
         }
     }
+
+    /// Oturum satırları sağlayıcı adının sütununa hizalanır: halka (28) + aralık (8),
+    /// satırın kendi 4 pt vurgu payı düşülür.
+    private static let sessionIndent: CGFloat = 28 + Metrics.grid - Metrics.grid / 2
 }
 
-/// Tek bir agent oturumu: proje adı + süre + durum.
+/// Tek bir agent oturumu: durum simgesi + proje adı + süre. `PerchRow` dili;
+/// aktif projeye ait satır accent vurgusuyla ayrılır.
 private struct SessionRow: View {
     let session: AgentSession
     let highlighted: Bool
 
     var body: some View {
-        HStack(spacing: Metrics.grid / 2) {
-            Image(systemName: session.state.symbolName)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(color)
-                .imageScale(.small)
-            Text(session.projectName ?? session.title)
-                .font(.perchCaption)
-                .fontWeight(highlighted ? .semibold : .regular)
-                .lineLimit(1)
-            Spacer(minLength: Metrics.grid / 2)
+        PerchRow(
+            session.projectName ?? session.title,
+            symbol: session.state.symbolName,
+            symbolTint: color
+        ) {
             Text(AgentHUDFormatting.duration(session.duration()))
                 .font(.perchMono)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
         }
+        .fontWeight(highlighted ? .semibold : .regular)
         .padding(.horizontal, Metrics.grid / 2)
-        .padding(.vertical, 2)
         .background {
             if highlighted {
                 RoundedRectangle(cornerRadius: Metrics.cornerInner, style: .continuous)

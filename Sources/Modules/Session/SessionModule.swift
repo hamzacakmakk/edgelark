@@ -12,7 +12,7 @@ import SwiftUI
 /// Shell'in bilmesi gerekenler:
 /// - `start()` uygulama açılışında çağrılır (bildirim dinleme + `active.json` kurtarma).
 /// - `stop()` kapanışta; süren oturum diskte kalır, sonraki açılışta sorulur.
-/// - Panel `PanelSize.compact` ister; içerik bu yüksekliğe göre sıkı dizilmiştir.
+/// - Panel içeriği kadar yer kaplar; `intrinsicSize` sayaç + beş olay satırı için üst sınırdır.
 @MainActor
 @Observable
 public final class SessionModule: WorkspaceModule {
@@ -23,7 +23,7 @@ public final class SessionModule: WorkspaceModule {
     public let title = "Oturum"
     public let symbolName = "timer"
     public let preferredZones: [Zone] = [Zone(.top, .start)]
-    public let intrinsicSize: PanelSize = .compact
+    public let intrinsicSize = PanelSize(width: PanelSize.compact.width, height: 320)
 
     public var peekView: AnyView { AnyView(SessionPeekView(module: self)) }
     public var expandedView: AnyView { AnyView(SessionPanelView(module: self)) }
@@ -256,6 +256,7 @@ private struct PlannedDurationPicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityLabel("Planlanan süre")
     }
 
@@ -277,7 +278,7 @@ private struct ActiveSessionContent: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.grid / 2) {
+        VStack(alignment: .leading, spacing: Metrics.grid) {
             HStack(alignment: .center, spacing: Metrics.grid) {
                 counter
                 if session.isPaused {
@@ -289,7 +290,6 @@ private struct ActiveSessionContent: View {
                 ring
             }
             EventFeed(events: session.recentEvents(limit: 5))
-                .frame(maxHeight: .infinity)
         }
     }
 
@@ -341,41 +341,19 @@ private struct EventFeed: View {
 
     var body: some View {
         HuggingScrollView {
-            VStack(alignment: .leading, spacing: Metrics.grid / 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(events) { event in
-                    EventRow(event: event)
+                    PerchRow(event.kind.localizedDescription, symbol: event.kind.symbolName) {
+                        Text(event.at, style: .relative)
+                            .font(.perchMono)
+                            .lineLimit(1)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollIndicators(.automatic)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Olaylar")
-    }
-}
-
-private struct EventRow: View {
-    let event: SessionEvent
-
-    var body: some View {
-        HStack(spacing: Metrics.grid / 2) {
-            Image(systemName: event.kind.symbolName)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
-                .imageScale(.small)
-                .frame(width: Metrics.grid * 2)
-                .accessibilityHidden(true)
-            Text(event.kind.localizedDescription)
-                .font(.perchCaption)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Spacer(minLength: Metrics.grid / 2)
-            Text(event.at, style: .relative)
-                .font(.perchMono)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -474,38 +452,29 @@ private struct SessionActions: View {
         if engine.recovered != nil {
             Spacer(minLength: 0)
             Button("Bitir") { engine.discardRecovered() }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
                 .accessibilityLabel("Yarım oturumu bitir")
             Button("Devam et") { engine.resumeRecovered() }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .perchPrimaryAction()
                 .accessibilityLabel("Yarım oturuma devam et")
         } else if let session = engine.session {
             statusLabel
             Spacer(minLength: 0)
             Button(session.isPaused ? "Devam" : "Duraklat") { engine.togglePause() }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
                 .accessibilityLabel(session.isPaused ? "Oturuma devam et" : "Oturumu duraklat")
             Button("Bitir") { engine.end() }
-                .buttonStyle(session.hasReachedPlannedDuration ? AnyPrimitiveButtonStyle(.borderedProminent) : AnyPrimitiveButtonStyle(.bordered))
-                .controlSize(.small)
+                .perchPrimaryAction(session.hasReachedPlannedDuration)
                 .accessibilityLabel("Oturumu bitir")
         } else if engine.lastEnded != nil {
             statusLabel
             Spacer(minLength: 0)
             Button("Tamam") { engine.dismissSummary() }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
                 .accessibilityLabel("Özeti kapat")
             Button {
                 engine.appendLastSessionToNotes()
             } label: {
                 Label("Notlara ekle", systemImage: "note.text.badge.plus")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .perchPrimaryAction()
             .accessibilityLabel("Özeti notlara ekle")
         } else {
             if engine.needsFocusShortcutHint {
@@ -514,7 +483,6 @@ private struct SessionActions: View {
                 } label: {
                     Label("Focus için bir Kısayol bağla", systemImage: "moon")
                 }
-                .buttonStyle(.borderless)
                 .font(.perchCaption)
                 .accessibilityLabel("Focus için bir Kısayol bağla")
                 .accessibilityHint("Rahatsız Etmeyin kısayolunun nasıl kurulacağını gösterir")
@@ -527,8 +495,7 @@ private struct SessionActions: View {
                 let minutes = engine.preferences.lastPlannedMinutes
                 engine.begin(plannedDuration: minutes.map { TimeInterval($0 * 60) })
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .perchPrimaryAction()
             .keyboardShortcut(.defaultAction)
             .accessibilityLabel("Oturumu başlat")
         }
@@ -548,19 +515,6 @@ private struct SessionActions: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-    }
-}
-
-/// `.bordered` / `.borderedProminent` arasında çalışma zamanında seçim için sarmalayıcı.
-private struct AnyPrimitiveButtonStyle: PrimitiveButtonStyle {
-    private let make: (Configuration) -> AnyView
-
-    init<S: PrimitiveButtonStyle>(_ style: S) {
-        make = { AnyView(style.makeBody(configuration: $0)) }
-    }
-
-    func makeBody(configuration: Configuration) -> some View {
-        make(configuration)
     }
 }
 

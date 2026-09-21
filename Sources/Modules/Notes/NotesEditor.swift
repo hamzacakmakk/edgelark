@@ -47,7 +47,6 @@ public struct NotesPanel: View {
             } label: {
                 Image(systemName: "folder")
             }
-            .buttonStyle(.accessoryBar)
             .help("Not dosyasını Finder'da göster")
             .accessibilityLabel("Not dosyasını Finder'da göster")
             .disabled(module.noteURL == nil)
@@ -88,11 +87,11 @@ struct NotesTaskList: View {
     let module: NotesModule
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.grid / 2) {
-            Text(headerText)
-                .font(.perchCaption)
-                .foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 0) {
+            PerchSectionHeader("Görevler") {
+                PerchBadge(remainingText)
+            }
+            .accessibilityLabel(headerText)
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -122,6 +121,11 @@ struct NotesTaskList: View {
     private var headerText: String {
         let unfinished = module.unfinishedTaskCount
         return unfinished == 0 ? "Görevler — hepsi bitti" : "Görevler — \(unfinished) kaldı"
+    }
+
+    private var remainingText: String {
+        let unfinished = module.unfinishedTaskCount
+        return unfinished == 0 ? "hepsi bitti" : "\(unfinished) kaldı"
     }
 
     private func binding(for task: NoteTask) -> Binding<Bool> {
@@ -182,7 +186,9 @@ public struct NotesEditor: NSViewRepresentable {
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
-        textView.textContainerInset = NSSize(width: Metrics.grid / 2, height: Metrics.grid / 2)
+        // Metin panelin gutter'ıyla hizalı başlar: iç boşluk ve satır parçası payı sıfır.
+        textView.textContainerInset = .zero
+        textView.textContainer?.lineFragmentPadding = 0
         textView.minSize = NSSize(width: 0, height: 0)
         textView.maxSize = NSSize(
             width: CGFloat.greatestFiniteMagnitude,

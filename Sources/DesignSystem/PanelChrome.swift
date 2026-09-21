@@ -103,12 +103,16 @@ public struct PanelChrome<Content: View, Actions: View>: View {
             .padding(.vertical, Metrics.grid + Metrics.grid / 2)
     }
 
+    /// Eylem çubuğu: yalnız `.borderless` düğmeler; metin mesajları caption.
+    /// Düğme metni satır ölçeğindedir, mesajlar kendi caption'ını verir.
     private var actionRow: some View {
-        HStack(spacing: Metrics.grid) { actions }
-            .font(.perchCaption)
-            .frame(maxWidth: .infinity, alignment: actionsAlignment)
+        HStack(spacing: Metrics.grid * 1.5) { actions }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.primary)
+            .font(.perchRowTitle)
+            .frame(maxWidth: .infinity, minHeight: Metrics.actionBar, alignment: actionsAlignment)
             .padding(.horizontal, Metrics.gutter)
-            .padding(.vertical, Metrics.grid)
+            .padding(.vertical, Metrics.grid / 2)
     }
 
     // MARK: - Kenar davranışı
@@ -135,5 +139,25 @@ public extension PanelChrome where Actions == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.init(title: title, symbol: symbol, subtitle: subtitle, content: content) { EmptyView() }
+    }
+}
+
+public extension View {
+    /// Eylem çubuğundaki birincil düğme: yine `.borderless`, ama accent renkte ve
+    /// yarı kalın. `enabled` `false` ise sıradan düğme gibi kalır (ör. planlanan
+    /// süre dolmadan "Bitir").
+    func perchPrimaryAction(_ enabled: Bool = true) -> some View {
+        modifier(PerchPrimaryActionModifier(enabled: enabled))
+    }
+}
+
+private struct PerchPrimaryActionModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.borderless)
+            .foregroundStyle(enabled ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary))
+            .fontWeight(enabled ? .semibold : .regular)
     }
 }

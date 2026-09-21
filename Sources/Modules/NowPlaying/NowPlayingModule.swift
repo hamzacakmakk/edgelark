@@ -32,9 +32,10 @@ public final class NowPlayingModule: WorkspaceModule {
     public let symbolName = "music.note"
     public var preferredZones: [Zone] { [Zone(.bottom, .start)] }
 
-    /// Temel boyut `.compact`; preset satırı ya da izin uyarısı varken bir satır uzar.
+    /// Üst sınır: kapak satırı + ilerleme + kontroller + ses çubuğu; preset satırı ya
+    /// da izin uyarısı varken bir satır daha. Panel içeriği kadar kalır.
     public var intrinsicSize: PanelSize {
-        var size = PanelSize.compact
+        var size = PanelSize(width: PanelSize.compact.width, height: 300)
         if projectPreset != nil || deniedPlayer != nil {
             size.height += Metrics.rowHeight + Metrics.grid
         }

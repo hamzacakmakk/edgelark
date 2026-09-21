@@ -21,9 +21,14 @@ public enum Metrics {
     public static let rowHeight: CGFloat = 28
     public static let peekThickness: CGFloat = 6 // kapalı şeridin kalınlığı
     public static let peekLength: CGFloat = 72   // kapalı şeridin uzunluğu
+    public static let peekChip: CGFloat = 24     // peek çipinin iç kalınlığı
+    public static let actionBar: CGFloat = 32    // panel alt eylem çubuğu yüksekliği
     public static let hairline: CGFloat = 1 / 3
 }
 ```
+
+Boşluk kuralı: `PanelChrome` içeriğe zaten `gutter` yatay + 12 pt dikey verir; modüller
+üstüne padding koymaz. Satır arası `grid`, bölüm arası 12, daha fazlası yok.
 
 ## Motion
 
@@ -84,16 +89,66 @@ System Settings satır dili: solda sembol + başlık, sağda değer.
 
 ```swift
 public struct PerchRow<Trailing: View>: View {
+    /// - symbolTint: sembolün rengi; `nil` ikincil. Yalnız durum taşıyan satırlar verir.
     public init(_ title: String,
                 symbol: String? = nil,
+                symbolTint: Color? = nil,
                 subtitle: String? = nil,
                 @ViewBuilder trailing: () -> Trailing)
+}
+```
+
+Sol simge 20 pt sabit sütun, başlık `.perchRowTitle`, alt yazı `.perchCaption` ikincil,
+sağdaki değer satır ölçeğinde ve `monospacedDigit`. Modüller kendi satırını uydurmaz;
+olay listeleri, oturumlar ve görevler de bu satırla çizilir.
+
+## PerchSectionHeader — bölüm başlığı
+
+Finder kenar çubuğu dili: büyük harfli ikincil caption, sağda isteğe bağlı rozet.
+
+```swift
+public struct PerchSectionHeader<Trailing: View>: View {
+    public init(_ title: String, @ViewBuilder trailing: () -> Trailing)
+    public init(_ title: String)   // Trailing == EmptyView
+}
+```
+
+## PerchBadge — rozet
+
+Tek rozet stili: `.caption2` mono rakam, `tint` metin + soluk dolgu. Peek şeridi,
+bölüm adetleri ve kısa durumlar bunu kullanır.
+
+```swift
+public struct PerchBadge: View {
+    public init(_ text: String, tint: Color = .secondary)
+}
+```
+
+## PerchEmptyState — boş durum
+
+Simge + tek satır + isteğe bağlı açıklama ve tek `.borderless` düğme. Panel yine
+içeriği kadar kalır.
+
+```swift
+public struct PerchEmptyState<Action: View>: View {
+    public init(_ title: String, symbol: String, description: String? = nil,
+                @ViewBuilder action: () -> Action)
+    public init(_ title: String, symbol: String, description: String? = nil) // düğmesiz
 }
 ```
 
 ## PanelChrome — panel iskeleti
 
 Her modülün `expandedView`'ı bunun içine sarılır. Başlık, içerik, alt eylem çubuğu.
+Eylem çubuğu `Metrics.actionBar` boyundadır ve yalnız `.borderless` düğme taşır
+(stil çubukta uygulanır); birincil düğme `perchPrimaryAction()` ile accent ve yarı
+kalın olur. Metin mesajları `.perchCaption`.
+
+```swift
+public extension View {
+    func perchPrimaryAction(_ enabled: Bool = true) -> some View
+}
+```
 
 ```swift
 public struct PanelChrome<Content: View, Actions: View>: View {
@@ -112,7 +167,16 @@ public struct PeekStrip: View {
     /// Kenara yaslanmış ince şerit. Asla etkileşimli değil.
     public init(edge: ScreenEdge, symbol: String, tint: Color = .secondary, badge: String? = nil)
 }
+
+/// Şerit + çip iskeleti. Sembol yerine kapak ya da halka gösteren modüller bunu kullanır;
+/// çipin içeriği kenara göre yatay/dikey dizilir. Kalınlık, yarıçap ve çip boyu her
+/// modülde aynıdır.
+public struct PeekStripLayout<Content: View>: View {
+    public init(edge: ScreenEdge, tint: Color = .secondary, @ViewBuilder content: () -> Content)
+}
 ```
+
+Rozet her yerde `PerchBadge`'dir. Agent HUD çipte 14 pt halkalar (aralık 4) gösterir.
 
 ## Tipografi
 

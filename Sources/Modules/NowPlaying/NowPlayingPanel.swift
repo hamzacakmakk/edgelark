@@ -70,28 +70,31 @@ private struct TrackSection: View {
     let snapshot: NowPlayingSnapshot
     @Binding var draggingPosition: Double?
 
+    /// Müzik uygulamasının mini oynatıcısı gibi: kapak + iki satır, altında tam
+    /// genişlik ilerleme, en altta ortalanmış üç kontrol.
     var body: some View {
-        HStack(alignment: .top, spacing: Metrics.grid) {
-            ArtworkView(image: module.coordinator.artworkImage, size: Metrics.grid * 7)
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: Metrics.grid) {
+            HStack(alignment: .center, spacing: Metrics.grid * 1.5) {
+                ArtworkView(image: module.coordinator.artworkImage, size: Metrics.grid * 7)
+                    .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: Metrics.grid / 4) {
-                Text(snapshot.title)
-                    .font(.perchRowTitle)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Text(snapshot.artist.isEmpty ? snapshot.album : snapshot.artist)
-                    .font(.perchCaption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-
-                progress
-                controls
+                VStack(alignment: .leading, spacing: Metrics.grid / 4) {
+                    Text(snapshot.title)
+                        .font(.perchRowTitle.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Text(snapshot.artist.isEmpty ? snapshot.album : snapshot.artist)
+                        .font(.perchCaption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            progress
+            controls
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(snapshot.title), \(snapshot.artist)")
@@ -152,11 +155,12 @@ private struct TrackSection: View {
     // MARK: Kontroller
 
     private var controls: some View {
-        HStack(spacing: Metrics.grid * 2) {
+        HStack(spacing: Metrics.grid * 3) {
             Button {
                 module.coordinator.previous()
             } label: {
                 Image(systemName: "backward.fill")
+                    .font(.title3)
             }
             .keyboardShortcut(.leftArrow, modifiers: [])
             .help("Önceki parça (←)")
@@ -166,7 +170,7 @@ private struct TrackSection: View {
                 module.coordinator.playPause()
             } label: {
                 Image(systemName: snapshot.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3)
+                    .font(.title)
                     .contentTransition(.symbolEffect(.replace))
             }
             .keyboardShortcut(.space, modifiers: [])
@@ -177,6 +181,7 @@ private struct TrackSection: View {
                 module.coordinator.next()
             } label: {
                 Image(systemName: "forward.fill")
+                    .font(.title3)
             }
             .keyboardShortcut(.rightArrow, modifiers: [])
             .help("Sonraki parça (→)")
@@ -186,7 +191,7 @@ private struct TrackSection: View {
         .symbolRenderingMode(.hierarchical)
         .foregroundStyle(.primary)
         .frame(maxWidth: .infinity)
-        .frame(minHeight: Metrics.rowHeight)
+        .frame(minHeight: Metrics.actionBar)
         .animation(Motion.value, value: snapshot.isPlaying)
     }
 }
@@ -238,27 +243,16 @@ private struct PermissionSection: View {
     let player: MediaPlayerID
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.grid) {
-            Label {
-                Text("Perch'in \(player.displayName) uygulamasını kontrol etmesine izin ver")
-                    .font(.perchRowTitle)
-                    .foregroundStyle(.primary)
-            } icon: {
-                Image(systemName: "lock.shield")
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
-            }
-            Text("Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon altında Perch için \(player.displayName) seçeneğini aç.")
-                .font(.perchCaption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        PerchEmptyState(
+            "\(player.displayName) için izin gerekiyor",
+            symbol: "lock.shield",
+            description: "Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon altında Perch için \(player.displayName) seçeneğini aç."
+        ) {
             Button("Sistem Ayarları'nı aç") {
                 MediaCoordinator.openAutomationSettings()
             }
-            .controlSize(.small)
             .accessibilityLabel("Sistem Ayarları'nda Otomasyon iznini aç")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -269,17 +263,12 @@ private struct EmptySection: View {
     let module: NowPlayingModule
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.grid / 2) {
-            Label(message, systemImage: "music.note")
-                .font(.perchRowTitle)
-                .foregroundStyle(.secondary)
-            if let error = module.coordinator.lastError, error == .timeout {
-                Text("Oynatıcı yanıt vermiyor")
-                    .font(.perchCaption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: Metrics.rowHeight * 2, alignment: .leading)
+        PerchEmptyState(message, symbol: "music.note", description: detail)
+    }
+
+    private var detail: String? {
+        if let error = module.coordinator.lastError, error == .timeout { return "Oynatıcı yanıt vermiyor" }
+        return nil
     }
 
     private var message: String {
@@ -298,7 +287,6 @@ private struct OpenPlayerButtons: View {
             Button("\(player.displayName) aç") {
                 MediaCoordinator.openPlayer(player)
             }
-            .controlSize(.small)
             .accessibilityLabel("\(player.displayName) uygulamasını aç")
         }
     }

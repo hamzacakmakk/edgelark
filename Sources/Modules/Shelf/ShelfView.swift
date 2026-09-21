@@ -65,7 +65,6 @@ public struct ShelfPanel: View {
             } label: {
                 Image(systemName: "doc.on.clipboard")
             }
-            .buttonStyle(.accessoryBar)
             .keyboardShortcut("v", modifiers: [.command, .shift])
             .help("Panodakini rafa ekle (⌘⇧V)")
             .accessibilityLabel("Panodakini rafa ekle")
@@ -91,12 +90,11 @@ public struct ShelfPanel: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("Buraya sürükle", systemImage: "tray")
-        } description: {
-            Text("Dosya, bağlantı, metin veya görsel bırak.\nPanodakini eklemek için ⌘⇧V.")
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        PerchEmptyState(
+            "Buraya sürükle",
+            symbol: "tray",
+            description: "Dosya, bağlantı, metin veya görsel bırak. Panodakini eklemek için ⌘⇧V."
+        )
     }
 
     private var list: some View {
@@ -107,12 +105,10 @@ public struct ShelfPanel: View {
                     sectionHeader(module.scopeTitle, count: sections.project.count)
                     rows(sections.project, showsProject: false)
                 }
-                if !sections.project.isEmpty, !sections.general.isEmpty {
-                    Divider().padding(.vertical, Metrics.grid / 2)
-                }
                 if !sections.general.isEmpty {
                     if module.activeProject != nil {
                         sectionHeader(NotesIndex.fallbackBaseName, count: sections.general.count)
+                            .padding(.top, sections.project.isEmpty ? 0 : Metrics.grid)
                     }
                     rows(sections.general, showsProject: module.activeProject != nil)
                 }
@@ -123,17 +119,9 @@ public struct ShelfPanel: View {
     }
 
     private func sectionHeader(_ title: String, count: Int) -> some View {
-        HStack(spacing: Metrics.grid / 2) {
-            Text(title)
-            Spacer(minLength: 0)
-            Text("\(count)")
-                .font(.perchMono)
+        PerchSectionHeader(title) {
+            PerchBadge("\(count)")
         }
-        .font(.perchCaption)
-        .foregroundStyle(.secondary)
-        .padding(.vertical, Metrics.grid / 2)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
         .accessibilityLabel("\(title), \(count) öğe")
     }
 
@@ -226,8 +214,8 @@ struct ShelfRow: View {
             Spacer(minLength: Metrics.grid)
 
             Text(item.addedAt, format: .relative(presentation: .named))
-                .font(.perchCaption)
-                .foregroundStyle(.tertiary)
+                .font(.perchCaption.monospacedDigit())
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
         .padding(.vertical, Metrics.grid / 2)
