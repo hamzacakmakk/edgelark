@@ -200,8 +200,23 @@ public final class AgentHUDModule: WorkspaceModule {
         self.context = context
     }
 
+    /// Panel açılıyor: kota "direkt güncel" olsun diye tüm sağlayıcılar yeniden
+    /// yoklanır. Geri çekilme penceresi içindeki sağlayıcı atlanır (`force` yok),
+    /// yani hızlı aç-kapa yoklama fırtınası üretmez.
+    ///
+    /// Not: Providers kolu `refreshIfStale(olderThan:)` eklediğinde bu çağrı onunla
+    /// değiştirilecek; şimdilik `refreshAll`.
     public func panelWillAppear(on edge: ScreenEdge) {
         hostEdge = edge
+        Task { await store.refreshAll() }
+    }
+
+    /// Son başarılı yoklamanın anı — eylem çubuğundaki "az önce / 24 sn önce" için.
+    /// Tam tur bitmişse onun zamanı; yoksa görüntülerin en yenisi (önbellekten
+    /// gelen eski okumalar dahil — "3 sa önce" dürüst bir cevaptır). Hiç yoksa `nil`.
+    public var lastRefreshedAt: Date? {
+        if let sweep = store.lastSweepAt { return sweep }
+        return store.snapshots.map(\.capturedAt).filter { $0 > .distantPast }.max()
     }
 
     public func handle(_ intent: ModuleIntent) async {
@@ -279,6 +294,35 @@ public final class AgentHUDModule: WorkspaceModule {
         preferences.hiddenProviders = hidden
         preferences.pinnedProviders = pinned
     }
+
+    // MARK: Yanıt bekleyenler
+
+    /// Görünür sağlayıcılardaki, kullanıcıdan girdi bekleyen oturumlar — en uzun
+    /// süredir bekleyen önce. Gizli sağlayıcının oturumu sayılmaz; kullanıcı onu
+    /// görmek istemedi.
+    public var waitingSessions: [AgentSession] {
+        visibleSnapshots
+            .flatMap { $0.sessions.filter { $0.state == .waitingForInput } }
+            .sorted { $0.updatedAt < $1.updatedAt }
+    }
+
+    /// Bekleyen oturuma gitmek: oturumu barındıran uygulama biliniyorsa o, yoksa
+    /// Terminal öne alınır. Çalışmıyorsa açılır — kullanıcı satıra kendisi tıkladı.
+    public func activateHost(of session: AgentSession) {
+        let bundleID = session.hostBundleID ?? Self.terminalBundleID
+        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first {
+            running.activate()
+            return
+        }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            PerchLog.ui.notice("Öne alınacak uygulama bulunamadı: \(bundleID, privacy: .public)")
+            return
+        }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    /// CLI oturumları için varsayılan hedef.
+    static let terminalBundleID = "com.apple.Terminal"
 
     // MARK: Sıralama ve vurgu
 

@@ -47,6 +47,37 @@ nonisolated public enum AgentHUDFormatting {
         parts.append(duration(session.duration(at: now)))
         return parts.joined(separator: ", ")
     }
+
+    /// Son yoklamanın ne kadar önce olduğu: "az önce" / "24 sn önce" / "3 dk önce".
+    /// Tarih yoksa `nil` — uydurma "az önce" yazılmaz.
+    public static func freshness(since date: Date?, now: Date = .now) -> String? {
+        guard let date else { return nil }
+        let elapsed = max(0, now.timeIntervalSince(date))
+        if elapsed < 5 { return "az önce" }
+        return "\(duration(elapsed)) önce"
+    }
+
+    /// Sıfırlanmaya kalan süre, saat:dakika:saniye ("2:13:00"); bir günü aşarsa
+    /// önüne gün gelir ("3 g 2:13:00"). Saniye saniye azalır — hareket değil, metin.
+    public static func countdown(_ remaining: TimeInterval) -> String {
+        let total = Int(max(0, remaining))
+        let days = total / 86400
+        let hours = (total % 86400) / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        let clock = String(format: "%d:%02d:%02d", hours, minutes, seconds)
+        return days > 0 ? "\(days) g \(clock)" : clock
+    }
+
+    /// Bekleyen oturum alt yazısı: "proje · 4 dk bekliyor". Bekleme süresi son
+    /// etkinlikten (`updatedAt`) sayılır. Proje adı başlıkla aynıysa yinelenmez.
+    public static func waitingSubtitle(for session: AgentSession, now: Date = .now) -> String {
+        let waited = duration(max(0, now.timeIntervalSince(session.updatedAt)))
+        if let project = session.projectName, project != session.title {
+            return "\(project) · \(waited) bekliyor"
+        }
+        return "\(waited) bekliyor"
+    }
 }
 
 // MARK: - Gösterge
@@ -111,17 +142,20 @@ struct ProviderGauge: View {
 
 /// Kapalı hâlde kenarda görünen şerit: çipin içinde sağlayıcı başına 14 pt halka.
 /// Koşan oturum varsa halkada dönen yay, girdi bekleyen varsa kehribar nabız.
+/// Yanıt bekleyen oturum varsa şerit **turuncu** olur ve çipe bekleyen adedi
+/// eklenir — kullanıcı panele bakmadan "biri seni bekliyor"u görsün.
 /// Geometri diğer modüllerle aynı (`PeekStripLayout`).
 struct AgentHUDPeekView: View {
     let module: AgentHUDModule
 
     var body: some View {
         let snapshots = module.visibleSnapshots
+        let waiting = module.waitingSessions.count
         Group {
             if snapshots.isEmpty {
                 PeekStrip(edge: module.hostEdge, symbol: module.symbolName)
             } else {
-                PeekStripLayout(edge: module.hostEdge, tint: tint(for: snapshots)) {
+                PeekStripLayout(edge: module.hostEdge, tint: tint(for: snapshots, waiting: waiting)) {
                     ForEach(snapshots, id: \.providerID) { snapshot in
                         ProviderGauge(
                             ratio: snapshot.consumptionRatio,
@@ -132,20 +166,29 @@ struct AgentHUDPeekView: View {
                             tint: snapshot.status.needsAttention ? .secondary : .accentColor
                         )
                     }
+                    if waiting > 0 {
+                        PerchBadge("\(waiting)", tint: .orange)
+                    }
                 }
             }
         }
     }
 
-    /// Koşan ya da bekleyen oturum varsa şerit accent renge döner.
-    private func tint(for snapshots: [ProviderSnapshot]) -> Color {
-        snapshots.contains { $0.hasRunningSession || $0.hasWaitingSession } ? .accentColor : .secondary
+    /// Bekleyen varsa turuncu (bekleme semantiği); koşan varsa accent; yoksa ikincil.
+    private func tint(for snapshots: [ProviderSnapshot], waiting: Int) -> Color {
+        if waiting > 0 { return .orange }
+        return snapshots.contains { $0.hasRunningSession } ? .accentColor : .secondary
     }
 }
 
 // MARK: - Expanded
 
 /// Panel açıkken görünen tam arayüz.
+///
+/// Sıra: en üstte (varsa) **yanıt bekleyen oturumlar**, altında kaydırılabilir
+/// sağlayıcı bölümleri. Süre metinleri (geri sayım, oturum süresi, bekleme süresi)
+/// tek bir `TimelineView` ile saniyede bir yenilenir; panel kapanınca durur.
+/// Reduce Motion'dan bağımsızdır — hareket değil, metin.
 struct AgentHUDPanelView: View {
     let module: AgentHUDModule
 
@@ -163,10 +206,19 @@ struct AgentHUDPanelView: View {
                     description: "Claude Code, Codex veya Copilot kullanıyorsan + ile ekle."
                 )
             } else {
-                HuggingScrollView {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    let now = timeline.date
+                    let waiting = module.waitingSessions
                     VStack(alignment: .leading, spacing: Metrics.grid * 1.5) {
-                        ForEach(visible, id: \.providerID) { snapshot in
-                            ProviderSection(module: module, snapshot: snapshot)
+                        if !waiting.isEmpty {
+                            WaitingSection(module: module, sessions: waiting, now: now)
+                        }
+                        HuggingScrollView {
+                            VStack(alignment: .leading, spacing: Metrics.grid * 1.5) {
+                                ForEach(visible, id: \.providerID) { snapshot in
+                                    ProviderSection(module: module, snapshot: snapshot, now: now)
+                                }
+                            }
                         }
                     }
                 }
@@ -180,6 +232,7 @@ struct AgentHUDPanelView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
+            FreshnessCaption(module: module)
             Button {
                 Task { await module.handle(.refresh) }
             } label: {
@@ -187,6 +240,83 @@ struct AgentHUDPanelView: View {
             }
             .help("Tüm sağlayıcıları yeniden yokla")
         }
+    }
+}
+
+/// "Tümünü yenile"nin yanındaki tazelik yazısı: "az önce" / "24 sn önce". Panel
+/// açıkken saniyede bir yenilenir; yoklama sürerken "yenileniyor…". Hiç okuma
+/// yoksa hiçbir şey yazmaz — uydurma "az önce" olmaz.
+private struct FreshnessCaption: View {
+    let module: AgentHUDModule
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            if let text = caption(at: timeline.date) {
+                Text(text)
+                    .font(.perchCaption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityLabel("Son yenileme: \(text)")
+            }
+        }
+    }
+
+    private func caption(at now: Date) -> String? {
+        if !module.store.refreshing.isEmpty { return "yenileniyor…" }
+        return AgentHUDFormatting.freshness(since: module.lastRefreshedAt, now: now)
+    }
+}
+
+// MARK: - Yanıt bekleyenler
+
+/// Panelin en üstü: kullanıcıdan yanıt bekleyen oturumlar. Yalnız bekleyen varsa
+/// çizilir. Turuncu, bekleme semantiğidir — `UsageRing`'in nabzıyla aynı renk.
+/// VoiceOver'da bölüm başlığı + satırlar; satıra tıklamak oturumun uygulamasını
+/// öne alır.
+private struct WaitingSection: View {
+    let module: AgentHUDModule
+    let sessions: [AgentSession]
+    let now: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Başlık büyük harfle yazıldı: `textCase(.uppercase)` yerel ayara göre
+            // "İ"yi "I" yapabilir; Türkçe noktalı İ korunmalı.
+            PerchSectionHeader("YANIT BEKLİYOR") {
+                PerchBadge("\(sessions.count)", tint: .orange)
+            }
+            ForEach(sessions) { session in
+                WaitingRow(module: module, session: session, now: now)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Bekleyen tek oturum: turuncu el, oturum adı, "proje · ne kadardır bekliyor",
+/// sağda sağlayıcı adı. Tıklama → barındıran uygulama (yoksa Terminal) öne gelir.
+private struct WaitingRow: View {
+    let module: AgentHUDModule
+    let session: AgentSession
+    let now: Date
+
+    var body: some View {
+        let provider = module.store.displayName(for: session.providerID)
+        let subtitle = AgentHUDFormatting.waitingSubtitle(for: session, now: now)
+        Button {
+            module.activateHost(of: session)
+        } label: {
+            PerchRow(session.title, symbol: "hand.raised.fill", symbolTint: .orange, subtitle: subtitle) {
+                Text(provider)
+                    .font(.perchCaption)
+            }
+        }
+        .buttonStyle(.plain)
+        .help("\(provider) oturumunu öne al")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(session.title), \(subtitle), \(provider)")
+        .accessibilityHint("Oturumun uygulamasını öne alır")
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -236,9 +366,11 @@ private struct ProviderVisibilityMenu: View {
 }
 
 /// Tek bir sağlayıcının bölümü: halka + ad + kalan + geri sayım + oturumlar.
+/// `now` üstteki `TimelineView`'dan gelir; geri sayım ve süreler ona göre yazılır.
 private struct ProviderSection: View {
     let module: AgentHUDModule
     let snapshot: ProviderSnapshot
+    let now: Date
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -311,11 +443,11 @@ private struct ProviderSection: View {
         .accessibilityHidden(true)
     }
 
-    /// Reset geri sayımı — canlı, saniye saniye.
+    /// Reset geri sayımı — canlı, saniye saniye (`now` TimelineView'dan).
     @ViewBuilder
     private var countdown: some View {
-        if let resetsAt = snapshot.resetsAt, resetsAt > .now {
-            Text(timerInterval: Date.now...resetsAt, countsDown: true)
+        if let resetsAt = snapshot.resetsAt, resetsAt > now {
+            Text(AgentHUDFormatting.countdown(resetsAt.timeIntervalSince(now)))
                 .font(.perchMono)
                 .foregroundStyle(.secondary)
         } else if let label = snapshot.primaryLimit?.label {
@@ -354,7 +486,7 @@ private struct ProviderSection: View {
         if !ordered.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(ordered) { session in
-                    SessionRow(session: session, highlighted: module.isHighlighted(session))
+                    SessionRow(session: session, highlighted: module.isHighlighted(session), now: now)
                 }
             }
             .padding(.leading, Self.sessionIndent)
@@ -368,10 +500,12 @@ private struct ProviderSection: View {
 }
 
 /// Tek bir agent oturumu: durum simgesi + proje adı + süre. `PerchRow` dili;
-/// aktif projeye ait satır accent vurgusuyla ayrılır.
+/// yanıt bekleyen satır turuncu, aktif projeye ait satır accent vurgusuyla ayrılır
+/// (aynı desen: soluk dolgu). Bekleme öncelikli — daha acil.
 private struct SessionRow: View {
     let session: AgentSession
     let highlighted: Bool
+    let now: Date
 
     var body: some View {
         PerchRow(
@@ -379,20 +513,26 @@ private struct SessionRow: View {
             symbol: session.state.symbolName,
             symbolTint: color
         ) {
-            Text(AgentHUDFormatting.duration(session.duration()))
+            Text(AgentHUDFormatting.duration(session.duration(at: now)))
                 .font(.perchMono)
         }
         .fontWeight(highlighted ? .semibold : .regular)
         .padding(.horizontal, Metrics.grid / 2)
         .background {
-            if highlighted {
+            if let emphasis {
                 RoundedRectangle(cornerRadius: Metrics.cornerInner, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.12))
+                    .fill(emphasis.opacity(0.12))
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(AgentHUDFormatting.accessibilityLabel(for: session))
+        .accessibilityLabel(AgentHUDFormatting.accessibilityLabel(for: session, now: now))
         .accessibilityAddTraits(highlighted ? [.isSelected] : [])
+    }
+
+    /// Satır zemini: bekliyorsa turuncu, aktif projeyse accent, yoksa yok.
+    private var emphasis: Color? {
+        if session.state == .waitingForInput { return .orange }
+        return highlighted ? .accentColor : nil
     }
 
     private var color: Color {
