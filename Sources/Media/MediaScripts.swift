@@ -76,7 +76,7 @@ nonisolated public enum MediaScripts {
             return v
         end num
         set sep to character id 31
-        set st to "stopped"
+        set pstate to "stopped"
         set vol to 0
         set pos to 0
         set hasTrack to false
@@ -89,9 +89,9 @@ nonisolated public enum MediaScripts {
         tell application id "\(dialect.bundleID)"
             with timeout of 2 seconds
                 if player state is playing then
-                    set st to "playing"
+                    set pstate to "playing"
                 else if player state is paused then
-                    set st to "paused"
+                    set pstate to "paused"
                 end if
                 try
                     set vol to sound volume
@@ -121,7 +121,7 @@ nonisolated public enum MediaScripts {
                 end try
             end timeout
         end tell
-        set head to st & sep & my txt(my num(vol)) & sep & my txt((my num(pos)) * 1000)
+        set head to pstate & sep & my txt(my num(vol)) & sep & my txt((my num(pos)) * 1000)
         if not hasTrack then return head
         return head & sep & my txt(tid) & sep & my txt(ttl) & sep & my txt(art) & sep & my txt(alb) & sep & my txt((my num(dur)) * \(dialect.durationToMilliseconds)) & sep & my txt(aurl)
         """
