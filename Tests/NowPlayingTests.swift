@@ -313,6 +313,51 @@ struct NowPlayingFormattingTests {
     }
 }
 
+// MARK: - AppleScript çalıştırıcı
+
+/// Gerçek `NSAppleScript` yolu, hedef uygulama olmadan: script kendi sürecimizde
+/// koşar. Spotify/Müzik'e AppleEvent gitmez, Automation diyaloğu çıkmaz.
+@Suite("AppleScript çalıştırıcı")
+struct AppleScriptRunnerTests {
+    @Test("Basit script metin döndürür ve derlenmiş hâli tekrar kullanılır")
+    func runsAndCaches() async {
+        let runner = AppleScriptRunner(label: "perch.tests.applescript")
+        let source = "return \"perch\" & (character id 31) & \"ok\""
+        for _ in 0 ..< 2 {
+            let outcome = await runner.run(source)
+            guard case let .success(value) = outcome else {
+                Issue.record("Beklenmeyen sonuç: \(outcome)")
+                return
+            }
+            #expect(value.text == "perch\u{1F}ok")
+        }
+    }
+
+    @Test("Derleme hatası sınıflandırılır")
+    func compileFailure() async {
+        let runner = AppleScriptRunner(label: "perch.tests.applescript.compile")
+        let outcome = await runner.run("set st to \"reserved word\"")
+        guard case let .failure(failure) = outcome, case .compileFailed = failure else {
+            Issue.record("Derleme hatası bekleniyordu: \(outcome)")
+            return
+        }
+    }
+
+    @Test("Uzun süren script Perch tarafında zaman aşımına uğrar, MainActor beklemez")
+    func timesOut() async {
+        let runner = AppleScriptRunner(label: "perch.tests.applescript.timeout")
+        let started = ContinuousClock.now
+        let outcome = await runner.run("delay 3\nreturn \"late\"", timeout: .milliseconds(300))
+        let elapsed = ContinuousClock.now - started
+        guard case let .failure(failure) = outcome else {
+            Issue.record("Zaman aşımı bekleniyordu: \(outcome)")
+            return
+        }
+        #expect(failure == .timeout)
+        #expect(elapsed < .seconds(2))
+    }
+}
+
 // MARK: - Artwork önbelleği
 
 @Suite("Artwork önbelleği")
