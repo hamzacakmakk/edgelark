@@ -47,17 +47,22 @@ public struct UsageRing: View {
     }
 
     public var body: some View {
+        // Çizgi yolu ortalar ve yarısı çerçevenin dışına taşar; kırpan kaplarda
+        // (ScrollView, clipShape) kenar kesilir. Her şey `diameter` içinde çizilir.
         ZStack {
             Circle()
-                .stroke(Color(nsColor: .separatorColor), lineWidth: lineWidth)
+                .strokeBorder(Color(nsColor: .separatorColor), lineWidth: lineWidth)
 
             Circle()
                 .trim(from: 0, to: clampedProgress)
                 .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .padding(lineWidth / 2)
                 .rotationEffect(.degrees(-90))
 
             if waiting {
+                // Nabız 1.14× büyür; büyümüş hâli de çerçevede kalsın diye içeriden başlar.
                 WaitingPulse(lineWidth: lineWidth, reduceMotion: reduceMotion)
+                    .padding(lineWidth / 2 + diameter * 0.07)
             }
 
             if active {

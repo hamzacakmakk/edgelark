@@ -81,7 +81,7 @@ struct ProviderGauge: View {
         } else {
             ZStack {
                 Circle()
-                    .stroke(
+                    .strokeBorder(
                         Color.secondary.opacity(0.4),
                         style: StrokeStyle(lineWidth: lineWidth, dash: [2, 3])
                     )
@@ -168,6 +168,7 @@ struct AgentHUDPanelView: View {
                     }
                 }
                 .padding(.vertical, Metrics.grid / 2)
+                .padding(.horizontal, 2)
             }
             .scrollIndicators(.automatic)
         } actions: {
