@@ -59,6 +59,9 @@ struct PanelStageView: View {
                 .opacity(isExpanded ? 1 : 0)
         }
         .perchScreenEdge(model.zone.edge)
+        // Arayüz metinleri Türkçe; tarih/süre biçimleri de sistem dilinden bağımsız
+        // Türkçe olsun ("now" değil "şimdi"). Yerelleştirme gelince buradan kalkar.
+        .environment(\.locale, Locale(identifier: "tr_TR"))
     }
 
     /// Açık panel içeriğini sarar: genişlik sabit, yükseklik en fazla sahne kadar.

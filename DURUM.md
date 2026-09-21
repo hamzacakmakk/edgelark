@@ -18,6 +18,19 @@ Debug'da hata verebilir, Finder'dan Raf'a sürükleme, Spotify açıkken Çalan.
 | Lisans | ✅ | Polar `license-keys/validate`, Keychain, 24 sa yeniden doğrulama, 7 gün offline grace; `FeatureGate` — free: Agent HUD + Notlar; Pro: Çalan, Raf, Oturum, Radar. `PerchPolarOrganizationID` boşken her şey free |
 | Ayarlar + Onboarding | ✅ | System Settings dili: Genel (girişte başlat, menü simgesi, 4 hover kaydırıcısı) / Kenarlar (8 zone haritası, sürükle-bırak, NSMenu) / Modüller (aç-kapa, Notlar klasörü, HUD tercihleri) / İzinler (AX, Otomasyon, Bildirim — sormadan okunur) / Hakkında. 4 adımlı onboarding; izin isteği artık orada. Kapalı modül zone'unu korur |
 
+### Tasarım geçişi (akşam)
+- Paneller içeriği sarar (`hugsContent`, `HuggingScrollView`); `intrinsicSize` üst sınır.
+- İki agent, "görmeden düzeltme yok" kuralıyla (offscreen render → PNG → bak):
+  DesignSystem'e `PerchBadge`, `PerchSectionHeader`, `PerchEmptyState`,
+  `PeekStripLayout`, `perchPrimaryAction`; HUD/Session/Çalan/Raf/Notlar satır dili
+  tek; Çalan Müzik mini-oynatıcı düzeni; Ayarlar ve onboarding System Settings dili.
+- Snapshot testleri: `TEST_RUNNER_PERCH_SNAPSHOT_DIR=<dizin> make test` (Ayarlar
+  gerçek pencere açar, isteğe bağlı; paneller offscreen, hep koşar).
+- Üst kenar: notch ∪ orta bant tetikler; kenara 48 pt yaklaşınca konum 30 Hz yoklanır
+  (menü çubuğu/notch üzerinde mouseMoved gelmiyor); fırlat→dur→açılır.
+- Pencere gölgesi kapalı (kare artefakt); halkalar çerçeve içinde çizilir.
+- Agent HUD: veri üretmeyen sağlayıcı gizli, "+" menüsüyle ekle/çıkar.
+
 ### Erişilebilirlik izni neden 1 saat yedi (bir daha olmasın)
 macOS TCC, Accessibility kaydını **imza + bundle ID + yol** üçlüsüne bağlıyor.
 İlk build ad-hoc/imzasızdı → kaydı yol-anahtarlı oluştu; `tccutil reset <bundleID>`

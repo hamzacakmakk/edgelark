@@ -213,7 +213,7 @@ struct ShelfRow: View {
 
             Spacer(minLength: Metrics.grid)
 
-            Text(item.addedAt, format: .relative(presentation: .named))
+            Text(item.addedAt, format: .relative(presentation: .named).locale(Locale(identifier: "tr_TR")))
                 .font(.perchCaption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -288,7 +288,7 @@ struct ShelfRow: View {
     private var accessibilityValue: String {
         var parts = [item.sourceDescription]
         if showsProject, let project = item.projectName { parts.append(project) }
-        parts.append(item.addedAt.formatted(.relative(presentation: .named)))
+        parts.append(item.addedAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "tr_TR"))))
         return parts.joined(separator: ", ")
     }
 }
