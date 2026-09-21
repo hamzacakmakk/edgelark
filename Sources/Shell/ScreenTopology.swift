@@ -270,9 +270,17 @@ public final class ScreenTopology {
         let thickness = metrics.triggerThickness
         var zones: [ZoneLayout] = []
 
-        // Üst kenar — menü çubuğunun hemen altından başlar, notch bölgesi çıkarılır.
-        let topBandY = frame.maxY - topInset - thickness
+        // Üst kenar. İmleç ekranın en üstüne itildiğinde menü çubuğunun içine düşer;
+        // menü çubuğunun altındaki ince şeride "kenara itme" jestiyle ulaşılamaz.
+        // Bu yüzden tetikleme bandı ekranın EN ÜST piksel sırasıdır (menü çubuğunun
+        // içinde). Notch'lu ekranlarda orta zone'un tetikleyicisi notch'un kendisidir —
+        // Codenotch/NotchNook dili: imleci notch'a it, panel notch'un altından çıkar.
+        let topBandY = frame.maxY - thickness
         for anchor in [ZoneAnchor.start, .center, .end] {
+            if anchor == .center, let notch {
+                zones.append(ZoneLayout(zone: Zone(.top, .center), triggerRect: notch))
+                continue
+            }
             let span = alongEdgeSpan(anchor: anchor, start: frame.minX, end: frame.maxX, metrics: metrics)
             let rect = CGRect(x: span.origin, y: topBandY, width: span.length, height: thickness)
             guard let trimmed = rect.subtractingHorizontally(notch) else { continue }
