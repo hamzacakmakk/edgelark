@@ -29,7 +29,10 @@ public final class CalendarModule: WorkspaceModule {
     public let title = "Takvim"
     public let symbolName = "calendar"
     public let preferredZones: [Zone] = [Zone(.top, .end)]
-    public let intrinsicSize = PanelSize.compact
+    /// `.compact` genişliği; yükseklik üst sınırdır (panel içeriği kadar kalır).
+    /// `.compact`'ın 180 pt'si sıradaki kartı + başlığı ancak alıyor, BUGÜN/YARIN
+    /// listesi kırpılıyordu; kart + ~8 satır sığacak kadar büyütüldü.
+    public let intrinsicSize = PanelSize(width: PanelSize.compact.width, height: 420)
     public let hugsContent = true
 
     public var peekView: AnyView { AnyView(CalendarPeekView(module: self)) }

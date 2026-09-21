@@ -145,7 +145,11 @@ private struct AgendaContent: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // Vurgulu satırın zemini için yanlarda pay; dışarıdaki eksi
+                    // dolgu hizayı kart ile aynı tutar.
+                    .padding(.horizontal, Metrics.grid / 2)
                 }
+                .padding(.horizontal, -Metrics.grid / 2)
             }
         }
     }
@@ -273,10 +277,11 @@ private struct EventRow: View {
                     .lineLimit(1)
             }
         }
-        .padding(.horizontal, highlighted ? Metrics.grid / 2 : 0)
+        // Vurgu zemini satırın dışına taşar; nokta ve metin diğer satırlarla hizalı kalır.
         .background(
             RoundedRectangle(cornerRadius: Metrics.cornerInner / 2, style: .continuous)
                 .fill(highlighted ? Color.accentColor.opacity(0.12) : Color.clear)
+                .padding(.horizontal, -Metrics.grid / 2)
         )
         .accessibilityElement(children: .combine)
         .accessibilityHint(highlighted ? "Aktif projeyle ilgili" : "")
