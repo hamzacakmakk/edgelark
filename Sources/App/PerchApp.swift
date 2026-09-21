@@ -18,10 +18,31 @@ struct PerchApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
 
+    // Shell: kenar sistemi. Sıralama önemli — presenter ve registry,
+    // ZoneManager'dan önce ayakta olmalı.
+    private let registry = ModuleRegistry()
+    private let presenter = PanelPresenter()
+    private lazy var zoneManager = ZoneManager(presenter: presenter, registry: registry)
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         installStatusItem()
+        registerModules()
+        // Onboarding (Faz 5) gelince izin isteği oraya taşınır; şimdilik ilk
+        // açılışta sistem diyaloğu gösterilir, izin verilince kendiliğinden başlar.
+        zoneManager.start(promptForPermission: true)
         PerchLog.app.info("Perch başladı")
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        zoneManager.stop()
+        presenter.teardown()
+    }
+
+    /// Modüller birleştirildikçe buraya eklenir. Zone yerleşimini
+    /// `ModuleRegistry` `preferredZones`'a göre kendi yapar.
+    private func registerModules() {
+        registry.register([])
     }
 
     private func installStatusItem() {
@@ -33,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.image?.isTemplate = true
 
         let menu = NSMenu()
+        menu.delegate = self
         menu.addItem(
             withTitle: "Ayarlar…",
             action: #selector(openSettings),
@@ -48,11 +70,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
+    @objc private func openAccessibilitySettings() {
+        AccessibilityPermission.openSystemSettings()
+    }
+
     @objc private func openSettings() {
         NSApp.activate(ignoringOtherApps: true)
         if #available(macOS 14.0, *) {
             NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
         }
+    }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    private static let permissionItemTag = 901
+
+    /// Erişilebilirlik izni yokken menünün başında tek tıkla Sistem Ayarları'na
+    /// götüren bir satır gösterir; izin gelince satır kaybolur.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        if let existing = menu.item(withTag: Self.permissionItemTag) {
+            menu.removeItem(existing)
+        }
+        guard !AccessibilityPermission.isTrusted else { return }
+
+        let item = NSMenuItem(
+            title: "Erişilebilirlik izni gerekli…",
+            action: #selector(openAccessibilitySettings),
+            keyEquivalent: ""
+        )
+        item.target = self
+        item.tag = Self.permissionItemTag
+        item.image = NSImage(
+            systemSymbolName: "exclamationmark.triangle",
+            accessibilityDescription: nil
+        )
+        menu.insertItem(item, at: 0)
+        menu.insertItem(.separator(), at: 1)
     }
 }
 
