@@ -132,12 +132,27 @@ nonisolated public struct ShelfItem: Identifiable, Equatable, Sendable {
     public var projectID: String?
     /// Türe özgü veri.
     public var content: Content
+    /// Görseldeki metin (Vision OCR). `nil`: henüz taranmadı; boş metin: tarandı,
+    /// metin yok. Eski dizinlerde anahtar yoktur ve `nil` çözülür.
+    public var recognizedText: String?
+    /// macOS ekran görüntüsü olarak yakalandı (Spotlight `kMDItemIsScreenCapture`).
+    /// Eski dizinlerde anahtar yoktur ve `false` çözülür.
+    public var isScreenshot: Bool
 
-    public init(id: UUID = UUID(), addedAt: Date = .now, projectID: String? = nil, content: Content) {
+    public init(
+        id: UUID = UUID(),
+        addedAt: Date = .now,
+        projectID: String? = nil,
+        content: Content,
+        recognizedText: String? = nil,
+        isScreenshot: Bool = false
+    ) {
         self.id = id
         self.addedAt = addedAt
         self.projectID = projectID
         self.content = content
+        self.recognizedText = recognizedText
+        self.isScreenshot = isScreenshot
     }
 
     /// Öğenin türü.
@@ -196,9 +211,83 @@ nonisolated public struct ShelfItem: Identifiable, Equatable, Sendable {
         return kind.symbolName
     }
 
-    /// VoiceOver etiketi: tür + ad.
+    /// VoiceOver etiketi: tür + ad. Ekran görüntüleri "Dosya" yerine kendi adıyla anılır.
     public var accessibilityLabel: String {
-        "\(kind.localizedName): \(displayName)"
+        "\(isScreenshot ? Self.screenshotLocalizedName : kind.localizedName): \(displayName)"
+    }
+
+    /// Ekran görüntüsü öğelerinin tür sözcüğü.
+    public static let screenshotLocalizedName = "Ekran Görüntüsü"
+
+    // MARK: Metin tanıma
+
+    /// Öğe OCR'a uygun mu: görsel verisi, ekran görüntüsü ya da görsel dosyası.
+    public var isOCRCandidate: Bool {
+        switch content {
+        case .image:
+            return true
+        case let .file(url, _):
+            if isScreenshot { return true }
+            guard !url.hasDirectoryPath, let type = UTType(filenameExtension: url.pathExtension) else { return false }
+            return type.conforms(to: .image)
+        case .link, .text:
+            return false
+        }
+    }
+
+    /// Uygun ama henüz taranmamış — panel açılınca kuyruğa girer.
+    public var needsOCR: Bool {
+        isOCRCandidate && recognizedText == nil
+    }
+
+    /// Tanınan metnin ilk dolu satırı; metin yoksa `nil`. Satırda alt yazı olur.
+    public var recognizedTextFirstLine: String? {
+        guard let recognizedText else { return nil }
+        for line in recognizedText.split(whereSeparator: \.isNewline) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty { return trimmed }
+        }
+        return nil
+    }
+
+    /// Satırdaki alt yazı: OCR'ın ilk satırı, yoksa kaynak açıklaması.
+    public var subtitle: String {
+        recognizedTextFirstLine ?? sourceDescription
+    }
+
+    // MARK: Arama
+
+    /// Öğe aramaya uyuyor mu? Sorgu boşluklarla sözcüklere bölünür; her sözcük
+    /// ad, OCR metni, metin içeriği veya adreste geçmelidir. Büyük/küçük harf ve
+    /// aksan duyarsızdır (`ı`/`i`, `ş`/`s` eşleşir). Boş sorgu her öğeye uyar.
+    public func matches(_ query: String) -> Bool {
+        let tokens = query
+            .split(whereSeparator: { $0.isWhitespace || $0.isNewline })
+            .map { Self.searchKey(String($0)) }
+        guard !tokens.isEmpty else { return true }
+        let haystack = Self.searchKey(searchableText)
+        return tokens.allSatisfy { haystack.contains($0) }
+    }
+
+    /// Aramada taranan metin.
+    private var searchableText: String {
+        var parts = [displayName]
+        switch content {
+        case let .file(url, _): parts.append(url.lastPathComponent)
+        case let .link(url, _): parts.append(url.absoluteString)
+        case let .text(text): parts.append(text)
+        case .image: break
+        }
+        if let recognizedText { parts.append(recognizedText) }
+        return parts.joined(separator: "\n")
+    }
+
+    /// Büyük/küçük harf ve aksan duyarsız karşılaştırma anahtarı. Türkçe noktasız
+    /// `ı` aksan katlamasıyla `i`'ye inmediği için ayrıca eşlenir.
+    static func searchKey(_ string: String) -> String {
+        string
+            .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "tr_TR"))
+            .replacingOccurrences(of: "ı", with: "i")
     }
 
     /// Bağlantı ve dosyanın açılabilir URL'si; metin ve görselde `nil`.
@@ -241,7 +330,7 @@ nonisolated public struct ShelfItem: Identifiable, Equatable, Sendable {
 
 extension ShelfItem: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, addedAt, projectID, kind, url, bookmark, title, text, image
+        case id, addedAt, projectID, kind, url, bookmark, title, text, image, recognizedText, isScreenshot
     }
 
     public init(from decoder: any Decoder) throws {
@@ -268,7 +357,14 @@ extension ShelfItem: Codable {
         case .image:
             content = .image(try container.decode(Data.self, forKey: .image))
         }
-        self.init(id: id, addedAt: addedAt, projectID: projectID, content: content)
+        self.init(
+            id: id,
+            addedAt: addedAt,
+            projectID: projectID,
+            content: content,
+            recognizedText: try container.decodeIfPresent(String.self, forKey: .recognizedText),
+            isScreenshot: try container.decodeIfPresent(Bool.self, forKey: .isScreenshot) ?? false
+        )
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -277,6 +373,8 @@ extension ShelfItem: Codable {
         try container.encode(addedAt, forKey: .addedAt)
         try container.encodeIfPresent(projectID, forKey: .projectID)
         try container.encode(kind, forKey: .kind)
+        try container.encodeIfPresent(recognizedText, forKey: .recognizedText)
+        if isScreenshot { try container.encode(true, forKey: .isScreenshot) }
         switch content {
         case let .file(url, bookmark):
             try container.encode(url, forKey: .url)

@@ -112,6 +112,10 @@ nonisolated public enum PerchDefaultsKeys {
     public static let zoneAssignments = PerchDefaultsKey<[String: String]>(ModuleRegistry.assignmentsDefaultsKey, default: [:])
     /// Raftaki öğe üst sınırı; aşılınca en eskiler düşer.
     public static let shelfMaximumItemCount = PerchDefaultsKey<Int>("shelf.maximumItemCount", default: 200)
+    /// Yeni macOS ekran görüntüleri rafa otomatik alınsın mı?
+    public static let shelfCapturesScreenshots = PerchDefaultsKey<Bool>("shelf.capturesScreenshots", default: true)
+    /// Yeni ekran görüntüsünde raf paneli kısa süre açılsın mı?
+    public static let shelfRevealsOnScreenshot = PerchDefaultsKey<Bool>("shelf.revealsOnScreenshot", default: true)
 
     // MARK: Genel
 
@@ -283,6 +287,35 @@ public final class PerchSettings {
         set {
             withMutation(keyPath: \.shelfMaximumItemCount) {
                 defaults.set(newValue, forKey: PerchDefaultsKeys.shelfMaximumItemCount.name)
+            }
+        }
+    }
+
+    /// Yeni macOS ekran görüntüleri rafa otomatik alınır. Varsayılan açık.
+    public var shelfCapturesScreenshots: Bool {
+        get {
+            access(keyPath: \.shelfCapturesScreenshots)
+            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.shelfCapturesScreenshots.name)
+                ?? PerchDefaultsKeys.shelfCapturesScreenshots.defaultValue
+        }
+        set {
+            withMutation(keyPath: \.shelfCapturesScreenshots) {
+                defaults.set(newValue, forKey: PerchDefaultsKeys.shelfCapturesScreenshots.name)
+            }
+        }
+    }
+
+    /// Yeni ekran görüntüsü rafa girince panel kısa süre açılır (Shell pinlemeden
+    /// gösterir). Varsayılan açık.
+    public var shelfRevealsOnScreenshot: Bool {
+        get {
+            access(keyPath: \.shelfRevealsOnScreenshot)
+            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.shelfRevealsOnScreenshot.name)
+                ?? PerchDefaultsKeys.shelfRevealsOnScreenshot.defaultValue
+        }
+        set {
+            withMutation(keyPath: \.shelfRevealsOnScreenshot) {
+                defaults.set(newValue, forKey: PerchDefaultsKeys.shelfRevealsOnScreenshot.name)
             }
         }
     }
