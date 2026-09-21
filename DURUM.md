@@ -2,7 +2,7 @@
 
 ## 2026-09-21 (gece) — Faz 4 main'de, 7 modülden 6'sı çalışıyor
 
-**Build:** `make build` ✅ · `make test` ✅ **165 test** (9 XCTest + 156 Swift Testing)
+**Build:** `make build` ✅ · `make test` ✅ **340 test** (184 XCTest + 156 Swift Testing)
 **Çalışıyor:** menü çubuğunda 🐦; Agent HUD (üst), Notlar (sol), Oturum (üst-sol),
 Çalan (alt-sol), Raf (sağ) kayıtlı. Sparkle 2.10 linkli, appcast public sitede.
 
