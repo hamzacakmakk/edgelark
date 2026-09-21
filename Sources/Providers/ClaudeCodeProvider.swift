@@ -410,16 +410,25 @@ nonisolated public enum ClaudeCodeParsing {
 
 // MARK: - Sağlayıcı
 
-/// Claude Code kullanımını `~/.claude/` altındaki yerel dosyalardan okur.
+/// Claude Code kullanımı: **kota Anthropic'in ucundan, oturumlar `~/.claude/`'dan.**
 ///
-/// Sadakat `.derived`: Anthropic bu dosyaların şemasını yayımlamıyor ve hiçbiri
-/// hesap kotasını içermiyor. Bu yüzden **kullanıcı bir token bütçesi
-/// tanımlamadıkça oran üretilmez** — pencere ve sıfırlanma saati gösterilir,
-/// halka boş kalır. `PLAN.md` bölüm 7: uydurma sayı asla.
-nonisolated public struct ClaudeCodeProvider: UsageProvider {
+/// İki kaynak, iki sadakat:
+/// - `official` verilmişse limitler `GET /api/oauth/usage`'dan gelir (keychain'deki
+///   OAuth belirteciyle) → `.official`. Bu Claude Code'un kendi `/usage`
+///   ekranının gösterdiği sayının aynısıdır.
+/// - `official` yoksa ya da erişilemiyorsa yerel oturum kayıtlarından türetilir
+///   → `.derived`. Anthropic bu dosyaların şemasını yayımlamıyor ve hiçbiri
+///   hesap kotasını içermiyor; **kullanıcı bir token bütçesi tanımlamadıkça
+///   oran üretilmez** — pencere gösterilir, halka boş kalır.
+///
+/// Ağ yokken son resmî okuma `stale(since:)` ile korunur. `PLAN.md` bölüm 7:
+/// uydurma sayı asla.
+nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGranting {
     public static let id = ProviderID.claudeCode
     public let displayName = "Claude Code"
-    public let fidelity = Fidelity.derived
+    /// Resmî kaynak yapılandırılmışsa `.official`; her görüntü kendi sadakatini
+    /// ayrıca taşır (resmî uca ulaşılamadığında türetilmişe düşer).
+    public var fidelity: Fidelity { official == nil ? .derived : .official }
 
     /// `~/.claude` kökü.
     public let root: URL
@@ -427,6 +436,10 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider {
     public let tokenBudget: Int?
     /// Biten oturumlar listede bu süre boyunca kalır (bildirim ve "bitti" rozeti için).
     public let finishedRetention: TimeInterval
+    /// Resmî kota kaynağı; `nil` ise yalnız yerel türetim (testlerin varsayılanı —
+    /// gerçek keychain'e ve ağa yalnız ``ClaudeOfficialQuota/live(configDirectory:)``
+    /// verilince dokunulur).
+    public let official: ClaudeOfficialQuota?
     /// Test edilebilirlik için referans an sağlayıcısı.
     private let clock: @Sendable () -> Date
 
@@ -434,12 +447,22 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider {
         root: URL = PerchPaths.home.appendingPathComponent(".claude", isDirectory: true),
         tokenBudget: Int? = ProviderDefaults.claudeTokenBudget,
         finishedRetention: TimeInterval = 30 * 60,
+        official: ClaudeOfficialQuota? = nil,
         clock: @escaping @Sendable () -> Date = { .now }
     ) {
         self.root = root
         self.tokenBudget = tokenBudget
         self.finishedRetention = finishedRetention
+        self.official = official
         self.clock = clock
+    }
+
+    public func allowKeychainPrompt() {
+        official?.credentials.allowPrompt()
+    }
+
+    public var isKeychainPromptPending: Bool {
+        official?.credentials.isPromptPending ?? false
     }
 
     public func fetch() async throws -> ProviderSnapshot {
@@ -464,7 +487,62 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider {
         )
         try Task.checkCancellation()
 
+        let enriched = enrich(sessions: sessions, withHistory: history)
         let digest = readRecentTranscripts(now: now)
+        let derived = derivedLimits(from: digest, now: now)
+        let policyNotice = readPolicyLimits()?.monitoringNotice.flatMap { $0.isEmpty ? nil : $0 }
+
+        func snapshot(
+            fidelity: Fidelity,
+            status: ProviderStatus,
+            limits: [UsageLimit],
+            note: String?,
+            authHint: String? = nil
+        ) -> ProviderSnapshot {
+            let joined = [note, policyNotice].compactMap { $0 }.joined(separator: " · ")
+            return ProviderSnapshot(
+                providerID: Self.id,
+                fidelity: fidelity,
+                status: status,
+                limits: limits,
+                sessions: enriched,
+                capturedAt: now,
+                note: joined.isEmpty ? nil : joined,
+                authHint: authHint
+            )
+        }
+
+        guard let official else {
+            return snapshot(fidelity: .derived, status: .ok, limits: derived.limits, note: derived.note)
+        }
+        try Task.checkCancellation()
+
+        switch try await official.read(now: now) {
+        case .fresh(let reading):
+            return snapshot(
+                fidelity: .official,
+                status: .ok,
+                limits: reading.limits,
+                note: reading.plan.map { "Plan: \($0)" }
+            )
+        case .needsAuth(let hint):
+            // Oturumlar yereldir ve giriş gerektirmez; pencere türetilmiş olarak
+            // kalır, oran yoktur. Eylem metni ne yapılacağını söyler.
+            return snapshot(fidelity: .derived, status: .needsAuth, limits: derived.limits, note: nil, authHint: hint)
+        case .unavailable(let reason):
+            if let last = official.memory.last {
+                return snapshot(fidelity: .official, status: .stale(since: last.capturedAt), limits: last.limits, note: reason)
+            }
+            return snapshot(fidelity: .derived, status: .error(reason), limits: derived.limits, note: derived.note)
+        case .notApplicable(let reason):
+            return snapshot(fidelity: .derived, status: .ok, limits: derived.limits, note: [reason, derived.note].compactMap { $0 }.joined(separator: " · "))
+        }
+    }
+
+    /// Yerel kayıtlardan türetilen pencere: resmî kaynak yokken ana yol, varken
+    /// yalnız yedek. Oran ancak bütçe tanımlıysa ya da satıcı "sınırdasın"
+    /// dediyse üretilir.
+    private func derivedLimits(from digest: TranscriptDigest, now: Date) -> (limits: [UsageLimit], note: String?) {
         let blocks = ClaudeCodeParsing.blocks(from: digest.entries)
         let currentBlock = blocks.last.flatMap { $0.isActive(at: now) ? $0 : nil }
 
@@ -524,20 +602,7 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider {
             )
         }
 
-        if let policy = readPolicyLimits(), let notice = policy.monitoringNotice, !notice.isEmpty {
-            note = [note, notice].compactMap { $0 }.joined(separator: " · ")
-        }
-
-        let enriched = enrich(sessions: sessions, withHistory: history)
-        return ProviderSnapshot(
-            providerID: Self.id,
-            fidelity: fidelity,
-            status: .ok,
-            limits: limits,
-            sessions: enriched,
-            capturedAt: now,
-            note: note
-        )
+        return (limits, note)
     }
 
     // MARK: - Okuma adımları
@@ -621,5 +686,130 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider {
             copy.updatedAt = max(copy.updatedAt, prompt)
             return copy
         }
+    }
+}
+
+// MARK: - Resmî kota
+
+/// Bir resmî kota okumasının sonucu. Hiçbir dalda sayı uydurulmaz.
+nonisolated public enum OfficialQuotaOutcome: Sendable {
+    /// Satıcıdan taze okuma.
+    case fresh(OfficialQuotaMemory.Reading)
+    /// Kimlik bilgisi yok/geçersiz/erişilemez; `hint` eyleme dönük Türkçe metin.
+    case needsAuth(hint: String)
+    /// Kimlik bilgisi var ama uca ulaşılamadı (ağ, 5xx, hız sınırı beklemesi,
+    /// geçici keychain durumu). Son okuma varsa **eski** olarak gösterilir.
+    case unavailable(reason: String)
+    /// Resmî kaynak bu hesap için geçerli değil (ör. Codex API anahtarı modunda
+    /// ChatGPT kotası yoktur); yerel türetim ana yoldur, hata değildir.
+    case notApplicable(reason: String)
+}
+
+/// Keychain'deki OAuth belirteci + `/api/oauth/usage` = Anthropic'in kendi sayısı.
+///
+/// `ClaudeCodeProvider` durum tutmaz; bu yapının içindeki `credentials` ve
+/// `memory` referans tipleridir ve yoklamalar arasında yaşar.
+nonisolated public struct ClaudeOfficialQuota: Sendable {
+    public let credentials: ClaudeCredentialStore
+    public let client: ClaudeOAuthUsageClient
+    public let memory: OfficialQuotaMemory
+
+    /// Belirteç 401/403 aldığında ve yeniden okuma da işe yaramadığında.
+    public static let rejectedHint = "Anthropic belirteci reddetti: terminalde `claude` çalıştırıp girişi yenile."
+
+    public init(
+        credentials: ClaudeCredentialStore,
+        client: ClaudeOAuthUsageClient = ClaudeOAuthUsageClient(),
+        memory: OfficialQuotaMemory = OfficialQuotaMemory()
+    ) {
+        self.credentials = credentials
+        self.client = client
+        self.memory = memory
+    }
+
+    /// Uygulamanın gerçek kaynağı: giriş anahtar zinciri + Anthropic ucu.
+    /// Testler bunu **kullanmaz**; sahte keychain ve `URLProtocol` verir.
+    public static func live(configDirectory: URL) -> ClaudeOfficialQuota {
+        ClaudeOfficialQuota(
+            credentials: ClaudeCredentialStore(
+                services: ClaudeCredentialParsing.keychainServices(forConfigDirectory: configDirectory)
+            )
+        )
+    }
+
+    /// Tek bir okuma.
+    ///
+    /// - 401/403: önbellek unutulur, keychain **bir kez** yeniden okunur (Claude Code
+    ///   belirteci az önce yenilemiş olabilir); yine reddedilirse `needsAuth`.
+    /// - 429: bekleme kaydedilir ve `ProviderError.rateLimited` fırlatılır — mağaza
+    ///   geri çekilir; bekleme dolana kadar sonraki okumalar uca gitmez.
+    /// - Ağ/5xx: `unavailable` — son okuma eski olarak gösterilir.
+    public func read(now: Date) async throws -> OfficialQuotaOutcome {
+        if let until = memory.pausedUntil(at: now) {
+            return .unavailable(
+                reason: "Anthropic hız sınırı — \(until.formatted(date: .omitted, time: .shortened)) sonrası yeniden denenecek"
+            )
+        }
+
+        let first: ClaudeCredentials
+        switch loadCredentials() {
+        case .loaded(let value): first = value
+        case .failed(let outcome): return outcome
+        }
+
+        do {
+            return .fresh(try await fetchReading(with: first, now: now))
+        } catch QuotaEndpointError.unauthorized {
+            // Süresi dolmamış bir belirteç reddedildi: başka hesaba giriş
+            // yapılmış ya da belirteç az önce döndürülmüş olabilir.
+            credentials.forget()
+            let second: ClaudeCredentials
+            switch loadCredentials() {
+            case .loaded(let value): second = value
+            case .failed(let outcome): return outcome
+            }
+            guard second.accessToken != first.accessToken else {
+                return .needsAuth(hint: Self.rejectedHint)
+            }
+            do {
+                return .fresh(try await fetchReading(with: second, now: now))
+            } catch QuotaEndpointError.unauthorized {
+                return .needsAuth(hint: Self.rejectedHint)
+            } catch QuotaEndpointError.rateLimited(let retryAfter) {
+                throw ProviderError.rateLimited(until: memory.pause(retryAfter: retryAfter, now: now))
+            } catch let error as QuotaEndpointError {
+                return .unavailable(reason: error.localizedDescription)
+            }
+        } catch QuotaEndpointError.rateLimited(let retryAfter) {
+            throw ProviderError.rateLimited(until: memory.pause(retryAfter: retryAfter, now: now))
+        } catch let error as QuotaEndpointError {
+            return .unavailable(reason: error.localizedDescription)
+        }
+    }
+
+    private enum CredentialLoad {
+        case loaded(ClaudeCredentials)
+        case failed(OfficialQuotaOutcome)
+    }
+
+    private func loadCredentials() -> CredentialLoad {
+        do {
+            return .loaded(try credentials.load())
+        } catch let error as ClaudeCredentialError {
+            return .failed(error.isTransient ? .unavailable(reason: error.authHint) : .needsAuth(hint: error.authHint))
+        } catch {
+            return .failed(.needsAuth(hint: ClaudeCredentialError.malformed.authHint))
+        }
+    }
+
+    private func fetchReading(with credentials: ClaudeCredentials, now: Date) async throws -> OfficialQuotaMemory.Reading {
+        let limits = try await client.fetchLimits(accessToken: credentials.accessToken, now: now)
+        let reading = OfficialQuotaMemory.Reading(
+            limits: limits,
+            plan: credentials.subscriptionType,
+            capturedAt: now
+        )
+        memory.remember(reading)
+        return reading
     }
 }

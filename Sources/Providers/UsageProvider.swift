@@ -409,6 +409,8 @@ nonisolated public enum ProviderError: LocalizedError, Sendable {
     case timedOut(seconds: Int)
     /// Geri çekilme penceresi içindeyiz; bu yoklama atlandı.
     case backingOff(until: Date)
+    /// Satıcı 429 döndürdü; verilen ana kadar uca gidilmez.
+    case rateLimited(until: Date)
 
     public var errorDescription: String? {
         switch self {
@@ -420,6 +422,8 @@ nonisolated public enum ProviderError: LocalizedError, Sendable {
         case .timedOut(let seconds): "\(seconds) sn içinde yanıt alınamadı"
         case .backingOff(let until):
             "Geri çekilme sürüyor — \(until.formatted(date: .omitted, time: .shortened))"
+        case .rateLimited(let until):
+            "Satıcı hız sınırı — \(until.formatted(date: .omitted, time: .shortened)) sonrası yeniden denenecek"
         }
     }
 }
@@ -440,6 +444,19 @@ nonisolated public protocol UsageProvider: Sendable {
     var fidelity: Fidelity { get }
     /// Tek bir okuma yapar. Hata fırlatabilir — ``UsageStore`` hatayı görünür kılar.
     func fetch() async throws -> ProviderSnapshot
+}
+
+/// Kimlik bilgisini macOS Anahtar Zinciri'nden okuyan sağlayıcılar.
+///
+/// İlk okuma "Perch, … erişmek istiyor" diyaloğu çıkarır. `PLAN.md` §5.10:
+/// bu diyalog **yalnız** panel ilk açıldığında ya da kullanıcı satıra
+/// tıkladığında tetiklenir, uygulama açılışında ya da zamanlayıcıdan asla.
+/// ``UsageStore/grantKeychainPrompt()`` bu kancayı çağırır.
+nonisolated public protocol KeychainPromptGranting: UsageProvider {
+    /// Bir sonraki yoklamada diyalog gösterilmesine izin verir.
+    func allowKeychainPrompt()
+    /// Verilmiş ama henüz harcanmamış bir diyalog hakkı var mı?
+    var isKeychainPromptPending: Bool { get }
 }
 
 public extension UsageProvider {
