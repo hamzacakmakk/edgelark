@@ -29,6 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let agentHUD = AgentHUDModule()
     private let sessionModule = SessionModule()
     private let nowPlaying = NowPlayingModule()
+    private let shelf = ShelfModule()
+    // Finder'dan kenara sürükleyince Raf'ı açar; AX izni gerekmez.
+    private let dragReveal = DragReveal()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -41,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         agentHUD.start()
         sessionModule.start()
         nowPlaying.start()
+        dragReveal.start()
         // Lisans: PerchPolarOrganizationID boşsa devre dışı, her şey free.
         LicenseManager.shared.start()
         // Sparkle: SUPublicEDKey boşsa veya DEBUG ise updater hiç başlamaz.
@@ -49,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        dragReveal.stop()
         nowPlaying.stop()
         sessionModule.stop()
         agentHUD.stop()
@@ -75,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NotesModule(),
             sessionModule,
             nowPlaying,
+            shelf,
         ])
     }
 
