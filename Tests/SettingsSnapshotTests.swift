@@ -20,6 +20,10 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
 
     @MainActor
     func testSettingsPanesRender() async throws {
+        // Gerçek pencere açar (~10 sn); yalnız tasarım geçişinde, açıkça istenince koşar:
+        // TEST_RUNNER_PERCH_SNAPSHOT_DIR=<dizin> make test
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["PERCH_SNAPSHOT_DIR"] != nil, "PERCH_SNAPSHOT_DIR verilmedi")
+
         for pane in SettingsPane.allCases {
             for dark in [false, true] {
                 let model = SettingsModel.preview
@@ -39,6 +43,10 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
 
     @MainActor
     func testOnboardingStepsRender() async throws {
+        // Gerçek pencere açar (~10 sn); yalnız tasarım geçişinde, açıkça istenince koşar:
+        // TEST_RUNNER_PERCH_SNAPSHOT_DIR=<dizin> make test
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["PERCH_SNAPSHOT_DIR"] != nil, "PERCH_SNAPSHOT_DIR verilmedi")
+
         for step in OnboardingStep.allCases {
             for dark in [false, true] {
                 let model = SettingsModel.preview
