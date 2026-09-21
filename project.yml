@@ -56,6 +56,11 @@ targets:
     type: bundle.unit-test
     platform: macOS
     sources: [Tests]
+    settings:
+      base:
+        # Test bundle'ı da imzalanıyor; Info.plist'i Xcode üretsin.
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.perch.tests
     dependencies:
       - target: Perch
 
