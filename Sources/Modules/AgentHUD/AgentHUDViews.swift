@@ -169,7 +169,7 @@ struct AgentHUDPanelView: View {
                     Text("Claude Code, Codex veya Copilot kullanıyorsan aşağıdaki + ile ekle.")
                 }
             } else {
-                ScrollView(.vertical) {
+                HuggingScrollView {
                     VStack(alignment: .leading, spacing: Metrics.grid * 1.5) {
                         ForEach(visible, id: \.providerID) { snapshot in
                             ProviderSection(module: module, snapshot: snapshot)
@@ -178,7 +178,6 @@ struct AgentHUDPanelView: View {
                     .padding(.vertical, Metrics.grid / 2)
                     .padding(.horizontal, 2)
                 }
-                .scrollIndicators(.automatic)
             }
         } actions: {
             ProviderVisibilityMenu(module: module)

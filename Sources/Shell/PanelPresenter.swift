@@ -13,12 +13,15 @@ final class PanelViewModel {
     var stageSize: CGSize
     var peekContent: AnyView
     var expandedContent: AnyView
+    /// Açık panel içeriğini sarar mı (bkz. `WorkspaceModule.hugsContent`).
+    var hugsContent: Bool
 
-    init(zone: Zone, stageSize: CGSize, peekContent: AnyView, expandedContent: AnyView) {
+    init(zone: Zone, stageSize: CGSize, peekContent: AnyView, expandedContent: AnyView, hugsContent: Bool = true) {
         self.zone = zone
         self.stageSize = stageSize
         self.peekContent = peekContent
         self.expandedContent = expandedContent
+        self.hugsContent = hugsContent
     }
 }
 
@@ -35,8 +38,7 @@ struct PanelStageView: View {
     var body: some View {
         ZStack(alignment: stageAlignment) {
             Color.clear
-            layer
-                .frame(width: currentSize.width, height: currentSize.height)
+            sizedLayer
                 .offset(x: offset.width, y: offset.height)
                 .opacity(model.phase == .hidden ? 0 : 1)
         }
@@ -57,6 +59,20 @@ struct PanelStageView: View {
                 .opacity(isExpanded ? 1 : 0)
         }
         .perchScreenEdge(model.zone.edge)
+    }
+
+    /// Açık panel içeriğini sarar: genişlik sabit, yükseklik en fazla sahne kadar.
+    /// Sarmayan modüller (editör) ve peek şeridi tam boyut alır.
+    @ViewBuilder private var sizedLayer: some View {
+        if isExpanded, model.hugsContent {
+            layer
+                .frame(width: currentSize.width)
+                .frame(maxHeight: currentSize.height, alignment: stageAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            layer
+                .frame(width: currentSize.width, height: currentSize.height)
+        }
     }
 
     private var isExpanded: Bool {
@@ -185,6 +201,7 @@ public final class PanelPresenter {
         guard let host = panels[zone] else { return }
         host.model.peekContent = Self.peekView(for: module, zone: zone)
         host.model.expandedContent = Self.expandedView(for: module)
+        host.model.hugsContent = module?.hugsContent ?? true
         if let layout = topology.layout(id: host.screenID) ?? topology.activeLayout {
             host.updateStage(
                 frame: topology.panelFrame(for: zone, on: layout, size: module?.intrinsicSize ?? .compact),
@@ -228,7 +245,8 @@ public final class PanelPresenter {
             zone: zone,
             stageSize: frame.size,
             peekContent: Self.peekView(for: module, zone: zone),
-            expandedContent: Self.expandedView(for: module)
+            expandedContent: Self.expandedView(for: module),
+            hugsContent: module?.hugsContent ?? true
         )
         let window = PanelWindow(
             zone: zone,

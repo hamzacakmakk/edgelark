@@ -47,8 +47,13 @@ public protocol WorkspaceModule: AnyObject, Observable {
     /// Kullanıcı her zaman başka bir zone'a taşıyabilir.
     var preferredZones: [Zone] { get }
 
-    /// Panel açıkken talep edilen boyut.
+    /// Panel açıkken talep edilen boyut. `hugsContent` true ise bu bir ÜST SINIRDIR:
+    /// panel içeriği kadar yer kaplar, içerik sığmazsa bu boyuta kadar büyür.
     var intrinsicSize: PanelSize { get }
+
+    /// Panel içeriğini sarar mı (varsayılan) yoksa `intrinsicSize`'ı tam doldurur mu?
+    /// Sabit yükseklik isteyen editör benzeri modüller (Notlar) `false` döner.
+    var hugsContent: Bool { get }
 
     /// Kapalıyken kenarda görünen ince ipucu. Tek satır, sembol + en fazla birkaç
     /// karakter. Hiçbir zaman etkileşimli değildir.
@@ -73,6 +78,7 @@ public protocol WorkspaceModule: AnyObject, Observable {
 
 public extension WorkspaceModule {
     var intrinsicSize: PanelSize { .regular }
+    var hugsContent: Bool { true }
     func handle(_ intent: ModuleIntent) async {}
     func panelWillAppear(on edge: ScreenEdge) {}
     func panelWillDisappear() {}

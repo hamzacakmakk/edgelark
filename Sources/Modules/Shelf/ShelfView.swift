@@ -100,7 +100,7 @@ public struct ShelfPanel: View {
     }
 
     private var list: some View {
-        ScrollView(.vertical) {
+        HuggingScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 let sections = module.sections
                 if !sections.project.isEmpty {

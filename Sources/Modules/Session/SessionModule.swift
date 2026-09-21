@@ -340,7 +340,7 @@ private struct EventFeed: View {
     let events: [SessionEvent]
 
     var body: some View {
-        ScrollView(.vertical) {
+        HuggingScrollView {
             VStack(alignment: .leading, spacing: Metrics.grid / 4) {
                 ForEach(events) { event in
                     EventRow(event: event)

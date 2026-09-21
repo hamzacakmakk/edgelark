@@ -27,6 +27,8 @@ public final class NotesModule: WorkspaceModule {
     public let symbolName = "note.text"
     public var preferredZones: [Zone] { [Zone(.leading, .center)] }
     public var intrinsicSize: PanelSize { .tall }
+    /// Editör sabit yükseklik ister; boş notta panel küçülüp büyümesin.
+    public var hugsContent: Bool { false }
 
     public var peekView: AnyView {
         AnyView(NotesPeek(edge: hostEdge, unfinishedCount: unfinishedTaskCount))
