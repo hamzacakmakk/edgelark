@@ -106,6 +106,12 @@ public actor ShelfStore {
         return loaded
     }
 
+    /// Aramaya uyan öğeler, en yeni başta: ad, OCR metni, metin içeriği ve adres
+    /// taranır (bkz. ``ShelfItem/matches(_:)``). Boş sorgu tüm öğeleri döndürür.
+    public func items(matching query: String) throws -> [ShelfItem] {
+        try items().filter { $0.matches(query) }
+    }
+
     /// Önbelleği atar; bir sonraki okuma diskten gelir.
     public func invalidate() {
         cache = nil
@@ -135,13 +141,15 @@ public actor ShelfStore {
     ///   - projectID: Etiketlenecek proje; `nil` ise Genel.
     ///   - addedAt: Ekleme anı; testler sabit tarih verir.
     ///   - linkTitle: Bağlantı taslağı için sayfa başlığı (sürüklemeden gelirse).
+    ///   - isScreenshot: Öğe macOS ekran görüntüsü olarak yakalandı.
     /// - Returns: Eklenen öğe.
     @discardableResult
     public func add(
         _ draft: ShelfDraft,
         projectID: String?,
         addedAt: Date = .now,
-        linkTitle: String? = nil
+        linkTitle: String? = nil,
+        isScreenshot: Bool = false
     ) throws -> ShelfItem {
         let content: ShelfItem.Content
         switch draft {
@@ -154,9 +162,22 @@ public actor ShelfStore {
         case let .image(data):
             content = .image(ShelfImageCodec.normalized(data))
         }
-        let item = ShelfItem(addedAt: addedAt, projectID: projectID, content: content)
+        let item = ShelfItem(addedAt: addedAt, projectID: projectID, content: content, isScreenshot: isScreenshot)
         try add(item)
         return item
+    }
+
+    /// Öğeye OCR sonucunu yazar. Öğe bu arada silindiyse hiçbir şey yapmaz.
+    /// - Returns: Güncel liste.
+    @discardableResult
+    public func setRecognizedText(_ text: String, forID id: UUID) throws -> [ShelfItem] {
+        var current = try items()
+        guard let index = current.firstIndex(where: { $0.id == id }),
+              current[index].recognizedText != text
+        else { return current }
+        current[index].recognizedText = text
+        try persist(current)
+        return current
     }
 
     /// Hazır bir öğeyi rafın başına ekler. Aynı kimlikli öğe varsa yerine geçer.
@@ -225,6 +246,9 @@ public actor ShelfStore {
     // MARK: Disk biçimi
 
     /// `index.json`'daki kayıt. Görsel verisi dizine girmez; yalnız blob adı durur.
+    ///
+    /// Sonradan eklenen alanlar (`recognizedText`, `isScreenshot`) isteğe bağlıdır:
+    /// eski dizinler olduğu gibi çözülür, OCR'lanmamış görünür.
     private struct StoredItem: Codable {
         var id: UUID
         var addedAt: Date
@@ -235,12 +259,16 @@ public actor ShelfStore {
         var title: String?
         var text: String?
         var blob: String?
+        var recognizedText: String?
+        var isScreenshot: Bool?
 
         init(_ item: ShelfItem) {
             id = item.id
             addedAt = item.addedAt
             projectID = item.projectID
             kind = item.kind
+            recognizedText = item.recognizedText
+            isScreenshot = item.isScreenshot ? true : nil
             switch item.content {
             case let .file(fileURL, bookmarkData):
                 url = fileURL
@@ -274,7 +302,14 @@ public actor ShelfStore {
                 guard let data = try? Data(contentsOf: blobURL) else { return nil }
                 content = .image(data)
             }
-            return ShelfItem(id: id, addedAt: addedAt, projectID: projectID, content: content)
+            return ShelfItem(
+                id: id,
+                addedAt: addedAt,
+                projectID: projectID,
+                content: content,
+                recognizedText: recognizedText,
+                isScreenshot: isScreenshot ?? false
+            )
         }
     }
 
