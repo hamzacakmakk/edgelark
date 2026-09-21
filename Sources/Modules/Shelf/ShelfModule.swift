@@ -16,6 +16,9 @@ import UniformTypeIdentifiers
 /// - Panel açılırken `panelWillAppear(on:)`, kapanırken `panelWillDisappear()` çağrılır.
 /// - Panel açıkken ⌘⇧V panodakini rafa ekler (yerel klavye monitörü).
 /// - `.perchDragSessionDidBegin/End` bildirimleri peek şeridini vurgular.
+/// - `start()` ekran görüntüsü izleyicisini kurar; `stop()` bırakır. Yeni ekran
+///   görüntüsünde (tercih açıksa) `.perchModuleRequestsExpand` yollanır,
+///   `userInfo["reason"] == "screenshot"`.
 @Observable
 public final class ShelfModule: WorkspaceModule {
     // MARK: WorkspaceModule
@@ -27,8 +30,21 @@ public final class ShelfModule: WorkspaceModule {
     public var intrinsicSize: PanelSize { .tall }
 
     public var peekView: AnyView {
-        AnyView(ShelfPeek(edge: hostEdge, count: items.count, isDragActive: isDragSessionActive))
+        AnyView(ShelfPeek(
+            edge: hostEdge,
+            count: items.count,
+            isDragActive: isDragSessionActive,
+            showsNewBadge: freshScreenshotID != nil,
+            pulseToken: freshScreenshotToken
+        ))
     }
+
+    /// `.perchModuleRequestsExpand` gerekçesi: yeni ekran görüntüsü rafa girdi.
+    public static let screenshotExpandReason = "screenshot"
+    /// `.perchModuleRequestsExpand` gerekçe anahtarı (diğer modüllerle aynı ad).
+    public static let expandReasonKey = "reason"
+    /// Yeni ekran görüntüsü rozetinin peek'te kaldığı süre.
+    public static let freshScreenshotBadgeDuration: Duration = .seconds(5)
 
     public var expandedView: AnyView {
         AnyView(ShelfPanel(module: self))
@@ -61,33 +77,52 @@ public final class ShelfModule: WorkspaceModule {
     public private(set) var transientMessage: String?
     /// Diskten okuma sürüyor.
     public private(set) var isLoading = false
+    /// Son 5 sn içinde rafa giren ekran görüntüsü; peek "yeni" rozetini gösterir.
+    public private(set) var freshScreenshotID: UUID?
+    /// Her yeni ekran görüntüsünde artar; peek bir kez nabız atar.
+    public private(set) var freshScreenshotToken = 0
+    /// Şu an metni okunan öğe.
+    public private(set) var recognizingItemID: UUID?
 
     // MARK: İç durum
 
     @ObservationIgnored private let store: ShelfStore
     @ObservationIgnored private let settings: PerchSettings
     @ObservationIgnored private let thumbnailer: ShelfThumbnailer
+    @ObservationIgnored private let ocr: ShelfOCR
     @ObservationIgnored private let center: NotificationCenter
+    @ObservationIgnored private let makeScreenshotWatcher: () -> ScreenshotWatcher
+    @ObservationIgnored private var screenshotWatcher: ScreenshotWatcher?
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     @ObservationIgnored private var keyMonitor: Any?
     @ObservationIgnored private var workQueue: Task<Void, Never>?
     @ObservationIgnored private var transientTask: Task<Void, Never>?
+    @ObservationIgnored private var freshTask: Task<Void, Never>?
+    @ObservationIgnored private var ocrQueue: [UUID] = []
+    @ObservationIgnored private var ocrTask: Task<Void, Never>?
 
     /// - Parameters:
     ///   - store: Disk katmanı; testler geçici klasörlü örnek verir.
-    ///   - settings: Öğe üst sınırı buradan okunur.
+    ///   - settings: Öğe üst sınırı ve ekran görüntüsü tercihleri buradan okunur.
     ///   - thumbnailer: Küçük resim üreticisi.
-    ///   - center: Sürükleme oturumu bildirimlerinin dinlendiği merkez.
+    ///   - ocr: Görsel metin tanıyıcı; testler sahte tanıyıcılı örnek verir.
+    ///   - center: Sürükleme oturumu bildirimlerinin dinlendiği, açılma isteğinin
+    ///     yollandığı merkez.
+    ///   - makeScreenshotWatcher: `start()`'ta kurulan izleyici.
     public init(
         store: ShelfStore = .shared,
         settings: PerchSettings = .shared,
         thumbnailer: ShelfThumbnailer = .shared,
-        center: NotificationCenter = .default
+        ocr: ShelfOCR = .shared,
+        center: NotificationCenter = .default,
+        makeScreenshotWatcher: @escaping () -> ScreenshotWatcher = { ScreenshotWatcher() }
     ) {
         self.store = store
         self.settings = settings
         self.thumbnailer = thumbnailer
+        self.ocr = ocr
         self.center = center
+        self.makeScreenshotWatcher = makeScreenshotWatcher
 
         let limit = settings.shelfMaximumItemCount
         enqueue { [weak self] in
@@ -108,7 +143,163 @@ public final class ShelfModule: WorkspaceModule {
         MainActor.assumeIsolated {
             observers.forEach(center.removeObserver)
             removeKeyMonitor()
+            screenshotWatcher?.stop()
+            ocrTask?.cancel()
+            freshTask?.cancel()
         }
+    }
+
+    // MARK: Ekran görüntüsü izleme
+
+    /// Ekran görüntüsü klasörünü izlemeye başlar. Tercih kapalıyken de kurulur ama
+    /// yeni dosyaları doğrulamaz — tercih uygulamayı yeniden başlatmadan işler.
+    public func start() {
+        guard screenshotWatcher == nil else { return }
+        let watcher = makeScreenshotWatcher()
+        let settings = settings
+        watcher.isEnabled = { settings.shelfCapturesScreenshots }
+        watcher.onScreenshot = { [weak self] url in
+            Task { @MainActor [weak self] in
+                await self?.ingestScreenshot(at: url)
+            }
+        }
+        watcher.start()
+        screenshotWatcher = watcher
+    }
+
+    /// İzlemeyi durdurur.
+    public func stop() {
+        screenshotWatcher?.stop()
+        screenshotWatcher = nil
+    }
+
+    /// Doğrulanmış bir ekran görüntüsünü rafa alır: aktif projeye etiketler,
+    /// peek'te "yeni" rozetini 5 sn gösterir, tercih açıksa paneli açtırır ve
+    /// metnini okur. Tercih kapalıysa ya da dosya zaten raftaysa `nil`.
+    @discardableResult
+    public func ingestScreenshot(at url: URL) async -> ShelfItem? {
+        guard settings.shelfCapturesScreenshots else { return nil }
+        let standardized = url.standardizedFileURL
+        guard !items.contains(where: { $0.url?.standardizedFileURL == standardized }) else { return nil }
+        let projectID = activeProject?.id
+        let item: ShelfItem? = await perform { [weak self] in
+            guard let self else { return nil }
+            do {
+                let item = try await self.store.add(.file(standardized), projectID: projectID, isScreenshot: true)
+                self.items = try await self.store.items()
+                self.recomputeSections()
+                self.errorMessage = nil
+                return item
+            } catch {
+                self.report(error)
+                return nil
+            }
+        }
+        guard let item else { return nil }
+
+        markFresh(item.id)
+        if settings.shelfRevealsOnScreenshot {
+            center.post(
+                name: .perchModuleRequestsExpand,
+                object: nil,
+                userInfo: [
+                    PerchModuleNotification.moduleIDKey: Self.id.rawValue,
+                    Self.expandReasonKey: Self.screenshotExpandReason,
+                ]
+            )
+        }
+        scheduleOCR(for: [item.id])
+        return item
+    }
+
+    /// Peek rozetini açar ve süre dolunca kapatır; yeni ekran görüntüsü süreyi sıfırlar.
+    private func markFresh(_ id: UUID) {
+        freshScreenshotID = id
+        freshScreenshotToken &+= 1
+        freshTask?.cancel()
+        freshTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.freshScreenshotBadgeDuration)
+            guard !Task.isCancelled, let self, self.freshScreenshotID == id else { return }
+            self.freshScreenshotID = nil
+        }
+    }
+
+    // MARK: Metin tanıma (OCR)
+
+    /// Öğeleri OCR kuyruğuna ekler. Aynı anda tek görsel işlenir; kuyruktaki ya da
+    /// zaten taranmış öğe tekrar girmez.
+    public func scheduleOCR(for ids: [UUID]) {
+        for id in ids where !ocrQueue.contains(id) && id != recognizingItemID {
+            ocrQueue.append(id)
+        }
+        guard ocrTask == nil, !ocrQueue.isEmpty else { return }
+        ocrTask = Task { [weak self] in
+            await self?.drainOCRQueue()
+        }
+    }
+
+    /// Kuyruk boşalana dek bekler (testler için).
+    public func awaitPendingOCR() async {
+        while let task = ocrTask {
+            await task.value
+        }
+    }
+
+    private func drainOCRQueue() async {
+        while !ocrQueue.isEmpty, !Task.isCancelled {
+            let id = ocrQueue.removeFirst()
+            guard let item = items.first(where: { $0.id == id }), item.needsOCR,
+                  let source = Self.ocrSource(for: item)
+            else { continue }
+            recognizingItemID = id
+            let text: String
+            do {
+                text = try await ocr.recognizeText(in: source)
+            } catch {
+                // Okunamayan görsel "metin yok" sayılır; her açılışta yeniden denenmez.
+                PerchLog.store.notice("Raf OCR: \(error.localizedDescription, privacy: .public)")
+                text = ""
+            }
+            recognizingItemID = nil
+            await perform { [weak self] in
+                guard let self else { return }
+                do {
+                    self.items = try await self.store.setRecognizedText(text, forID: id)
+                    self.recomputeSections()
+                } catch {
+                    self.report(error)
+                }
+            }
+        }
+        ocrTask = nil
+    }
+
+    /// OCR girdisi: görsel verisi ya da dosyanın güncel konumu.
+    static func ocrSource(for item: ShelfItem) -> ShelfOCR.Source? {
+        switch item.content {
+        case let .image(data):
+            return .data(data)
+        case .file:
+            return item.resolvedFileURL().map { .file($0) }
+        case .link, .text:
+            return nil
+        }
+    }
+
+    /// Öğenin tanınan metnini panoya kopyalar. Metin yoksa hiçbir şey yapmaz.
+    public func copyRecognizedText(_ item: ShelfItem, to pasteboard: NSPasteboard = .general) {
+        guard let text = item.recognizedText, !text.isEmpty else {
+            showTransient("Görselde metin yok")
+            return
+        }
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        showTransient("Metin kopyalandı")
+    }
+
+    /// Aramaya uyan öğeler (ad + OCR metni + içerik), en yeni başta.
+    public func items(matching query: String) -> [ShelfItem] {
+        items.filter { $0.matches(query) }
     }
 
     // MARK: Bağlam
@@ -148,6 +339,8 @@ public final class ShelfModule: WorkspaceModule {
         hostEdge = edge
         isPanelVisible = true
         installKeyMonitor()
+        // Eski sürümden kalan ya da OCR'ı yarıda kalmış görseller panel açılınca taranır.
+        scheduleOCR(for: items.filter(\.needsOCR).map(\.id))
     }
 
     public func panelWillDisappear() {
@@ -163,10 +356,11 @@ public final class ShelfModule: WorkspaceModule {
         enqueue { [weak self] in
             guard let self else { return }
             do {
-                _ = try await self.store.add(draft, projectID: projectID, linkTitle: title)
+                let item = try await self.store.add(draft, projectID: projectID, linkTitle: title)
                 self.items = try await self.store.items()
                 self.recomputeSections()
                 self.errorMessage = nil
+                if item.needsOCR { self.scheduleOCR(for: [item.id]) }
             } catch {
                 self.report(error)
             }
@@ -383,6 +577,17 @@ public final class ShelfModule: WorkspaceModule {
             await operation()
         }
     }
+
+    /// `enqueue` gibi sıraya girer, sonucu döndürür.
+    private func perform<T: Sendable>(_ operation: @escaping @MainActor () async -> T) async -> T {
+        let previous = workQueue
+        let task = Task { @MainActor in
+            await previous?.value
+            return await operation()
+        }
+        workQueue = Task { @MainActor in _ = await task.value }
+        return await task.value
+    }
 }
 
 // MARK: - Pano okuma (⌘⇧V)
@@ -487,14 +692,20 @@ public enum ShelfDragWriter {
         case .file:
             let url = item.resolvedFileURL() ?? item.url
             guard let url else { return NSItemProvider() }
-            let provider = NSItemProvider(object: url as NSURL)
-            // Finder ve çoğu uygulama `public.file-url` bekler; NSURL'in kendi
-            // kaydına ek olarak açıkça sunulur.
+            let provider = NSItemProvider()
+            // Finder ve çoğu uygulama `public.file-url` bekler.
             let bytes = url.dataRepresentation
             provider.registerDataRepresentation(forTypeIdentifier: UTType.fileURL.identifier, visibility: .all) { @Sendable completion in
                 completion(bytes, nil)
                 return nil
             }
+            // Görsel dosyasının metni: metin alanına bırakınca OCR metni yapışır,
+            // dosya kabul eden hedefler dosya URL'sini seçer. NSURL de kendi düz
+            // metnini (yolu) sunduğu için OCR metni ondan önce kaydedilir — ilk
+            // kayıt kazanır.
+            registerRecognizedText(of: item, on: provider)
+            provider.registerObject(url as NSURL, visibility: .all)
+            provider.suggestedName = url.lastPathComponent
             return provider
         case let .link(url, title):
             let provider = NSItemProvider(object: url as NSURL)
@@ -513,7 +724,17 @@ public enum ShelfDragWriter {
                 completion(data, nil)
                 return nil
             }
+            registerRecognizedText(of: item, on: provider)
             return provider
+        }
+    }
+
+    /// OCR metni varsa düz metin (`public.utf8-plain-text`) olarak eklenir.
+    static func registerRecognizedText(of item: ShelfItem, on provider: NSItemProvider) {
+        guard let text = item.recognizedText, !text.isEmpty, let data = text.data(using: .utf8) else { return }
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.utf8PlainText.identifier, visibility: .all) { @Sendable completion in
+            completion(data, nil)
+            return nil
         }
     }
 }

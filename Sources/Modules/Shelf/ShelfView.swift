@@ -7,26 +7,61 @@ import SwiftUI
 ///
 /// Rozet öğe sayısıdır; raf boşken rozet yok. Ekranda rafa uygun bir sürükleme
 /// sürüyorsa şerit accent renge döner — "buraya bırakabilirsin" ipucu.
+///
+/// Yeni bir ekran görüntüsü rafa girince çip `Motion.confirm` ile bir kez atar ve
+/// 5 sn accent renkli "yeni" rozeti taşır (Reduce Motion'da nabız yerine fade).
 public struct ShelfPeek: View {
     private let edge: ScreenEdge
     private let count: Int
     private let isDragActive: Bool
+    private let showsNewBadge: Bool
+    private let pulseToken: Int
 
-    public init(edge: ScreenEdge, count: Int, isDragActive: Bool) {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bump = false
+
+    public init(edge: ScreenEdge, count: Int, isDragActive: Bool, showsNewBadge: Bool = false, pulseToken: Int = 0) {
         self.edge = edge
         self.count = count
         self.isDragActive = isDragActive
+        self.showsNewBadge = showsNewBadge
+        self.pulseToken = pulseToken
     }
 
     public var body: some View {
-        PeekStrip(
-            edge: edge,
-            symbol: isDragActive ? "tray.and.arrow.down" : "tray.full",
-            tint: isDragActive ? .accentColor : .secondary,
-            badge: badge
-        )
+        PeekStripLayout(edge: edge, tint: tint) {
+            Image(systemName: isDragActive ? "tray.and.arrow.down" : "tray.full")
+                .symbolRenderingMode(.hierarchical)
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+            if let badge {
+                PerchBadge(badge, tint: isDragActive ? .accentColor : .secondary)
+            }
+            if showsNewBadge {
+                PerchBadge("yeni", tint: .accentColor)
+                    .transition(.opacity)
+            }
+        }
+        .scaleEffect(bump ? 1.08 : 1)
         .animation(Motion.value, value: count)
         .animation(Motion.value, value: isDragActive)
+        .animation(Motion.adaptive(Motion.value, reduceMotion: reduceMotion), value: showsNewBadge)
+        .onChange(of: pulseToken) { _, _ in pulseOnce() }
+    }
+
+    private var tint: Color {
+        isDragActive || showsNewBadge ? .accentColor : .secondary
+    }
+
+    /// Bir kez atar: `Motion.confirm` ile büyür, `Motion.value` ile yerine oturur.
+    /// Reduce Motion'da ölçek değişmez; rozetin fade'i yeterli ipucudur.
+    private func pulseOnce() {
+        guard !reduceMotion else { return }
+        withAnimation(Motion.confirm) { bump = true }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            withAnimation(Motion.value) { bump = false }
+        }
     }
 
     private var badge: String? {
@@ -199,7 +234,12 @@ struct ShelfRow: View {
                     .font(.perchRowTitle)
                     .foregroundStyle(.primary)
                 HStack(spacing: Metrics.grid / 2) {
-                    Text(item.sourceDescription)
+                    if item.recognizedTextFirstLine != nil {
+                        Image(systemName: "text.viewfinder")
+                            .symbolRenderingMode(.hierarchical)
+                    }
+                    Text(item.subtitle)
+                        .truncationMode(item.recognizedTextFirstLine != nil ? .tail : .middle)
                     if showsProject, let project = item.projectName {
                         Text("·")
                         Text(project)
@@ -232,6 +272,14 @@ struct ShelfRow: View {
         .accessibilityLabel(item.accessibilityLabel)
         .accessibilityValue(accessibilityValue)
         .accessibilityAction(named: Text("Kopyala")) { module.copy(item) }
+        .accessibilityActions {
+            if hasRecognizedText {
+                Button("Metni Kopyala") { module.copyRecognizedText(item) }
+            }
+            if case .file = item.content {
+                Button("Finder'da Göster") { module.revealInFinder(item) }
+            }
+        }
         .accessibilityAction(named: Text("Sil")) { module.remove(item) }
         .accessibilityAction(named: Text(openTitle)) { module.open(item) }
         .task(id: item.id) {
@@ -273,13 +321,23 @@ struct ShelfRow: View {
             EmptyView()
         }
         Button("Kopyala", systemImage: "doc.on.doc") { module.copy(item) }
+        if item.isOCRCandidate {
+            Button("Metni Kopyala", systemImage: "text.viewfinder") { module.copyRecognizedText(item) }
+                .disabled(!hasRecognizedText)
+        }
         Divider()
         Button("Sil", systemImage: "trash", role: .destructive) { module.remove(item) }
     }
 
+    /// OCR metin buldu mu?
+    private var hasRecognizedText: Bool {
+        item.recognizedText?.isEmpty == false
+    }
+
+    /// Varsayılan VoiceOver eylemi; dosyada "Finder'da Göster" ayrı eylemdir.
     private var openTitle: String {
         switch item.content {
-        case .file: "Finder'da Göster"
+        case .file: "Aç"
         case .link: "Tarayıcıda Aç"
         case .text, .image: "Aç"
         }
@@ -287,6 +345,7 @@ struct ShelfRow: View {
 
     private var accessibilityValue: String {
         var parts = [item.sourceDescription]
+        if let firstLine = item.recognizedTextFirstLine { parts.append("Metin: \(firstLine)") }
         if showsProject, let project = item.projectName { parts.append(project) }
         parts.append(item.addedAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "tr_TR"))))
         return parts.joined(separator: ", ")
