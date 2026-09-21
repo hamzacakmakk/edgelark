@@ -1,0 +1,380 @@
+import AppKit
+import ImageIO
+import SwiftUI
+import UniformTypeIdentifiers
+import XCTest
+
+@testable import Perch
+
+// MARK: - Tasarım anlık görüntüleri
+
+/// Her modülün paneli ve peek şeridi sahte veriyle PNG'ye basılır; tasarım kararı
+/// bakılarak verilir ("görmeden düzeltme yok"). Görsel karşılaştırma yapılmaz —
+/// test yalnız çizimin başarılı olmasını doğrular, dosyaları geride bırakır.
+///
+/// Çıktı dizini: `PERCH_SNAPSHOT_DIR` ortam değişkeni (xcodebuild'e
+/// `TEST_RUNNER_PERCH_SNAPSHOT_DIR=… ` ile geçer); yoksa geçici dizinde
+/// `perch-design-snapshots/`.
+///
+/// Cam efekti pencere dışında çizilmez; Reduce Transparency açılıp opak yol kullanılır.
+/// AppKit destekli kontroller (`Slider`, `Picker`, `NSTextView`) `ImageRenderer`'da boş
+/// kalır — yerleşimi görmek için yeterlidir.
+nonisolated final class DesignSnapshotTests: XCTestCase {
+
+    // MARK: Agent HUD
+
+    @MainActor
+    func testAgentHUDSnapshots() async throws {
+        let directory = try SnapshotSupport.temporaryDirectory()
+        let now = Date.now
+        let claude = FakeClaudeProvider(snapshot: ProviderSnapshot(
+            providerID: .claudeCode,
+            fidelity: .derived,
+            status: .ok,
+            limits: [
+                UsageLimit(
+                    id: "5h", label: "5 saatlik pencere",
+                    consumption: Consumption(ratio: 0.42, basis: .vendorReported),
+                    window: LimitWindow(kind: .rolling5Hours, resetsAt: now.addingTimeInterval(2 * 3600 + 13 * 60))
+                ),
+            ],
+            sessions: [
+                AgentSession(id: "s1", providerID: .claudeCode, title: "perch", projectPath: "/tmp/perch",
+                             startedAt: now.addingTimeInterval(-25 * 60), updatedAt: now, state: .running),
+                AgentSession(id: "s2", providerID: .claudeCode, title: "matchcut", projectPath: "/tmp/matchcut",
+                             startedAt: now.addingTimeInterval(-2 * 3600), updatedAt: now.addingTimeInterval(-40 * 60), state: .finished),
+            ],
+            capturedAt: now
+        ))
+        let codex = FakeCodexProvider(snapshot: ProviderSnapshot(
+            providerID: .codex,
+            fidelity: .official,
+            status: .ok,
+            limits: [
+                UsageLimit(
+                    id: "week", label: "haftalık pencere",
+                    consumption: Consumption(ratio: 0.78, basis: .vendorReported),
+                    window: LimitWindow(kind: .weekly, resetsAt: now.addingTimeInterval(3 * 86400))
+                ),
+            ],
+            sessions: [
+                AgentSession(id: "c1", providerID: .codex, title: "dmv", projectPath: "/tmp/dmv",
+                             startedAt: now.addingTimeInterval(-12 * 60), updatedAt: now, state: .waitingForInput),
+            ],
+            capturedAt: now
+        ))
+        let store = UsageStore(
+            providers: [claude, codex],
+            backoff: ProviderBackoff(directory: directory),
+            cacheDirectory: directory
+        )
+        await store.refresh(.claudeCode, force: true)
+        await store.refresh(.codex, force: true)
+
+        let module = AgentHUDModule(
+            store: store,
+            preferences: AgentHUDPreferences(defaults: SnapshotSupport.isolatedDefaults())
+        )
+        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        XCTAssertEqual(module.visibleSnapshots.count, 2)
+
+        try SnapshotSupport.panel(module, name: "agenthud-two-providers", edge: .top)
+        try SnapshotSupport.peek(module.peekView, name: "agenthud-peek", edge: .top)
+
+        // Boş durum: hiç sağlayıcı görünmüyor.
+        let emptyStore = UsageStore(
+            providers: [FakeClaudeProvider(snapshot: .needsAuth(.claudeCode, fidelity: .derived, hint: "`claude login` çalıştır"))],
+            backoff: ProviderBackoff(directory: directory),
+            cacheDirectory: directory
+        )
+        await emptyStore.refresh(.claudeCode, force: true)
+        let emptyModule = AgentHUDModule(
+            store: emptyStore,
+            preferences: AgentHUDPreferences(defaults: SnapshotSupport.isolatedDefaults())
+        )
+        XCTAssertTrue(emptyModule.visibleSnapshots.isEmpty)
+        try SnapshotSupport.panel(emptyModule, name: "agenthud-empty", edge: .top)
+        try SnapshotSupport.peek(emptyModule.peekView, name: "agenthud-peek-empty", edge: .top)
+    }
+
+    // MARK: Notlar
+
+    @MainActor
+    func testNotesSnapshots() async throws {
+        let directory = try SnapshotSupport.temporaryDirectory()
+        let settings = PerchSettings(defaults: SnapshotSupport.isolatedDefaults())
+        settings.notesDirectory = directory
+        let module = NotesModule(fileStore: FileStore(notesDirectory: directory), settings: settings)
+        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        try await Task.sleep(for: .milliseconds(400))
+        module.editorDidChangeText(
+            """
+            # Tasarım geçişi
+
+            - [ ] Boşlukları 8 pt gride oturt
+            - [x] Panel yüksekliği içeriği sarsın
+            - [ ] Peek rozetleri tek stil
+
+            Bkz. `PLAN.md` bölüm 5.
+            """
+        )
+        XCTAssertEqual(module.tasks.count, 3)
+
+        try SnapshotSupport.panel(module, name: "notes-with-tasks", edge: .leading)
+        try SnapshotSupport.peek(module.peekView, name: "notes-peek", edge: .leading)
+        await module.flushPendingSave()
+    }
+
+    // MARK: Oturum
+
+    @MainActor
+    func testSessionSnapshots() async throws {
+        let directory = try SnapshotSupport.temporaryDirectory()
+        let preferences = SessionPreferences(defaults: SnapshotSupport.isolatedDefaults())
+        preferences.focusShortcutEnabled = false
+        preferences.opensNotes = false
+        preferences.notifyOnPlannedEnd = false
+        preferences.lastPlannedMinutes = 50
+        let engine = SessionEngine(
+            store: SessionStore(directory: directory),
+            preferences: preferences,
+            notificationCenter: NotificationCenter()
+        )
+        let module = SessionModule(engine: engine)
+        module.panelWillAppear(on: .top)
+        engine.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+
+        try SnapshotSupport.panel(module, name: "session-idle", edge: .top)
+        try SnapshotSupport.peek(module.peekView, name: "session-peek-idle", edge: .top)
+
+        engine.begin(plannedDuration: 50 * 60)
+        engine.record(.commit(subject: "Paneller içeriği sarar"))
+        engine.record(.agentFinished(providerID: "claude-code", title: "perch"))
+        engine.record(.noteEdited)
+        try await Task.sleep(for: .milliseconds(1200))
+        XCTAssertNotNil(engine.session)
+
+        try SnapshotSupport.panel(module, name: "session-active", edge: .top)
+        try SnapshotSupport.peek(module.peekView, name: "session-peek-active", edge: .top)
+
+        engine.end()
+        XCTAssertNotNil(engine.lastEnded)
+        try SnapshotSupport.panel(module, name: "session-summary", edge: .top)
+
+        engine.stop()
+        await engine.drainPendingWork()
+    }
+
+    // MARK: Çalan
+
+    @MainActor
+    func testNowPlayingSnapshots() async throws {
+        let defaults = SnapshotSupport.isolatedDefaults()
+        let artwork = SnapshotSupport.artworkPNG()
+        let weightless = NowPlayingSnapshot(
+            playerID: .spotify, trackID: "spotify:track:1", title: "Weightless (Ambient Transmission)",
+            artist: "Marconi Union", album: "Weightless", artwork: artwork, artworkURL: nil,
+            duration: 480, position: 137, isPlaying: true, volume: 55
+        )
+        let player = SnapshotFakePlayer(id: .spotify, snapshot: weightless)
+        let coordinator = MediaCoordinator(players: [player], defaults: defaults)
+        let presets = FocusPresetStore(defaults: defaults)
+        let module = NowPlayingModule(coordinator: coordinator, presets: presets)
+        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.panelWillAppear(on: .bottom)
+        coordinator.stop()
+        await coordinator.refresh()
+        XCTAssertEqual(coordinator.snapshot?.title, weightless.title)
+
+        try SnapshotSupport.panel(module, name: "nowplaying-playing", edge: .bottom)
+        try SnapshotSupport.peek(module.peekView, name: "nowplaying-peek", edge: .bottom)
+
+        // Preset satırı: projede başka bir parça hatırlanmış, şu an farklı parça çalıyor.
+        player.snapshot = NowPlayingSnapshot(
+            playerID: .spotify, trackID: "spotify:track:2", title: "Clair de Lune",
+            artist: "Claude Debussy", album: "Suite bergamasque", artwork: nil, artworkURL: nil,
+            duration: 312, position: 12, isPlaying: false, volume: 55
+        )
+        await coordinator.refresh()
+        XCTAssertNotNil(module.projectPreset)
+        try SnapshotSupport.panel(module, name: "nowplaying-preset", edge: .bottom)
+
+        // Boş durum: oynatıcı çalışmıyor.
+        let idlePlayer = SnapshotFakePlayer(id: .spotify, snapshot: nil, isRunning: false)
+        let idleCoordinator = MediaCoordinator(players: [idlePlayer], defaults: defaults)
+        let idleModule = NowPlayingModule(coordinator: idleCoordinator, presets: FocusPresetStore(defaults: SnapshotSupport.isolatedDefaults()))
+        idleModule.panelWillAppear(on: .bottom)
+        idleCoordinator.stop()
+        await idleCoordinator.refresh()
+        try SnapshotSupport.panel(idleModule, name: "nowplaying-empty", edge: .bottom)
+        try SnapshotSupport.peek(idleModule.peekView, name: "nowplaying-peek-empty", edge: .bottom)
+    }
+
+    // MARK: Raf
+
+    @MainActor
+    func testShelfSnapshots() async throws {
+        let directory = try SnapshotSupport.temporaryDirectory()
+        let report = directory.appending(path: "Q3 raporu.pdf")
+        try Data("%PDF-1.4\n".utf8).write(to: report)
+        let module = ShelfModule(
+            store: ShelfStore(directory: directory.appending(path: "shelf", directoryHint: .isDirectory)),
+            settings: PerchSettings(defaults: SnapshotSupport.isolatedDefaults()),
+            center: NotificationCenter()
+        )
+        module.add(.text("Toplantı notu: peek rozetleri tek stile insin, 14 pt halkalar."))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.add(.link(URL(string: "https://developer.apple.com/design/human-interface-guidelines")!), title: "Human Interface Guidelines")
+        module.add(.file(report))
+        await module.awaitPendingWork()
+        XCTAssertEqual(module.items.count, 3)
+
+        try SnapshotSupport.panel(module, name: "shelf-three-items", edge: .trailing)
+        try SnapshotSupport.peek(module.peekView, name: "shelf-peek", edge: .trailing)
+        try SnapshotSupport.peek(
+            ShelfPeek(edge: .trailing, count: 3, isDragActive: true), name: "shelf-peek-drag", edge: .trailing
+        )
+
+        let emptyModule = ShelfModule(
+            store: ShelfStore(directory: directory.appending(path: "empty", directoryHint: .isDirectory)),
+            settings: PerchSettings(defaults: SnapshotSupport.isolatedDefaults()),
+            center: NotificationCenter()
+        )
+        await emptyModule.awaitPendingWork()
+        try SnapshotSupport.panel(emptyModule, name: "shelf-empty", edge: .trailing)
+        try SnapshotSupport.peek(emptyModule.peekView, name: "shelf-peek-empty", edge: .trailing)
+    }
+}
+
+// MARK: - Çizim yardımcıları
+
+@MainActor
+private enum SnapshotSupport {
+    static let perchProject = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+
+    /// Çıktı dizini; yoksa oluşturulur.
+    static var directory: URL {
+        get throws {
+            let environment = ProcessInfo.processInfo.environment
+            let url = environment["PERCH_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+                ?? FileManager.default.temporaryDirectory.appending(path: "perch-design-snapshots", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            return url
+        }
+    }
+
+    static func temporaryDirectory() throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "perch-design-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    static func isolatedDefaults() -> UserDefaults {
+        let name = "com.hamzacakmak.perch.tests.design.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    /// Panelin açık hâli, Shell'in sardığı gibi: genişlik sabit, yükseklik en fazla
+    /// `intrinsicSize.height`; sarmayan modüller tam boyut alır.
+    static func panel(_ module: any WorkspaceModule, name: String, edge: ScreenEdge) throws {
+        let size = module.intrinsicSize
+        let content = module.expandedView
+        if module.hugsContent {
+            try write(
+                content
+                    .frame(width: size.width)
+                    .frame(maxHeight: size.height, alignment: .top)
+                    .fixedSize(horizontal: false, vertical: true),
+                name: name, edge: edge
+            )
+        } else {
+            try write(content.frame(width: size.width, height: size.height), name: name, edge: edge)
+        }
+    }
+
+    /// Peek şeridi kendi doğal boyutunda.
+    static func peek(_ view: some View, name: String, edge: ScreenEdge) throws {
+        try write(view.fixedSize(), name: name, edge: edge)
+    }
+
+    /// Açık ve koyu görünümü ayrı dosyalara basar.
+    static func write(_ view: some View, name: String, edge: ScreenEdge) throws {
+        for dark in [false, true] {
+            let root = view
+                .perchScreenEdge(edge)
+                .environment(\._accessibilityReduceTransparency, true)
+                .environment(\.colorScheme, dark ? .dark : .light)
+                .padding(Metrics.gutter * 2)
+                .background(dark ? Color(white: 0.16) : Color(white: 0.88))
+            let renderer = ImageRenderer(content: root)
+            renderer.scale = 2
+            guard let image = renderer.cgImage else {
+                XCTFail("\(name): çizilemedi")
+                return
+            }
+            let url = try directory.appending(path: "\(name)-\(dark ? "dark" : "light").png")
+            guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+                XCTFail("\(name): PNG hedefi açılamadı")
+                return
+            }
+            CGImageDestinationAddImage(destination, image, nil)
+            XCTAssertTrue(CGImageDestinationFinalize(destination), "\(name): PNG yazılamadı")
+        }
+    }
+
+    /// Sahte kapak: iki renkli gradyan.
+    static func artworkPNG() -> Data? {
+        let image = NSImage(size: NSSize(width: 240, height: 240), flipped: false) { rect in
+            NSGradient(starting: .systemIndigo, ending: .systemPink)?.draw(in: rect, angle: 45)
+            return true
+        }
+        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return nil }
+        return rep.representation(using: .png, properties: [:])
+    }
+}
+
+// MARK: - Sahte sağlayıcılar
+
+private nonisolated struct FakeClaudeProvider: UsageProvider {
+    static let id = ProviderID.claudeCode
+    let displayName = "Claude Code"
+    let fidelity = Fidelity.derived
+    let snapshot: ProviderSnapshot
+    func fetch() async throws -> ProviderSnapshot { snapshot }
+}
+
+private nonisolated struct FakeCodexProvider: UsageProvider {
+    static let id = ProviderID.codex
+    let displayName = "Codex"
+    let fidelity = Fidelity.official
+    let snapshot: ProviderSnapshot
+    func fetch() async throws -> ProviderSnapshot { snapshot }
+}
+
+/// AppleEvent göndermeyen oynatıcı; ne döneceği testte kurulur.
+@MainActor
+private final class SnapshotFakePlayer: MediaPlayer {
+    nonisolated deinit {}
+
+    let id: MediaPlayerID
+    var isRunning: Bool
+    var snapshot: NowPlayingSnapshot?
+
+    init(id: MediaPlayerID, snapshot: NowPlayingSnapshot?, isRunning: Bool = true) {
+        self.id = id
+        self.snapshot = snapshot
+        self.isRunning = isRunning
+    }
+
+    func snapshot() async throws -> NowPlayingSnapshot? { snapshot }
+    func artwork(for snapshot: NowPlayingSnapshot) async -> Data? { snapshot.artwork }
+    func playPause() async throws {}
+    func next() async throws {}
+    func previous() async throws {}
+    func setVolume(_ volume: Int) async throws {}
+    func seek(to position: TimeInterval) async throws {}
+    func play(trackID: String) async throws {}
+}
