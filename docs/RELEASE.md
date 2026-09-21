@@ -106,25 +106,21 @@ sürümler yeni güncellemeleri kabul etmez — yedekle.
 
    Başka Mac'e taşımak için: `generate_keys -f perch-sparkle-private.key`.
 
-## 4. GitHub Pages — `docs/` kökü (bir kez)
+## 4. Appcast yayını — public `perch-site` deposu (kuruldu)
 
-Appcast `https://hamzacakmakk.github.io/perch/appcast.xml` adresinden okunur
-(`Info.plist` → `SUFeedURL`).
+Uygulama deposu private; ücretsiz hesapta private repoda GitHub Pages çalışmaz.
+Bu yüzden appcast ve landing page ayrı, public bir depoda:
+`github.com/hamzacakmakk/perch-site` → `https://hamzacakmakk.github.io/perch-site/`.
 
-1. GitHub → depo → **Settings → Pages**.
-2. **Source:** *Deploy from a branch* · **Branch:** `main` · **Folder:** `/docs` → Save.
-3. Depo **private** ise Pages yalnız GitHub Pro/Team'de çalışır; ücretsiz hesapta
-   depoyu public yapmak ya da appcast'i başka bir yerde (Cloudflare Pages vb.)
-   barındırıp `SUFeedURL`'i değiştirmek gerekir.
-4. İlk `docs/appcast.xml` push'undan birkaç dakika sonra doğrula:
+- `make appcast` çıktıyı otomatik `../perch-site/appcast.xml`'e kopyalar
+  (`PERCH_SITE_DIR` ile yol değiştirilebilir).
+- Yayınlamak için: `cd ../perch-site && git add appcast.xml && git commit -m "appcast vX" && git push`
+- Doğrulama: `curl -sI https://hamzacakmakk.github.io/perch-site/appcast.xml | head -1` → `HTTP/2 200`
 
-   ```sh
-   curl -sI https://hamzacakmakk.github.io/perch/appcast.xml | head -1   # HTTP/2 200
-   ```
-
-DMG'ler GitHub Releases'e yüklenir; appcast `enclosure url`'leri
-`https://github.com/hamzacakmakk/perch/releases/download/v<sürüm>/Perch-<sürüm>.dmg`
-biçimindedir (`DOWNLOAD_URL_PREFIX` ile değiştirilebilir).
+DMG'ler uygulama deposunun GitHub Releases'ında durur; private repoda release
+asset'leri **herkese açık indirilemez**. İlk beta'da DMG'yi de `perch-site`'a
+(veya Cloudflare R2 gibi bir depoya) koy ve `make-appcast.sh --download-url-prefix`'i
+ona göre ayarla.
 
 ## 5. Sürüm çıkarma (her sürümde)
 
@@ -147,7 +143,7 @@ biçimindedir (`DOWNLOAD_URL_PREFIX` ile değiştirilebilir).
    ```sh
    git push origin main --follow-tags
    gh release create v0.2.0 dist/Perch-0.2.0.dmg --title "Perch 0.2.0" --notes-file <(…)
-   curl -s https://hamzacakmakk.github.io/perch/appcast.xml | head -20
+   curl -s https://hamzacakmakk.github.io/perch-site/appcast.xml | head -20
    ```
 
 5. Eski sürümde menü çubuğu → **Güncellemeleri Denetle…** ile uçtan uca doğrula.

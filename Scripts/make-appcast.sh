@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Sparkle appcast üretimi: dist/ içindeki DMG'den generate_appcast ile
-# appcast.xml üretir ve docs/appcast.xml'e kopyalar (GitHub Pages docs/ kökü).
+# appcast.xml üretir; docs/appcast.xml'e (yedek) ve PERCH_SITE_DIR'e kopyalar.
+# Yayın: appcast, public `perch-site` deposundan GitHub Pages ile servis edilir
+# (uygulama deposu private; ücretsiz hesapta private repoda Pages yok).
+# PERCH_SITE_DIR varsayılanı ../perch-site; oradan `git commit && git push` gerekir.
 #
 # - EdDSA imzası keychain'deki özel anahtarla atılır (generate_keys ile üretilen).
 # - Sürüm notları CHANGELOG.md'deki `## [<sürüm>]` bölümünden alınır ve
@@ -22,6 +25,7 @@ DMG="$DIST_DIR/$APP_NAME-$VERSION.dmg"
 NOTES_FILE="$DIST_DIR/$APP_NAME-$VERSION.md"
 APPCAST_OUT="$DIST_DIR/appcast.xml"
 APPCAST_DOCS="$ROOT_DIR/docs/appcast.xml"
+PERCH_SITE_DIR="${PERCH_SITE_DIR:-$ROOT_DIR/../perch-site}"
 DOWNLOAD_URL_PREFIX="${DOWNLOAD_URL_PREFIX:-https://github.com/$GITHUB_REPO/releases/download/v$VERSION/}"
 CHANGELOG="$ROOT_DIR/CHANGELOG.md"
 
@@ -140,6 +144,12 @@ log "Appcast üretiliyor (EdDSA imzası keychain'den)"
 [[ -f "$APPCAST_OUT" ]] || die "generate_appcast appcast.xml üretmedi. EdDSA anahtarı için: generate_keys (docs/RELEASE.md §3)."
 mkdir -p "$(dirname "$APPCAST_DOCS")"
 cp "$APPCAST_OUT" "$APPCAST_DOCS"
+if [[ -d "$PERCH_SITE_DIR" ]]; then
+  cp "$APPCAST_OUT" "$PERCH_SITE_DIR/appcast.xml"
+  log "perch-site güncellendi: $PERCH_SITE_DIR/appcast.xml — yayın için: (cd $PERCH_SITE_DIR && git add appcast.xml && git commit -m 'appcast' && git push)"
+else
+  warn "PERCH_SITE_DIR bulunamadı ($PERCH_SITE_DIR) — appcast'i elle perch-site deposuna kopyala."
+fi
 rm -f "$NOTES_FILE"
 
 log "Appcast → $APPCAST_DOCS"

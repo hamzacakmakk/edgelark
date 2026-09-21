@@ -32,7 +32,7 @@
 	<false/>
 	<!-- Sparkle: otomatik güncelleme. Appcast GitHub Pages'te (docs/) yayımlanır. -->
 	<key>SUFeedURL</key>
-	<string>https://hamzacakmakk.github.io/perch/appcast.xml</string>
+	<string>https://hamzacakmakk.github.io/perch-site/appcast.xml</string>
 	<!--
 	  SUPublicEDKey: Sparkle'ın EdDSA açık anahtarı. BOŞ bırakıldı; `generate_keys` çalıştırılınca
 	  yazdırdığı base64 değer buraya girilir (özel anahtar keychain'de kalır, repoya girmez).
