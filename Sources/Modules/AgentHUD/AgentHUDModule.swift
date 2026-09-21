@@ -82,6 +82,20 @@ public final class AgentHUDPreferences {
         public static let activateHostAppOnSessionEnd = "perch.agentHUD.activateHostAppOnSessionEnd"
         public static let minimumRunSecondsForWaitingAlert = "perch.agentHUD.minimumRunSecondsForWaitingAlert"
         public static let playSound = "perch.agentHUD.playSound"
+        public static let hiddenProviders = "perch.agentHUD.hiddenProviders"
+        public static let pinnedProviders = "perch.agentHUD.pinnedProviders"
+    }
+
+    /// Kullanıcının açıkça gizlediği sağlayıcılar (`ProviderID.rawValue`).
+    public var hiddenProviders: Set<String> {
+        get { access(keyPath: \.hiddenProviders); return Set(defaults.stringArray(forKey: Keys.hiddenProviders) ?? []) }
+        set { withMutation(keyPath: \.hiddenProviders) { defaults.set(Array(newValue).sorted(), forKey: Keys.hiddenProviders) } }
+    }
+
+    /// Kullanıcının veri üretmese de göstermek istediği sağlayıcılar.
+    public var pinnedProviders: Set<String> {
+        get { access(keyPath: \.pinnedProviders); return Set(defaults.stringArray(forKey: Keys.pinnedProviders) ?? []) }
+        set { withMutation(keyPath: \.pinnedProviders) { defaults.set(Array(newValue).sorted(), forKey: Keys.pinnedProviders) } }
     }
 
     /// Oturum bittiğinde sistem bildirimi gönder. Varsayılan: **açık**.
@@ -211,6 +225,53 @@ public final class AgentHUDModule: WorkspaceModule {
             return false
         }
         return true
+    }
+
+    // MARK: Sağlayıcı görünürlüğü
+
+    /// HUD'da yer alan sağlayıcılar.
+    ///
+    /// Kural: kullanıcı açıkça gizlediyse gizli; açıkça eklediyse görünür; aksi
+    /// hâlde yalnız **veri üretenler** görünür (taze/eski okuma ya da oturum).
+    /// Kurulu olmayan veya giriş yapılmamış sağlayıcı yer kaplamaz; "+" menüsünden
+    /// eklenebilir.
+    public var visibleSnapshots: [ProviderSnapshot] {
+        store.snapshots.filter { isVisible($0) }
+    }
+
+    /// "+" menüsünde listelenen, şu an gizli sağlayıcılar.
+    public var hiddenSnapshots: [ProviderSnapshot] {
+        store.snapshots.filter { !isVisible($0) }
+    }
+
+    public func isVisible(_ snapshot: ProviderSnapshot) -> Bool {
+        let id = snapshot.providerID.rawValue
+        if preferences.hiddenProviders.contains(id) { return false }
+        if preferences.pinnedProviders.contains(id) { return true }
+        return Self.producesData(snapshot)
+    }
+
+    /// Sağlayıcı kendiliğinden görünmeyi hak ediyor mu: veri var ya da oturum var.
+    public static func producesData(_ snapshot: ProviderSnapshot) -> Bool {
+        switch snapshot.status {
+        case .ok, .stale: return true
+        case .needsAuth, .error: return !snapshot.sessions.isEmpty
+        }
+    }
+
+    /// Kullanıcı seçimi: göster/gizle. Otomatik kuralı ezer ve kalıcıdır.
+    public func setProvider(_ id: ProviderID, visible: Bool) {
+        var hidden = preferences.hiddenProviders
+        var pinned = preferences.pinnedProviders
+        if visible {
+            hidden.remove(id.rawValue)
+            pinned.insert(id.rawValue)
+        } else {
+            pinned.remove(id.rawValue)
+            hidden.insert(id.rawValue)
+        }
+        preferences.hiddenProviders = hidden
+        preferences.pinnedProviders = pinned
     }
 
     // MARK: Sıralama ve vurgu

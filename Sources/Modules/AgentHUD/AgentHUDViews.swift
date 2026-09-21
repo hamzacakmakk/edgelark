@@ -115,7 +115,7 @@ struct AgentHUDPeekView: View {
     let module: AgentHUDModule
 
     var body: some View {
-        let snapshots = module.store.snapshots
+        let snapshots = module.visibleSnapshots
         Group {
             if snapshots.isEmpty {
                 PeekStrip(edge: .top, symbol: module.symbolName)
@@ -161,17 +161,27 @@ struct AgentHUDPanelView: View {
             symbol: module.symbolName,
             subtitle: module.context.project?.name
         ) {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: Metrics.grid * 1.5) {
-                    ForEach(module.store.snapshots, id: \.providerID) { snapshot in
-                        ProviderSection(module: module, snapshot: snapshot)
-                    }
+            let visible = module.visibleSnapshots
+            if visible.isEmpty {
+                ContentUnavailableView {
+                    Label("Sağlayıcı yok", systemImage: "circle.hexagongrid")
+                } description: {
+                    Text("Claude Code, Codex veya Copilot kullanıyorsan aşağıdaki + ile ekle.")
                 }
-                .padding(.vertical, Metrics.grid / 2)
-                .padding(.horizontal, 2)
+            } else {
+                ScrollView(.vertical) {
+                    VStack(alignment: .leading, spacing: Metrics.grid * 1.5) {
+                        ForEach(visible, id: \.providerID) { snapshot in
+                            ProviderSection(module: module, snapshot: snapshot)
+                        }
+                    }
+                    .padding(.vertical, Metrics.grid / 2)
+                    .padding(.horizontal, 2)
+                }
+                .scrollIndicators(.automatic)
             }
-            .scrollIndicators(.automatic)
         } actions: {
+            ProviderVisibilityMenu(module: module)
             if let message = module.transientMessage {
                 Text(message)
                     .font(.perchCaption)
@@ -187,6 +197,51 @@ struct AgentHUDPanelView: View {
             .buttonStyle(.borderless)
             .help("Tüm sağlayıcıları yeniden yokla")
         }
+    }
+}
+
+/// Alt çubuktaki "+" menüsü: sağlayıcıları göster/gizle. Kurulu olmayanlar
+/// varsayılan gizlidir; kullanıcı istediğini ekler, istemediğini çıkarır.
+private struct ProviderVisibilityMenu: View {
+    let module: AgentHUDModule
+
+    var body: some View {
+        Menu {
+            Section("Gösterilen") {
+                ForEach(module.visibleSnapshots, id: \.providerID) { snapshot in
+                    Button {
+                        module.setProvider(snapshot.providerID, visible: false)
+                    } label: {
+                        Label(module.store.displayName(for: snapshot.providerID), systemImage: "checkmark")
+                    }
+                }
+            }
+            if !module.hiddenSnapshots.isEmpty {
+                Section("Ekle") {
+                    ForEach(module.hiddenSnapshots, id: \.providerID) { snapshot in
+                        Button {
+                            module.setProvider(snapshot.providerID, visible: true)
+                        } label: {
+                            Text(hiddenTitle(for: snapshot))
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label("Sağlayıcılar", systemImage: "plus.circle")
+                .labelStyle(.iconOnly)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Sağlayıcı ekle veya gizle")
+        .accessibilityLabel("Sağlayıcı ekle veya gizle")
+    }
+
+    private func hiddenTitle(for snapshot: ProviderSnapshot) -> String {
+        let name = module.store.displayName(for: snapshot.providerID)
+        if case .needsAuth = snapshot.status { return "\(name) — bağlantı gerekiyor" }
+        return name
     }
 }
 
