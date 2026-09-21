@@ -10,6 +10,9 @@ import Observation
 /// yoklama durur ve `onGranted` bir kez çağrılır.
 @Observable
 public final class ContextPermissionWatcher {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     /// İznin son bilinen durumu.
     public private(set) var isTrusted: Bool
 

@@ -49,6 +49,9 @@ nonisolated public struct SessionTransition: Hashable, Sendable, Identifiable {
 @MainActor
 @Observable
 public final class UsageStore {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
 
     /// Sağlayıcı sırasına göre son görüntüler.
     public private(set) var snapshots: [ProviderSnapshot] = []

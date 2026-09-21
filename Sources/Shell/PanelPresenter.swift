@@ -5,6 +5,9 @@ import SwiftUI
 /// Bir panelin SwiftUI katmanına verilen durum. `PanelPresenter` yazar, görünüm okur.
 @Observable
 final class PanelViewModel {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     var zone: Zone
     var phase: PanelPhase = .hidden
     var stageSize: CGSize
@@ -102,6 +105,9 @@ struct PanelStageView: View {
 /// Durum makinesiyle konuşmaz — yalnız "şu zone şu fazda" der.
 @MainActor
 public final class PanelPresenter {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     /// Kapanış animasyonu bitene kadar pencere ekranda tutulur (saniye).
     public var exitDuration: TimeInterval = 0.30
 
@@ -259,6 +265,9 @@ public final class PanelPresenter {
 /// Zone başına pencere + görünüm modeli eşleşmesi.
 @MainActor
 private final class PanelHost {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     let window: PanelWindow
     let model: PanelViewModel
     var screenID: CGDirectDisplayID

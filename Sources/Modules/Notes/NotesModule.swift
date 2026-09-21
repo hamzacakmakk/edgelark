@@ -17,6 +17,9 @@ import SwiftUI
 /// - Panel penceresi key yapılmalıdır, aksi halde editöre imleç düşmez.
 @Observable
 public final class NotesModule: WorkspaceModule {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     // MARK: WorkspaceModule
 
     public static let id: ModuleID = .notes

@@ -10,6 +10,9 @@ import Observation
 @MainActor
 @Observable
 public final class ModuleRegistry {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     /// Yerleşimin saklandığı `UserDefaults` anahtarı.
     nonisolated public static let assignmentsDefaultsKey = "perch.shell.zoneAssignments"
 

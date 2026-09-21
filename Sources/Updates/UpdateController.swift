@@ -16,6 +16,9 @@ import Observation
 /// arayüz güncelleme satırını gizler.
 @Observable
 public final class UpdateController {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     /// Uygulama genelinde paylaşılan örnek.
     public static let shared = UpdateController()
 

@@ -195,6 +195,9 @@ nonisolated public enum MediaScripts {
 /// başlatır, Perch bunu asla yapmaz.
 @MainActor
 final class ScriptedPlayerCore {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     let id: MediaPlayerID
     let dialect: MediaScripts.Dialect
     private let runner: AppleScriptRunner

@@ -22,6 +22,9 @@ import SwiftUI
 /// - `start()` / `stop()` AppDelegate'ten çağrılır (kapalıyken hafif yoklama için).
 @Observable
 public final class NowPlayingModule: WorkspaceModule {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     // MARK: WorkspaceModule
 
     public static let id: ModuleID = .nowPlaying

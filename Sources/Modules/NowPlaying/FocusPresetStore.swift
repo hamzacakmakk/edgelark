@@ -52,6 +52,9 @@ public extension PerchDefaultsKeys {
 /// uyar (tip güvenli anahtar, nesnede kopya yok). Aynı parça tekrar hatırlanırsa
 /// yazılmaz — 1 sn'lik yoklamalar diski meşgul etmez.
 public final class FocusPresetStore {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     private let defaults: UserDefaults
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()

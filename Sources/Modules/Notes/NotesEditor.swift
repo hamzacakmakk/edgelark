@@ -228,6 +228,9 @@ public struct NotesEditor: NSViewRepresentable {
 
     /// `NSTextView` ile SwiftUI arasındaki köprü: vurgulama, kısayollar, tıklama.
     public final class Coordinator: NSObject, NSTextViewDelegate, PerchTextViewCommands {
+        // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+        nonisolated deinit {}
+
         var textView: PerchTextView?
         var onTextChange: (String) -> Void
         var onEscape: () -> Void
@@ -388,6 +391,9 @@ protocol PerchTextViewCommands: AnyObject {
 
 /// Escape, ⌘↩ ve checkbox tıklamasını yakalayan `NSTextView`.
 final class PerchTextView: NSTextView {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     weak var commands: (any PerchTextViewCommands)?
 
     override func cancelOperation(_ sender: Any?) {

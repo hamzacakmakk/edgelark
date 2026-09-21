@@ -49,6 +49,9 @@ nonisolated public enum PerchExpandReason {
 @MainActor
 @Observable
 public final class AgentHUDPreferences {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     public static let shared = AgentHUDPreferences()
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -123,6 +126,9 @@ public final class AgentHUDPreferences {
 @MainActor
 @Observable
 public final class AgentHUDModule: WorkspaceModule {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
 
     // MARK: WorkspaceModule
 

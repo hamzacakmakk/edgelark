@@ -7,6 +7,9 @@ import UserNotifications
 /// kullanılır. Ses `PLAN.md` bölüm 5 madde 9 gereği **varsayılan olarak kapalı**dır.
 @MainActor
 public final class SessionNotifier {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     public static let shared = SessionNotifier()
 
     /// Bildirim kategorisi — ileride eylem düğmeleri buraya bağlanır.

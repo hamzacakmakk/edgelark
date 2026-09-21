@@ -39,6 +39,9 @@ public extension PerchDefaultsKeys {
 /// o da yoksa sıradaki ilk oynatıcı. Oynatıcı yoksa `snapshot` `nil`.
 @Observable
 public final class MediaCoordinator {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     // MARK: Gözlemlenen durum
 
     /// Aktif oynatıcının güncel görüntüsü; oynatıcı ya da parça yoksa `nil`.

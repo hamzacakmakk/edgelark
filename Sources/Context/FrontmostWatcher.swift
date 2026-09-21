@@ -48,6 +48,9 @@ public nonisolated struct FrontmostSnapshot: Sendable, Equatable {
 /// temizlik `deinit`'te yapılamaz.
 @Observable
 public final class FrontmostWatcher {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     /// Son yayımlanan durum.
     public private(set) var snapshot: FrontmostSnapshot?
 

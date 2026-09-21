@@ -16,6 +16,9 @@ struct PerchApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     private var statusItem: NSStatusItem?
 
     // Shell: kenar sistemi. Sıralama önemli — presenter ve registry,

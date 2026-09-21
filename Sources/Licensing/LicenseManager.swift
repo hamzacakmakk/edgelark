@@ -13,6 +13,9 @@ import Observation
 /// Ağ ve Keychain çağrıları MainActor dışında yürür; bu sınıf yalnız durumu tutar.
 @Observable
 public final class LicenseManager {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     /// Uygulama genelinde paylaşılan örnek.
     public static let shared = LicenseManager()
 

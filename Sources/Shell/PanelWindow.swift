@@ -13,6 +13,9 @@ import SwiftUI
 /// yani tam ekran kenarında — kırpılır. Böylece pencere çerçevesi hiç oynamaz,
 /// spring animasyonu SwiftUI tarafında kalır.
 public final class PanelWindow: NSPanel {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     /// Bu pencerenin bağlı olduğu zone.
     public let zone: Zone
 

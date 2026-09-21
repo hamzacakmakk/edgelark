@@ -8,6 +8,9 @@ import Foundation
 ///
 /// Uygulama çalışmıyorsa hiçbir çağrı Spotify'ı **başlatmaz**.
 public final class SpotifyPlayer: MediaPlayer {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     public let id: MediaPlayerID = .spotify
 
     private let core: ScriptedPlayerCore

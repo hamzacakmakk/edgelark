@@ -9,6 +9,9 @@ import Foundation
 ///
 /// Uygulama çalışmıyorsa hiçbir çağrı Müzik'i **başlatmaz**.
 public final class AppleMusicPlayer: MediaPlayer {
+    // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
+    nonisolated deinit {}
+
     public let id: MediaPlayerID = .appleMusic
 
     private let core: ScriptedPlayerCore
