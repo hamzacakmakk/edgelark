@@ -1,0 +1,266 @@
+import AppKit
+import Observation
+import SwiftUI
+
+/// Bir panelin SwiftUI katmanına verilen durum. `PanelPresenter` yazar, görünüm okur.
+@Observable
+final class PanelViewModel {
+    var zone: Zone
+    var phase: PanelPhase = .hidden
+    var stageSize: CGSize
+    var peekContent: AnyView
+    var expandedContent: AnyView
+
+    init(zone: Zone, stageSize: CGSize, peekContent: AnyView, expandedContent: AnyView) {
+        self.zone = zone
+        self.stageSize = stageSize
+        self.peekContent = peekContent
+        self.expandedContent = expandedContent
+    }
+}
+
+/// Panelin pencere içindeki görünümü.
+///
+/// Pencere çerçevesi panelin açık hâldeki nihai konumudur ve hiç oynamaz; kayma
+/// `offset` ile yapılır, pencere sınırında (ekran kenarında) kırpılır. Peek → expanded
+/// geçişinde çerçeve boyutu `Motion.panel` spring'iyle büyür. Reduce Motion açıkken
+/// kayma yerine yalnız fade uygulanır (`Motion.adaptive`).
+struct PanelStageView: View {
+    let model: PanelViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack(alignment: stageAlignment) {
+            Color.clear
+            layer
+                .frame(width: currentSize.width, height: currentSize.height)
+                .offset(x: offset.width, y: offset.height)
+                .opacity(model.phase == .hidden ? 0 : 1)
+        }
+        .frame(width: model.stageSize.width, height: model.stageSize.height)
+        .clipped()
+        .animation(Motion.adaptive(Motion.panel, reduceMotion: reduceMotion), value: model.phase)
+        .accessibilityHidden(model.phase == .hidden)
+    }
+
+    @ViewBuilder private var layer: some View {
+        ZStack {
+            model.peekContent
+                .opacity(model.phase == .peek ? 1 : 0)
+            PerchSurface(cornerRadius: Metrics.cornerOuter) {
+                model.expandedContent
+            }
+            .opacity(isExpanded ? 1 : 0)
+        }
+    }
+
+    private var isExpanded: Bool {
+        model.phase == .expanded || model.phase == .pinned
+    }
+
+    /// Peek şeridinin kutusu. Kalınlık `Metrics.peekThickness` ile verilir ama
+    /// içine bir SF Symbol sığması için satır yüksekliğinin altına inilmez.
+    private var peekSize: CGSize {
+        let thickness = max(Metrics.peekThickness, Metrics.rowHeight)
+        return model.zone.edge.isHorizontal
+            ? CGSize(width: Metrics.peekLength, height: thickness)
+            : CGSize(width: thickness, height: Metrics.peekLength)
+    }
+
+    private var currentSize: CGSize {
+        isExpanded ? model.stageSize : peekSize
+    }
+
+    /// Kapalıyken panel kendi boyutu kadar kenarın dışına itilir.
+    /// Reduce Motion açıkken kaymaz, yalnız söner.
+    private var offset: CGSize {
+        guard model.phase == .hidden, !reduceMotion else { return .zero }
+        switch model.zone.edge {
+        case .top: return CGSize(width: 0, height: -currentSize.height)
+        case .bottom: return CGSize(width: 0, height: currentSize.height)
+        case .leading: return CGSize(width: -currentSize.width, height: 0)
+        case .trailing: return CGSize(width: currentSize.width, height: 0)
+        }
+    }
+
+    private var stageAlignment: Alignment {
+        switch model.zone.edge {
+        case .top: .top
+        case .bottom: .bottom
+        case .leading: .leading
+        case .trailing: .trailing
+        }
+    }
+}
+
+/// `PanelPhase` değişimlerini ekrana yansıtan katman.
+///
+/// Zone başına bir `PanelWindow` tutar, pencereyi modülün talep ettiği (ve ekrana
+/// sığacak şekilde kırpılmış) çerçeveye oturtur ve fazı SwiftUI katmanına aktarır.
+/// Durum makinesiyle konuşmaz — yalnız "şu zone şu fazda" der.
+@MainActor
+public final class PanelPresenter {
+    /// Kapanış animasyonu bitene kadar pencere ekranda tutulur (saniye).
+    public var exitDuration: TimeInterval = 0.30
+
+    private let topology: ScreenTopology
+    private var panels: [Zone: PanelHost] = [:]
+
+    public init(topology: ScreenTopology = .shared) {
+        self.topology = topology
+    }
+
+    /// Bir zone'un fazını uygular.
+    /// - Parameters:
+    ///   - phase: Yeni faz.
+    ///   - zone: Hedef zone.
+    ///   - module: Zone'a atanmış modül; yoksa yer tutucu şerit gösterilir.
+    ///   - screen: Panelin açılacağı ekran; `nil` ise imlecin bulunduğu ekran.
+    public func apply(
+        _ phase: PanelPhase,
+        to zone: Zone,
+        module: (any WorkspaceModule)?,
+        on screen: ScreenLayout?
+    ) {
+        guard let layout = screen ?? topology.activeLayout else {
+            PerchLog.shell.error("Panel açılacak ekran bulunamadı: \(zone.id, privacy: .public)")
+            return
+        }
+
+        let host = panel(for: zone, module: module, on: layout)
+        host.hideWork?.cancel()
+        host.hideWork = nil
+        host.updateStage(
+            frame: topology.panelFrame(for: zone, on: layout, size: module?.intrinsicSize ?? .compact),
+            screenID: layout.id
+        )
+        host.model.phase = phase
+        host.window.setInteractive(phase == .expanded || phase == .pinned)
+
+        if phase == .hidden {
+            scheduleHide(host)
+        } else {
+            host.window.present()
+        }
+    }
+
+    /// Noktanın üstünde bulunduğu görünür panelin zone'u. İmleç panelin üstündeyken
+    /// zone'dan çıkmış sayılmaz — grace bu sayede tetiklenmez.
+    /// - Parameter includingPeek: `true` ise peek şeridi de sayılır.
+    public func zone(containing point: CGPoint, includingPeek: Bool = false) -> Zone? {
+        for (zone, host) in panels {
+            switch host.model.phase {
+            case .hidden:
+                continue
+            case .peek:
+                guard includingPeek else { continue }
+            case .expanded, .pinned:
+                break
+            }
+            if host.window.frame.contains(point) { return zone }
+        }
+        return nil
+    }
+
+    /// Zone'a atanan modül değişti; içerik yeniden kurulur.
+    public func invalidate(zone: Zone, module: (any WorkspaceModule)?) {
+        guard let host = panels[zone] else { return }
+        host.model.peekContent = Self.peekView(for: module, zone: zone)
+        host.model.expandedContent = Self.expandedView(for: module)
+        if let layout = topology.layout(id: host.screenID) ?? topology.activeLayout {
+            host.updateStage(
+                frame: topology.panelFrame(for: zone, on: layout, size: module?.intrinsicSize ?? .compact),
+                screenID: layout.id
+            )
+        }
+    }
+
+    /// Ekran yapılandırması değişti; açık paneller yeni geometriye taşınır.
+    public func screensDidChange(moduleProvider: (Zone) -> (any WorkspaceModule)?) {
+        for (zone, host) in panels {
+            guard let layout = topology.layout(id: host.screenID) ?? topology.activeLayout else {
+                host.window.dismiss()
+                continue
+            }
+            let module = moduleProvider(zone)
+            host.updateStage(
+                frame: topology.panelFrame(for: zone, on: layout, size: module?.intrinsicSize ?? .compact),
+                screenID: layout.id
+            )
+        }
+    }
+
+    /// Tüm panelleri kapatır ve pencereleri bırakır.
+    public func teardown() {
+        for host in panels.values {
+            host.hideWork?.cancel()
+            host.window.dismiss()
+            host.window.close()
+        }
+        panels.removeAll()
+    }
+
+    // MARK: - Dahili
+
+    private func panel(for zone: Zone, module: (any WorkspaceModule)?, on layout: ScreenLayout) -> PanelHost {
+        if let existing = panels[zone] { return existing }
+
+        let frame = topology.panelFrame(for: zone, on: layout, size: module?.intrinsicSize ?? .compact)
+        let model = PanelViewModel(
+            zone: zone,
+            stageSize: frame.size,
+            peekContent: Self.peekView(for: module, zone: zone),
+            expandedContent: Self.expandedView(for: module)
+        )
+        let window = PanelWindow(
+            zone: zone,
+            contentRect: frame,
+            rootView: AnyView(PanelStageView(model: model))
+        )
+        let host = PanelHost(window: window, model: model, screenID: layout.id)
+        panels[zone] = host
+        return host
+    }
+
+    private func scheduleHide(_ host: PanelHost) {
+        let delay = exitDuration
+        host.hideWork = Task { [weak host] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let host, host.model.phase == .hidden else { return }
+            host.window.dismiss()
+        }
+    }
+
+    private static func peekView(for module: (any WorkspaceModule)?, zone: Zone) -> AnyView {
+        guard let module else {
+            return AnyView(PeekStrip(edge: zone.edge, symbol: "circle.dashed"))
+        }
+        return module.peekView
+    }
+
+    private static func expandedView(for module: (any WorkspaceModule)?) -> AnyView {
+        guard let module else { return AnyView(EmptyView()) }
+        return module.expandedView
+    }
+}
+
+/// Zone başına pencere + görünüm modeli eşleşmesi.
+@MainActor
+private final class PanelHost {
+    let window: PanelWindow
+    let model: PanelViewModel
+    var screenID: CGDirectDisplayID
+    var hideWork: Task<Void, Never>?
+
+    init(window: PanelWindow, model: PanelViewModel, screenID: CGDirectDisplayID) {
+        self.window = window
+        self.model = model
+        self.screenID = screenID
+    }
+
+    func updateStage(frame: CGRect, screenID: CGDirectDisplayID) {
+        self.screenID = screenID
+        window.updateStageFrame(frame)
+        model.stageSize = frame.size
+    }
+}
