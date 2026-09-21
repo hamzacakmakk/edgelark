@@ -65,6 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sessionModule.start()
         nowPlaying.start()
         clipboard.start()
+        // Ekran görüntüsü klasörünü izler (tercih kapalıysa yeni dosyaları almaz).
+        shelf.start()
         // Yalnız izin durumunu okur; izin paneli ilk açılışta istenir.
         calendarModule.start()
         dragReveal.start()
@@ -114,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dragReveal.stop()
         calendarModule.stop()
         clipboard.stop()
+        shelf.stop()
         nowPlaying.stop()
         sessionModule.stop()
         agentHUD.stop()

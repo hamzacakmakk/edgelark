@@ -137,6 +137,24 @@ public final class ShelfModule: WorkspaceModule {
             }
         }
         installDragSessionObservers()
+        installAddRequestObserver()
+    }
+
+    /// Başka modüllerin (ör. Pano'nun "Rafa gönder"i) rafa öğe eklemesi. Modüller
+    /// birbirini tanımaz; yalnız metin/URL gönderir.
+    private func installAddRequestObserver() {
+        observers.append(center.addObserver(forName: .perchShelfAddRequest, object: nil, queue: .main) { [weak self] note in
+            let text = note.userInfo?[PerchShelfAddRequestKey.text] as? String
+            let urlString = note.userInfo?[PerchShelfAddRequestKey.url] as? String
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if let urlString, let url = URL(string: urlString) {
+                    self.add(url.isFileURL ? .file(url) : .link(url))
+                } else if let text, !text.isEmpty {
+                    self.add(.text(text))
+                }
+            }
+        })
     }
 
     deinit {
