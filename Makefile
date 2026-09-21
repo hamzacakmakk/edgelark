@@ -19,6 +19,7 @@ INSTALL_PATH := $(HOME)/Applications/$(APP)\ Dev.app
 
 run: build
 	@pkill -x $(APP) || true
+	@for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -x $(APP) >/dev/null || break; sleep 0.2; done
 	@mkdir -p $(HOME)/Applications
 	@rm -rf $(INSTALL_PATH)
 	@ditto $(APP_PATH) $(INSTALL_PATH)
