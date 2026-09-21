@@ -1,0 +1,636 @@
+import Observation
+import SwiftUI
+
+// MARK: - Modül
+
+/// Oturum (Deep Work) modülü.
+///
+/// Tek tıkla: Rahatsız Etmeyin kısayolu, Notlar paneli, sayaç; oturum boyunca
+/// biten agent'lar, commit'ler ve proje geçişleri olay olarak yazılır. Bitince
+/// kısa özet kartı çıkar ve "Notlara ekle" ile o projenin notuna işlenir.
+///
+/// Shell'in bilmesi gerekenler:
+/// - `start()` uygulama açılışında çağrılır (bildirim dinleme + `active.json` kurtarma).
+/// - `stop()` kapanışta; süren oturum diskte kalır, sonraki açılışta sorulur.
+/// - Panel `PanelSize.compact` ister; içerik bu yüksekliğe göre sıkı dizilmiştir.
+@MainActor
+@Observable
+public final class SessionModule: WorkspaceModule {
+
+    // MARK: WorkspaceModule
+
+    public static let id = ModuleID.session
+    public let title = "Oturum"
+    public let symbolName = "timer"
+    public let preferredZones: [Zone] = [Zone(.top, .start)]
+    public let intrinsicSize: PanelSize = .compact
+
+    public var peekView: AnyView { AnyView(SessionPeekView(module: self)) }
+    public var expandedView: AnyView { AnyView(SessionPanelView(module: self)) }
+
+    // MARK: Durum
+
+    /// Durum makinesi; görünümler bunu okur.
+    public let engine: SessionEngine
+
+    /// Panelin yaslandığı kenar — peek şeridinin yönü için. Shell `panelWillAppear` ile verir.
+    public var hostEdge: ScreenEdge = .top
+
+    public init(engine: SessionEngine = SessionEngine()) {
+        self.engine = engine
+    }
+
+    /// Bkz. `SessionPreferences.deinit` — izole deinit zincirinden kaçınılır.
+    nonisolated deinit {}
+
+    /// Modülü çalıştırır: bildirimler dinlenir, yarım oturum varsa kurtarma sorulur.
+    public func start() {
+        engine.start()
+    }
+
+    /// Modülü durdurur.
+    public func stop() {
+        engine.stop()
+    }
+
+    public func contextDidChange(_ context: WorkContext) {
+        engine.contextDidChange(context)
+    }
+
+    /// Komut paleti / kısayol:
+    /// - `.primary`: oturum yoksa son seçilen süreyle başlat; varsa duraklat ↔ devam.
+    /// - `.named("start")`, `"pause"`, `"resume"`, `"end"`, `"note-edited"`.
+    public func handle(_ intent: ModuleIntent) async {
+        switch intent {
+        case .primary:
+            if engine.session == nil {
+                engine.begin(plannedDuration: lastPlannedDuration)
+            } else {
+                engine.togglePause()
+            }
+        case .named("start"):
+            engine.begin(plannedDuration: lastPlannedDuration)
+        case .named("pause"):
+            engine.pause()
+        case .named("resume"):
+            engine.resume()
+        case .named("end"):
+            engine.end()
+        case .named("note-edited"):
+            engine.record(.noteEdited)
+        case .named, .text, .refresh:
+            break
+        }
+    }
+
+    public func panelWillAppear(on edge: ScreenEdge) {
+        hostEdge = edge
+    }
+
+    /// Tercihlerde hatırlanan planlanan süre.
+    private var lastPlannedDuration: TimeInterval? {
+        engine.preferences.lastPlannedMinutes.map { TimeInterval($0 * 60) }
+    }
+}
+
+// MARK: - Peek
+
+/// Kapalıyken kenardaki ipucu: oturum yoksa sade şerit; varsa geçen süre `mm:ss`
+/// ve nabız noktası. Planlanan süre dolunca şerit `Motion.confirm` ile bir kez atar.
+struct SessionPeekView: View {
+    let module: SessionModule
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bump = false
+
+    var body: some View {
+        let engine = module.engine
+        Group {
+            if let session = engine.session {
+                PeekStrip(
+                    edge: module.hostEdge,
+                    symbol: module.symbolName,
+                    tint: session.isPaused ? .secondary : .accentColor,
+                    badge: SessionFormatting.clock(engine.elapsed)
+                )
+                .overlay(alignment: dotAlignment) {
+                    PulseDot(active: session.isRunning)
+                        .offset(x: dotOffset.width, y: dotOffset.height)
+                }
+            } else if engine.recovered != nil {
+                PeekStrip(edge: module.hostEdge, symbol: module.symbolName, tint: .orange, badge: "yarım")
+            } else {
+                PeekStrip(edge: module.hostEdge, symbol: module.symbolName)
+            }
+        }
+        .scaleEffect(bump ? 1.08 : 1)
+        .onChange(of: engine.plannedReachedToken) { _, _ in pulseOnce() }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Nabız noktası bilgi baloncuğunun ekran içine bakan köşesinde durur.
+    private var dotAlignment: Alignment {
+        switch module.hostEdge {
+        case .top: .bottomTrailing
+        case .bottom: .topTrailing
+        case .leading: .bottomTrailing
+        case .trailing: .bottomLeading
+        }
+    }
+
+    private var dotOffset: CGSize {
+        switch module.hostEdge {
+        case .top, .leading: CGSize(width: 2, height: 2)
+        case .bottom: CGSize(width: 2, height: -2)
+        case .trailing: CGSize(width: -2, height: 2)
+        }
+    }
+
+    private func pulseOnce() {
+        withAnimation(Motion.adaptive(Motion.confirm, reduceMotion: reduceMotion)) { bump = true }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            withAnimation(Motion.adaptive(Motion.value, reduceMotion: reduceMotion)) { bump = false }
+        }
+    }
+}
+
+/// Süren oturumun nabzı: accent renkli nokta, yavaşça soluyup parlar.
+/// Duraklatıldığında sabit ve ikincil renkte; Reduce Motion'da hiç atmaz.
+private struct PulseDot: View {
+    let active: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dim = false
+
+    var body: some View {
+        Circle()
+            .fill(active ? Color.accentColor : Color.secondary)
+            .frame(width: Metrics.peekThickness, height: Metrics.peekThickness)
+            .opacity(dim ? 0.35 : 1)
+            .onAppear(perform: restart)
+            .onChange(of: active) { _, _ in restart() }
+    }
+
+    private func restart() {
+        guard active, !reduceMotion else {
+            withAnimation(nil) { dim = false }
+            return
+        }
+        dim = false
+        withAnimation(.smooth(duration: 1.0).repeatForever(autoreverses: true)) { dim = true }
+    }
+}
+
+// MARK: - Panel
+
+/// Panel açıkken görünen tam arayüz. Dört hâl: kurtarma, süren oturum, özet, boşta.
+struct SessionPanelView: View {
+    let module: SessionModule
+
+    var body: some View {
+        let engine = module.engine
+        PanelChrome(
+            title: module.title,
+            symbol: module.symbolName,
+            subtitle: engine.displayProjectName
+        ) {
+            Group {
+                if let recovered = engine.recovered {
+                    RecoveryCard(session: recovered)
+                } else if let session = engine.session {
+                    ActiveSessionContent(engine: engine, session: session)
+                } else if let ended = engine.lastEnded {
+                    SummaryCard(session: ended)
+                } else {
+                    IdleContent(engine: engine)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } actions: {
+            SessionActions(engine: engine)
+        }
+    }
+}
+
+// MARK: Boşta
+
+/// Oturum yokken: proje, süre seçici ve (gerekirse) kısayol ipucu.
+private struct IdleContent: View {
+    let engine: SessionEngine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.grid) {
+            PerchRow(
+                engine.context.project?.name ?? "Proje çözümlenmedi",
+                symbol: "folder",
+                subtitle: engine.context.project == nil
+                    ? "Oturum genel olarak kaydedilir"
+                    : "Oturum bu projeye yazılır"
+            )
+
+            PlannedDurationPicker(engine: engine)
+
+            if let message = engine.errorMessage {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .font(.perchCaption)
+                    .foregroundStyle(.red)
+                    .accessibilityLabel("Hata: \(message)")
+            }
+        }
+    }
+}
+
+/// 25 / 50 / 90 / açık uçlu — segmented. Seçim tercihlere yazılır.
+private struct PlannedDurationPicker: View {
+    let engine: SessionEngine
+
+    var body: some View {
+        Picker("Planlanan süre", selection: selection) {
+            ForEach(SessionPreferences.plannedMinuteChoices, id: \.self) { choice in
+                Text(SessionFormatting.plannedLabel(choice))
+                    .accessibilityLabel(choice.map { "\($0) dakika" } ?? "Açık uçlu")
+                    .tag(choice)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .accessibilityLabel("Planlanan süre")
+    }
+
+    private var selection: Binding<Int?> {
+        Binding(
+            get: { engine.preferences.lastPlannedMinutes },
+            set: { engine.preferences.lastPlannedMinutes = $0 }
+        )
+    }
+}
+
+// MARK: Süren oturum
+
+/// Büyük sayaç, planlanan süre halkası ve son olaylar.
+private struct ActiveSessionContent: View {
+    let engine: SessionEngine
+    let session: WorkSession
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.grid / 2) {
+            HStack(alignment: .center, spacing: Metrics.grid) {
+                counter
+                if session.isPaused {
+                    Text("Duraklatıldı")
+                        .font(.perchCaption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                ring
+            }
+            EventFeed(events: session.recentEvents(limit: 5))
+                .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var counter: some View {
+        Text(SessionFormatting.clock(engine.elapsed))
+            .font(.system(.largeTitle, design: .rounded).monospacedDigit())
+            .foregroundStyle(session.isPaused ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+            .contentTransition(.numericText())
+            .animation(Motion.adaptive(Motion.value, reduceMotion: reduceMotion), value: engine.elapsed)
+            .lineLimit(1)
+            .accessibilityLabel("Geçen süre")
+            .accessibilityValue(SessionFormatting.spokenDuration(engine.elapsed))
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    @ViewBuilder
+    private var ring: some View {
+        if let progress = engine.progress, let remaining = engine.remaining {
+            UsageRing(
+                progress: progress,
+                diameter: Metrics.grid * 5,
+                lineWidth: 4,
+                active: session.isRunning && !session.hasReachedPlannedDuration,
+                waiting: session.hasReachedPlannedDuration,
+                label: ringLabel(remaining: remaining)
+            )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Planlanan süre")
+            .accessibilityValue(ringAccessibilityValue(progress: progress, remaining: remaining))
+        }
+    }
+
+    /// Halkanın ortasında kalan dakika; dolduysa onay işareti.
+    private func ringLabel(remaining: TimeInterval) -> String {
+        guard remaining > 0 else { return "✓" }
+        return "\(Int((remaining / 60).rounded(.up)))"
+    }
+
+    private func ringAccessibilityValue(progress: Double, remaining: TimeInterval) -> String {
+        let percent = progress.formatted(.percent.precision(.fractionLength(0)))
+        guard remaining > 0 else { return "\(percent), planlanan süre doldu" }
+        return "\(percent), \(SessionFormatting.duration(remaining)) kaldı"
+    }
+}
+
+/// Son olaylar, en yeniden eskiye; zamanlar göreli ve kendiliğinden güncellenir.
+private struct EventFeed: View {
+    let events: [SessionEvent]
+
+    var body: some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: Metrics.grid / 4) {
+                ForEach(events) { event in
+                    EventRow(event: event)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollIndicators(.automatic)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Olaylar")
+    }
+}
+
+private struct EventRow: View {
+    let event: SessionEvent
+
+    var body: some View {
+        HStack(spacing: Metrics.grid / 2) {
+            Image(systemName: event.kind.symbolName)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.secondary)
+                .imageScale(.small)
+                .frame(width: Metrics.grid * 2)
+                .accessibilityHidden(true)
+            Text(event.kind.localizedDescription)
+                .font(.perchCaption)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: Metrics.grid / 2)
+            Text(event.at, style: .relative)
+                .font(.perchMono)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: Özet
+
+/// Oturum bitince: süre, commit sayısı, biten agent sayısı.
+private struct SummaryCard: View {
+    let session: WorkSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.grid / 2) {
+            HStack(spacing: Metrics.grid * 2) {
+                Stat(value: SessionFormatting.duration(session.elapsed()), label: "odak", symbol: "timer")
+                Stat(value: "\(session.commitCount)", label: "commit", symbol: "arrow.triangle.branch")
+                Stat(value: "\(session.finishedAgentCount)", label: "agent", symbol: "checkmark.circle")
+            }
+            Text(subtitle)
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Oturum özeti")
+    }
+
+    private var subtitle: String {
+        var parts: [String] = []
+        if let project = session.currentProjectName, !project.isEmpty { parts.append(project) }
+        if let reason = session.endReason { parts.append(reason.localizedName) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Özet kartındaki tek istatistik: değer üstte, etiket altta.
+private struct Stat: View {
+    let value: String
+    let label: String
+    let symbol: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.grid / 4) {
+            Text(value)
+                .font(.system(.title3, design: .rounded).monospacedDigit())
+                .lineLimit(1)
+            Label(label, systemImage: symbol)
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+                .labelStyle(.titleAndIcon)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+    }
+}
+
+// MARK: Kurtarma
+
+/// Açılışta `active.json` bulunduysa: "Devam et / Bitir" sorusu.
+private struct RecoveryCard: View {
+    let session: WorkSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.grid / 2) {
+            Label("Yarım kalan oturum", systemImage: "exclamationmark.triangle")
+                .font(.perchRowTitle)
+                .symbolRenderingMode(.hierarchical)
+            Text(detail)
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Text("Perch kapanırken bu oturum sürüyordu. Kaldığın yerden devam edilsin mi?")
+                .font(.perchCaption)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        if let project = session.currentProjectName, !project.isEmpty { parts.append(project) }
+        parts.append(session.startedAt.formatted(date: .abbreviated, time: .shortened))
+        parts.append(SessionFormatting.duration(session.elapsed(at: session.lastActivityAt)))
+        return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: Eylem çubuğu
+
+/// Alt eylem çubuğu: hâle göre Başla / Duraklat–Devam / Bitir / Notlara ekle.
+private struct SessionActions: View {
+    let engine: SessionEngine
+
+    @State private var showsShortcutHint = false
+
+    var body: some View {
+        if engine.recovered != nil {
+            Spacer(minLength: 0)
+            Button("Bitir") { engine.discardRecovered() }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Yarım oturumu bitir")
+            Button("Devam et") { engine.resumeRecovered() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .accessibilityLabel("Yarım oturuma devam et")
+        } else if let session = engine.session {
+            statusLabel
+            Spacer(minLength: 0)
+            Button(session.isPaused ? "Devam" : "Duraklat") { engine.togglePause() }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel(session.isPaused ? "Oturuma devam et" : "Oturumu duraklat")
+            Button("Bitir") { engine.end() }
+                .buttonStyle(session.hasReachedPlannedDuration ? AnyPrimitiveButtonStyle(.borderedProminent) : AnyPrimitiveButtonStyle(.bordered))
+                .controlSize(.small)
+                .accessibilityLabel("Oturumu bitir")
+        } else if engine.lastEnded != nil {
+            statusLabel
+            Spacer(minLength: 0)
+            Button("Tamam") { engine.dismissSummary() }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Özeti kapat")
+            Button {
+                engine.appendLastSessionToNotes()
+            } label: {
+                Label("Notlara ekle", systemImage: "note.text.badge.plus")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .accessibilityLabel("Özeti notlara ekle")
+        } else {
+            if engine.needsFocusShortcutHint {
+                Button {
+                    showsShortcutHint.toggle()
+                } label: {
+                    Label("Focus için bir Kısayol bağla", systemImage: "moon")
+                }
+                .buttonStyle(.borderless)
+                .font(.perchCaption)
+                .accessibilityLabel("Focus için bir Kısayol bağla")
+                .accessibilityHint("Rahatsız Etmeyin kısayolunun nasıl kurulacağını gösterir")
+                .popover(isPresented: $showsShortcutHint, arrowEdge: .bottom) {
+                    FocusShortcutPopover(engine: engine)
+                }
+            }
+            Spacer(minLength: 0)
+            Button("Başla") {
+                let minutes = engine.preferences.lastPlannedMinutes
+                engine.begin(plannedDuration: minutes.map { TimeInterval($0 * 60) })
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .keyboardShortcut(.defaultAction)
+            .accessibilityLabel("Oturumu başlat")
+        }
+    }
+
+    @ViewBuilder
+    private var statusLabel: some View {
+        if let message = engine.errorMessage {
+            Label(message, systemImage: "exclamationmark.triangle")
+                .font(.perchCaption)
+                .foregroundStyle(.red)
+                .lineLimit(1)
+                .accessibilityLabel("Hata: \(message)")
+        } else if let message = engine.statusMessage {
+            Text(message)
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+    }
+}
+
+/// `.bordered` / `.borderedProminent` arasında çalışma zamanında seçim için sarmalayıcı.
+private struct AnyPrimitiveButtonStyle: PrimitiveButtonStyle {
+    private let make: (Configuration) -> AnyView
+
+    init<S: PrimitiveButtonStyle>(_ style: S) {
+        make = { AnyView(style.makeBody(configuration: $0)) }
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        make(configuration)
+    }
+}
+
+// MARK: Kısayol ipucu
+
+/// "Focus için bir Kısayol bağla" popover'ı: üç satır tarif + `shortcuts list` seçici.
+private struct FocusShortcutPopover: View {
+    let engine: SessionEngine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.grid) {
+            Text("Rahatsız Etmeyin için Kısayol")
+                .font(.perchPanelTitle)
+                .accessibilityAddTraits(.isHeader)
+
+            VStack(alignment: .leading, spacing: Metrics.grid / 2) {
+                ForEach(Array(FocusShortcuts.setupInstructions.enumerated()), id: \.offset) { index, line in
+                    Text("\(index + 1). \(line)")
+                        .font(.perchCaption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Divider()
+
+            if !engine.isShortcutsToolAvailable {
+                Label("`shortcuts` aracı bulunamadı", systemImage: "exclamationmark.triangle")
+                    .font(.perchCaption)
+                    .foregroundStyle(.secondary)
+            } else if engine.availableShortcuts.isEmpty {
+                Text(engine.isLoadingShortcuts ? "Kısayollar listeleniyor…" : "Henüz kısayol yok")
+                    .font(.perchCaption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Picker("Kısayol", selection: nameBinding) {
+                    Text("Seçilmedi").tag("")
+                    ForEach(engine.availableShortcuts, id: \.self) { name in
+                        Text(name).tag(name)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityLabel("Kısayol seç")
+            }
+
+            TextField("Kısayol adı", text: nameBinding)
+                .textFieldStyle(.roundedBorder)
+                .font(.perchRowTitle)
+                .accessibilityLabel("Kısayol adı")
+
+            HStack {
+                Spacer(minLength: 0)
+                Button {
+                    Task { await engine.refreshShortcuts() }
+                } label: {
+                    Label("Listeyi yenile", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.borderless)
+                .font(.perchCaption)
+                .disabled(engine.isLoadingShortcuts || !engine.isShortcutsToolAvailable)
+            }
+        }
+        .padding(Metrics.gutter)
+        .frame(width: 320)
+        .task { await engine.refreshShortcuts() }
+    }
+
+    private var nameBinding: Binding<String> {
+        Binding(
+            get: { engine.preferences.focusShortcutName },
+            set: { engine.preferences.focusShortcutName = $0 }
+        )
+    }
+}
