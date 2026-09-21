@@ -13,9 +13,17 @@ build: gen
 		-derivedDataPath $(BUILD_DIR) build \
 		| grep -E "error:|warning:|BUILD" || true
 
+# Uygulama sabit bir yoldan çalışır: macOS Erişilebilirlik iznini imza + yol ile
+# eşler; build klasöründen açmak her derlemede izni bozabiliyordu.
+INSTALL_PATH := $(HOME)/Applications/$(APP).app
+
 run: build
 	@pkill -x $(APP) || true
-	@open $(APP_PATH)
+	@mkdir -p $(HOME)/Applications
+	@rm -rf $(INSTALL_PATH)
+	@ditto $(APP_PATH) $(INSTALL_PATH)
+	@open $(INSTALL_PATH)
+	@echo "→ $(INSTALL_PATH) başlatıldı"
 
 test: gen
 	@xcodebuild -project $(APP).xcodeproj -scheme $(APP) -configuration Debug \

@@ -23,7 +23,7 @@ Faz 0 — kurulum. Detaylı yol haritası: [PLAN.md](PLAN.md) · Günlük ilerle
 ```sh
 make gen     # project.yml -> Perch.xcodeproj üretir
 make build   # derler
-make run     # çalıştırır
+make run     # ~/Applications/Perch.app'a kopyalar ve oradan başlatır (sabit yol)
 ```
 
 `.xcodeproj` repoda tutulmaz; `project.yml` tek doğruluk kaynağıdır.
