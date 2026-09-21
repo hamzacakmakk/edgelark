@@ -1,7 +1,5 @@
 import AppKit
-import ImageIO
 import SwiftUI
-import UniformTypeIdentifiers
 import XCTest
 
 @testable import Perch
@@ -17,8 +15,8 @@ import XCTest
 /// `perch-design-snapshots/`.
 ///
 /// Cam efekti pencere dışında çizilmez; Reduce Transparency açılıp opak yol kullanılır.
-/// AppKit destekli kontroller (`Slider`, `Picker`, `NSTextView`) `ImageRenderer`'da boş
-/// kalır — yerleşimi görmek için yeterlidir.
+/// Çizim `NSHostingView` + `cacheDisplay` ile yapılır; `ImageRenderer` macOS'ta
+/// `ScrollView` ve AppKit destekli kontrolleri atlıyordu.
 nonisolated final class DesignSnapshotTests: XCTestCase {
 
     // MARK: Agent HUD
@@ -78,8 +76,8 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
         XCTAssertEqual(module.visibleSnapshots.count, 2)
 
-        try SnapshotSupport.panel(module, name: "agenthud-two-providers", edge: .top)
-        try SnapshotSupport.peek(module.peekView, name: "agenthud-peek", edge: .top)
+        try await SnapshotSupport.panel(module, name: "agenthud-two-providers", edge: .top)
+        try await SnapshotSupport.peek(module.peekView, name: "agenthud-peek", edge: .top)
 
         // Boş durum: hiç sağlayıcı görünmüyor.
         let emptyStore = UsageStore(
@@ -93,8 +91,8 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
             preferences: AgentHUDPreferences(defaults: SnapshotSupport.isolatedDefaults())
         )
         XCTAssertTrue(emptyModule.visibleSnapshots.isEmpty)
-        try SnapshotSupport.panel(emptyModule, name: "agenthud-empty", edge: .top)
-        try SnapshotSupport.peek(emptyModule.peekView, name: "agenthud-peek-empty", edge: .top)
+        try await SnapshotSupport.panel(emptyModule, name: "agenthud-empty", edge: .top)
+        try await SnapshotSupport.peek(emptyModule.peekView, name: "agenthud-peek-empty", edge: .top)
     }
 
     // MARK: Notlar
@@ -120,8 +118,8 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         )
         XCTAssertEqual(module.tasks.count, 3)
 
-        try SnapshotSupport.panel(module, name: "notes-with-tasks", edge: .leading)
-        try SnapshotSupport.peek(module.peekView, name: "notes-peek", edge: .leading)
+        try await SnapshotSupport.panel(module, name: "notes-with-tasks", edge: .leading)
+        try await SnapshotSupport.peek(module.peekView, name: "notes-peek", edge: .leading)
         await module.flushPendingSave()
     }
 
@@ -144,8 +142,8 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         module.panelWillAppear(on: .top)
         engine.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
 
-        try SnapshotSupport.panel(module, name: "session-idle", edge: .top)
-        try SnapshotSupport.peek(module.peekView, name: "session-peek-idle", edge: .top)
+        try await SnapshotSupport.panel(module, name: "session-idle", edge: .top)
+        try await SnapshotSupport.peek(module.peekView, name: "session-peek-idle", edge: .top)
 
         engine.begin(plannedDuration: 50 * 60)
         engine.record(.commit(subject: "Paneller içeriği sarar"))
@@ -154,12 +152,12 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(1200))
         XCTAssertNotNil(engine.session)
 
-        try SnapshotSupport.panel(module, name: "session-active", edge: .top)
-        try SnapshotSupport.peek(module.peekView, name: "session-peek-active", edge: .top)
+        try await SnapshotSupport.panel(module, name: "session-active", edge: .top)
+        try await SnapshotSupport.peek(module.peekView, name: "session-peek-active", edge: .top)
 
         engine.end()
         XCTAssertNotNil(engine.lastEnded)
-        try SnapshotSupport.panel(module, name: "session-summary", edge: .top)
+        try await SnapshotSupport.panel(module, name: "session-summary", edge: .top)
 
         engine.stop()
         await engine.drainPendingWork()
@@ -186,8 +184,8 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         await coordinator.refresh()
         XCTAssertEqual(coordinator.snapshot?.title, weightless.title)
 
-        try SnapshotSupport.panel(module, name: "nowplaying-playing", edge: .bottom)
-        try SnapshotSupport.peek(module.peekView, name: "nowplaying-peek", edge: .bottom)
+        try await SnapshotSupport.panel(module, name: "nowplaying-playing", edge: .bottom)
+        try await SnapshotSupport.peek(module.peekView, name: "nowplaying-peek", edge: .bottom)
 
         // Preset satırı: projede başka bir parça hatırlanmış, şu an farklı parça çalıyor.
         player.snapshot = NowPlayingSnapshot(
@@ -197,7 +195,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         )
         await coordinator.refresh()
         XCTAssertNotNil(module.projectPreset)
-        try SnapshotSupport.panel(module, name: "nowplaying-preset", edge: .bottom)
+        try await SnapshotSupport.panel(module, name: "nowplaying-preset", edge: .bottom)
 
         // Boş durum: oynatıcı çalışmıyor.
         let idlePlayer = SnapshotFakePlayer(id: .spotify, snapshot: nil, isRunning: false)
@@ -206,8 +204,8 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         idleModule.panelWillAppear(on: .bottom)
         idleCoordinator.stop()
         await idleCoordinator.refresh()
-        try SnapshotSupport.panel(idleModule, name: "nowplaying-empty", edge: .bottom)
-        try SnapshotSupport.peek(idleModule.peekView, name: "nowplaying-peek-empty", edge: .bottom)
+        try await SnapshotSupport.panel(idleModule, name: "nowplaying-empty", edge: .bottom)
+        try await SnapshotSupport.peek(idleModule.peekView, name: "nowplaying-peek-empty", edge: .bottom)
     }
 
     // MARK: Raf
@@ -229,9 +227,9 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         await module.awaitPendingWork()
         XCTAssertEqual(module.items.count, 3)
 
-        try SnapshotSupport.panel(module, name: "shelf-three-items", edge: .trailing)
-        try SnapshotSupport.peek(module.peekView, name: "shelf-peek", edge: .trailing)
-        try SnapshotSupport.peek(
+        try await SnapshotSupport.panel(module, name: "shelf-three-items", edge: .trailing)
+        try await SnapshotSupport.peek(module.peekView, name: "shelf-peek", edge: .trailing)
+        try await SnapshotSupport.peek(
             ShelfPeek(edge: .trailing, count: 3, isDragActive: true), name: "shelf-peek-drag", edge: .trailing
         )
 
@@ -241,8 +239,8 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
             center: NotificationCenter()
         )
         await emptyModule.awaitPendingWork()
-        try SnapshotSupport.panel(emptyModule, name: "shelf-empty", edge: .trailing)
-        try SnapshotSupport.peek(emptyModule.peekView, name: "shelf-peek-empty", edge: .trailing)
+        try await SnapshotSupport.panel(emptyModule, name: "shelf-empty", edge: .trailing)
+        try await SnapshotSupport.peek(emptyModule.peekView, name: "shelf-peek-empty", edge: .trailing)
     }
 }
 
@@ -279,11 +277,11 @@ private enum SnapshotSupport {
 
     /// Panelin açık hâli, Shell'in sardığı gibi: genişlik sabit, yükseklik en fazla
     /// `intrinsicSize.height`; sarmayan modüller tam boyut alır.
-    static func panel(_ module: any WorkspaceModule, name: String, edge: ScreenEdge) throws {
+    static func panel(_ module: any WorkspaceModule, name: String, edge: ScreenEdge) async throws {
         let size = module.intrinsicSize
         let content = module.expandedView
         if module.hugsContent {
-            try write(
+            try await write(
                 content
                     .frame(width: size.width)
                     .frame(maxHeight: size.height, alignment: .top)
@@ -291,37 +289,65 @@ private enum SnapshotSupport {
                 name: name, edge: edge
             )
         } else {
-            try write(content.frame(width: size.width, height: size.height), name: name, edge: edge)
+            try await write(content.frame(width: size.width, height: size.height), name: name, edge: edge)
         }
     }
 
     /// Peek şeridi kendi doğal boyutunda.
-    static func peek(_ view: some View, name: String, edge: ScreenEdge) throws {
-        try write(view.fixedSize(), name: name, edge: edge)
+    static func peek(_ view: some View, name: String, edge: ScreenEdge) async throws {
+        try await write(view.fixedSize(), name: name, edge: edge)
     }
 
     /// Açık ve koyu görünümü ayrı dosyalara basar.
-    static func write(_ view: some View, name: String, edge: ScreenEdge) throws {
+    ///
+    /// `ImageRenderer` macOS'ta `ScrollView`, `NSViewRepresentable` ve AppKit destekli
+    /// kontrolleri çizmez; panel gövdeleri boş çıkıyordu. Bunun yerine görünüm ekran
+    /// dışı bir pencerede `NSHostingView` ile gerçekten yerleştirilir ve
+    /// `cacheDisplay` ile 2× bitmap'e alınır.
+    static func write(_ view: some View, name: String, edge: ScreenEdge) async throws {
         for dark in [false, true] {
             let root = view
                 .perchScreenEdge(edge)
                 .environment(\._accessibilityReduceTransparency, true)
-                .environment(\.colorScheme, dark ? .dark : .light)
                 .padding(Metrics.gutter * 2)
                 .background(dark ? Color(white: 0.16) : Color(white: 0.88))
-            let renderer = ImageRenderer(content: root)
-            renderer.scale = 2
-            guard let image = renderer.cgImage else {
-                XCTFail("\(name): çizilemedi")
+            let hosting = NSHostingView(rootView: root)
+            hosting.sizingOptions = [.intrinsicContentSize]
+            hosting.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let window = NSWindow(
+                contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
+                styleMask: [.borderless], backing: .buffered, defer: false
+            )
+            // Programatik NSWindow kapanınca kendini bırakır; ARC ile çift serbest bırakma olur.
+            window.isReleasedWhenClosed = false
+            window.appearance = hosting.appearance
+            window.contentView = hosting
+            // Ölçüm tabanlı yerleşimler (`HuggingScrollView`) bir tur sonra oturur.
+            try await Task.sleep(for: .milliseconds(150))
+            let size = hosting.fittingSize
+            window.setContentSize(size)
+            try await Task.sleep(for: .milliseconds(80))
+            hosting.displayIfNeeded()
+
+            let scale: CGFloat = 2
+            guard let rep = NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+            ) else {
+                XCTFail("\(name): bitmap oluşturulamadı")
                 return
             }
+            rep.size = size
+            hosting.cacheDisplay(in: hosting.bounds, to: rep)
             let url = try directory.appending(path: "\(name)-\(dark ? "dark" : "light").png")
-            guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-                XCTFail("\(name): PNG hedefi açılamadı")
+            guard let png = rep.representation(using: .png, properties: [:]) else {
+                XCTFail("\(name): PNG üretilemedi")
                 return
             }
-            CGImageDestinationAddImage(destination, image, nil)
-            XCTAssertTrue(CGImageDestinationFinalize(destination), "\(name): PNG yazılamadı")
+            try png.write(to: url)
+            window.orderOut(nil)
         }
     }
 
