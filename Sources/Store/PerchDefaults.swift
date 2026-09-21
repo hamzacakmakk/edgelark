@@ -76,6 +76,16 @@ nonisolated extension Dictionary: PerchDefaultsValue where Key == String, Value 
     }
 }
 
+nonisolated extension Array: PerchDefaultsValue where Element == String {
+    public static func perchRead(from defaults: UserDefaults, key: String) -> [String]? {
+        defaults.stringArray(forKey: key)
+    }
+
+    public func perchWrite(to defaults: UserDefaults, key: String) {
+        defaults.set(self, forKey: key)
+    }
+}
+
 // MARK: - Anahtar
 
 /// Tip güvenli bir `UserDefaults` anahtarı: ad + varsayılan değer bir arada.
@@ -100,6 +110,31 @@ nonisolated public enum PerchDefaultsKeys {
     public static let notesShowsTaskList = PerchDefaultsKey<Bool>("notes.showsTaskList", default: true)
     /// Zone kimliği → modül kimliği eşleşmesi.
     public static let zoneAssignments = PerchDefaultsKey<[String: String]>(ModuleRegistry.assignmentsDefaultsKey, default: [:])
+
+    // MARK: Genel
+
+    /// İlk çalıştırma akışı tamamlandı mı (ya da pencere kapatılarak geçildi mi)?
+    public static let hasCompletedOnboarding = PerchDefaultsKey<Bool>("onboarding.completed", default: false)
+    /// Menü çubuğu simgesi gizli mi?
+    public static let hidesMenuBarIcon = PerchDefaultsKey<Bool>("general.hidesMenuBarIcon", default: false)
+
+    // MARK: Kenar hassasiyeti (saniye)
+
+    // Varsayılanlar `ZoneHoverTuning.default` ile birebir aynıdır (PLAN.md bölüm 2
+    // jest tablosu: 120 / 250 / 400 ms). Literal yazılmalarının sebebi bu enum'un
+    // `nonisolated`, `ZoneHoverTuning`'in ise MainActor izolasyonunda olmasıdır.
+
+    /// İmleç kenara değince ipucu şeridinin belirmesine kadar geçen süre.
+    public static let hoverPeekDelay = PerchDefaultsKey<Double>("shell.hover.peekDelay", default: 0.120)
+    /// İpucu şeridinden tam panele geçiş için beklenen ek süre.
+    public static let hoverExpandDelay = PerchDefaultsKey<Double>("shell.hover.expandDelay", default: 0.250)
+    /// İmleç çıktıktan sonra panelin açık kaldığı süre.
+    public static let hoverGraceInterval = PerchDefaultsKey<Double>("shell.hover.graceInterval", default: 0.400)
+
+    // MARK: Modüller
+
+    /// Kullanıcının kapattığı modüllerin kimlikleri (`ModuleID.rawValue`).
+    public static let disabledModules = PerchDefaultsKey<[String]>("modules.disabled", default: [])
 }
 
 // MARK: - Property wrapper
@@ -278,6 +313,178 @@ public final class PerchSettings {
         let assignments = zoneAssignments
         guard let free = preferredZones.first(where: { assignments[$0] == nil }) else { return }
         assign(moduleID, to: free)
+    }
+
+    // MARK: Genel
+
+    /// İlk çalıştırma akışı görüldü mü? Pencere kapatılsa bile `true` olur —
+    /// kullanıcı bir kez "sonra" dediyse tekrar rahatsız etmeyiz.
+    public var hasCompletedOnboarding: Bool {
+        get {
+            access(keyPath: \.hasCompletedOnboarding)
+            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.hasCompletedOnboarding.name)
+                ?? PerchDefaultsKeys.hasCompletedOnboarding.defaultValue
+        }
+        set {
+            withMutation(keyPath: \.hasCompletedOnboarding) {
+                defaults.set(newValue, forKey: PerchDefaultsKeys.hasCompletedOnboarding.name)
+            }
+        }
+    }
+
+    /// Menü çubuğu simgesi gizli mi? Varsayılan: görünür.
+    public var hidesMenuBarIcon: Bool {
+        get {
+            access(keyPath: \.hidesMenuBarIcon)
+            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.hidesMenuBarIcon.name)
+                ?? PerchDefaultsKeys.hidesMenuBarIcon.defaultValue
+        }
+        set {
+            withMutation(keyPath: \.hidesMenuBarIcon) {
+                defaults.set(newValue, forKey: PerchDefaultsKeys.hidesMenuBarIcon.name)
+            }
+        }
+    }
+
+    // MARK: Kenar hassasiyeti
+
+    /// Peek gecikmesinin izin verilen aralığı (saniye).
+    public static let hoverPeekDelayRange: ClosedRange<TimeInterval> = 0.05...0.60
+    /// Açılma gecikmesinin izin verilen aralığı (saniye).
+    public static let hoverExpandDelayRange: ClosedRange<TimeInterval> = 0.10...1.20
+    /// Grace süresinin izin verilen aralığı (saniye).
+    public static let hoverGraceIntervalRange: ClosedRange<TimeInterval> = 0.10...1.50
+
+    /// İmleç kenara değince ipucu şeridinin belirmesine kadar geçen süre.
+    /// Aralık dışı değerler okurken ve yazarken kırpılır.
+    public var hoverPeekDelay: TimeInterval {
+        get {
+            access(keyPath: \.hoverPeekDelay)
+            return Self.clamped(
+                Double.perchRead(from: defaults, key: PerchDefaultsKeys.hoverPeekDelay.name)
+                    ?? PerchDefaultsKeys.hoverPeekDelay.defaultValue,
+                to: Self.hoverPeekDelayRange
+            )
+        }
+        set {
+            withMutation(keyPath: \.hoverPeekDelay) {
+                defaults.set(Self.clamped(newValue, to: Self.hoverPeekDelayRange), forKey: PerchDefaultsKeys.hoverPeekDelay.name)
+            }
+        }
+    }
+
+    /// İpucu şeridinden tam panele geçiş için beklenen ek süre.
+    public var hoverExpandDelay: TimeInterval {
+        get {
+            access(keyPath: \.hoverExpandDelay)
+            return Self.clamped(
+                Double.perchRead(from: defaults, key: PerchDefaultsKeys.hoverExpandDelay.name)
+                    ?? PerchDefaultsKeys.hoverExpandDelay.defaultValue,
+                to: Self.hoverExpandDelayRange
+            )
+        }
+        set {
+            withMutation(keyPath: \.hoverExpandDelay) {
+                defaults.set(Self.clamped(newValue, to: Self.hoverExpandDelayRange), forKey: PerchDefaultsKeys.hoverExpandDelay.name)
+            }
+        }
+    }
+
+    /// İmleç çıktıktan sonra panelin açık kaldığı süre.
+    public var hoverGraceInterval: TimeInterval {
+        get {
+            access(keyPath: \.hoverGraceInterval)
+            return Self.clamped(
+                Double.perchRead(from: defaults, key: PerchDefaultsKeys.hoverGraceInterval.name)
+                    ?? PerchDefaultsKeys.hoverGraceInterval.defaultValue,
+                to: Self.hoverGraceIntervalRange
+            )
+        }
+        set {
+            withMutation(keyPath: \.hoverGraceInterval) {
+                defaults.set(Self.clamped(newValue, to: Self.hoverGraceIntervalRange), forKey: PerchDefaultsKeys.hoverGraceInterval.name)
+            }
+        }
+    }
+
+    /// Kullanıcı üç eşiği de varsayılanda mı bırakmış?
+    public var usesDefaultHoverTuning: Bool {
+        access(keyPath: \.hoverPeekDelay)
+        access(keyPath: \.hoverExpandDelay)
+        access(keyPath: \.hoverGraceInterval)
+        return defaults.object(forKey: PerchDefaultsKeys.hoverPeekDelay.name) == nil
+            && defaults.object(forKey: PerchDefaultsKeys.hoverExpandDelay.name) == nil
+            && defaults.object(forKey: PerchDefaultsKeys.hoverGraceInterval.name) == nil
+    }
+
+    /// Üç eşik tek bir `ZoneHoverTuning` olarak. Hız koruması (velocity) kullanıcıya
+    /// açılmaz; varsayılanda kalır. `ZoneManager.tuning`'e doğrudan atanabilir.
+    public var hoverTuning: ZoneHoverTuning {
+        get {
+            var tuning = ZoneHoverTuning.default
+            tuning.peekDelay = hoverPeekDelay
+            tuning.expandDelay = hoverExpandDelay
+            tuning.graceInterval = hoverGraceInterval
+            return tuning
+        }
+        set {
+            hoverPeekDelay = newValue.peekDelay
+            hoverExpandDelay = newValue.expandDelay
+            hoverGraceInterval = newValue.graceInterval
+        }
+    }
+
+    /// Üç eşiği de siler — sonraki okuma `ZoneHoverTuning.default`'a döner.
+    public func resetHoverTuning() {
+        withMutation(keyPath: \.hoverPeekDelay) {
+            defaults.removeObject(forKey: PerchDefaultsKeys.hoverPeekDelay.name)
+        }
+        withMutation(keyPath: \.hoverExpandDelay) {
+            defaults.removeObject(forKey: PerchDefaultsKeys.hoverExpandDelay.name)
+        }
+        withMutation(keyPath: \.hoverGraceInterval) {
+            defaults.removeObject(forKey: PerchDefaultsKeys.hoverGraceInterval.name)
+        }
+    }
+
+    private static func clamped(_ value: TimeInterval, to range: ClosedRange<TimeInterval>) -> TimeInterval {
+        guard value.isFinite else { return range.lowerBound }
+        return min(max(value, range.lowerBound), range.upperBound)
+    }
+
+    // MARK: Modüller
+
+    /// Kullanıcının kapattığı modüller. Kapalı modül zone'unda kalır ama Shell
+    /// paneli göstermez; açılınca yerleşimi korunmuş olur.
+    public var disabledModules: Set<ModuleID> {
+        get {
+            access(keyPath: \.disabledModules)
+            let raw = [String].perchRead(from: defaults, key: PerchDefaultsKeys.disabledModules.name)
+                ?? PerchDefaultsKeys.disabledModules.defaultValue
+            return Set(raw.map(ModuleID.init(_:)))
+        }
+        set {
+            withMutation(keyPath: \.disabledModules) {
+                let raw = newValue.map(\.rawValue).sorted()
+                defaults.set(raw, forKey: PerchDefaultsKeys.disabledModules.name)
+            }
+        }
+    }
+
+    /// Modül açık mı? Bilinmeyen modüller açık sayılır.
+    public func isModuleEnabled(_ id: ModuleID) -> Bool {
+        !disabledModules.contains(id)
+    }
+
+    /// Modülü açar ya da kapatır.
+    public func setModule(_ id: ModuleID, enabled: Bool) {
+        var disabled = disabledModules
+        if enabled {
+            disabled.remove(id)
+        } else {
+            disabled.insert(id)
+        }
+        disabledModules = disabled
     }
 }
 
