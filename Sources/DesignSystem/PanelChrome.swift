@@ -106,7 +106,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
     /// Eylem çubuğu: yalnız `.borderless` düğmeler; metin mesajları caption.
     /// Düğme metni satır ölçeğindedir, mesajlar kendi caption'ını verir.
     private var actionRow: some View {
-        HStack(spacing: Metrics.grid) { actions }
+        HStack(spacing: Metrics.grid * 1.5) { actions }
             .buttonStyle(.borderless)
             .foregroundStyle(.primary)
             .font(.perchRowTitle)
