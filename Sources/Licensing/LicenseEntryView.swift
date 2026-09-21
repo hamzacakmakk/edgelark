@@ -6,7 +6,7 @@ import SwiftUI
 /// Lisans sistemi devre dışıysa (`PerchPolarOrganizationID` boş) yalnız kısa bir
 /// bilgi satırı gösterir — geliştirme sürümünde boş bir form görünmesin.
 public struct LicenseEntryView: View {
-    @Bindable private var manager: LicenseManager
+    private let manager: LicenseManager
     @State private var keyInput = ""
     @State private var showsRemoveConfirmation = false
 

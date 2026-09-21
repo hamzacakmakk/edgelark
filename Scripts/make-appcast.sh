@@ -91,6 +91,11 @@ release_notes() {
 }
 
 NOTES="$(release_notes || true)"
+if [[ -z "$NOTES" ]] && is_dry; then
+  # release.sh kuru koşuda CHANGELOG'u terfi ettirmez; notların nereden geleceğini göster.
+  NOTES="$(VERSION=Unreleased release_notes || true)"
+  [[ -n "$NOTES" ]] && log "[kuru] '## [$VERSION]' henüz yok; notlar '## [Unreleased]'den gösteriliyor (release.sh terfi ettirecek)."
+fi
 if [[ -z "$NOTES" ]]; then
   warn "CHANGELOG.md'de '## [$VERSION]' bölümü yok ya da boş; appcast sürüm notu içermeyecek."
 else

@@ -193,8 +193,12 @@ nonisolated final class LicensingTests: XCTestCase {
         )
     }
 
+    // `async`: MainActor sınıflarının deinit'i Swift 6.2 varsayılan izolasyonunda
+    // MainActor'a izole; senkron (Task'sız) test yönteminde serbest bırakılınca
+    // macOS 15 back-deploy shim'i (`swift_task_deinitOnExecutorMainActorBackDeploy`)
+    // çöküyor. Bir Task içinde sorun yok.
     @MainActor
-    func testGateIsOpenWhenLicensingDisabled() {
+    func testGateIsOpenWhenLicensingDisabled() async {
         // Organizasyon kimliği boş → sistem devre dışı → hiçbir şey kilitlenmez.
         let manager = LicenseManager(organizationID: "", keyStore: InMemoryKeyStore(), validator: StubValidator(.throwing))
         XCTAssertFalse(manager.isEnabled)

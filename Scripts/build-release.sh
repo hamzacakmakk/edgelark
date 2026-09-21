@@ -47,8 +47,8 @@ run_logged archive xcodebuild \
   OTHER_CODE_SIGN_FLAGS="--timestamp"
 
 log "ExportOptions.plist yazılıyor: $EXPORT_OPTIONS (method: developer-id)"
-mkdir -p "$BUILD_DIR"
-cat >"$EXPORT_OPTIONS" <<PLIST
+export_options_plist() {
+  cat <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -66,6 +66,14 @@ cat >"$EXPORT_OPTIONS" <<PLIST
 </dict>
 </plist>
 PLIST
+}
+if is_dry; then
+  printf '  [kuru] içerik:\n'
+  export_options_plist | sed 's/^/     /'
+else
+  mkdir -p "$BUILD_DIR"
+  export_options_plist >"$EXPORT_OPTIONS"
+fi
 
 log "Dışa aktarılıyor: $APP_OUT"
 run mkdir -p "$DIST_DIR"
