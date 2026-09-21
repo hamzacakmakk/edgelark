@@ -1,10 +1,12 @@
 # Perch — Durum
 
-## 2026-09-21 (gece) — Faz 4 main'de, 7 modülden 6'sı çalışıyor
+## 2026-09-21 (gece) — Faz 4-5 main'de, ikinci dalga tamam
 
-**Build:** `make build` ✅ · `make test` ✅ **340 test** (184 XCTest + 156 Swift Testing)
+**Build:** `make build` ✅ · `make test` ✅ **369 test** (213 XCTest + 156 Swift Testing)
 **Çalışıyor:** menü çubuğunda 🐦; Agent HUD (üst), Notlar (sol), Oturum (üst-sol),
-Çalan (alt-sol), Raf (sağ) kayıtlı. Sparkle 2.10 linkli, appcast public sitede.
+Çalan (alt-sol), Raf (sağ) kayıtlı; Ayarlar ⌘, ile; ilk açılışta onboarding.
+Elle doğrulanacak (UI): kenar haritasında sürükle-bırak, `SMAppService` imzasız
+Debug'da hata verebilir, Finder'dan Raf'a sürükleme, Spotify açıkken Çalan. Sparkle 2.10 linkli, appcast public sitede.
 
 ### Bugün eklenenler (ikinci dalga, 5 paralel agent)
 | Katman | Durum | Not |
@@ -14,7 +16,7 @@
 | Shelf | ✅ | Dosya/link/metin/görsel; `index.json` + blob; dışa sürükleme; ⌘⇧V; QuickLook thumbnail. `Shell/DragReveal.swift`: Finder'dan modülün zone'una sürükleyince 150 ms'de açılır, bırakılmazsa 2 sn'de kapanır |
 | Dağıtım | ✅ | Sparkle SPM + `UpdateController` (EdDSA anahtarı boşken kapalı), `Perch.entitlements`, `build-release/notarize/make-dmg/make-appcast/release.sh` (`DRY_RUN=1` geçti), `docs/RELEASE.md`, `CHANGELOG.md` |
 | Lisans | ✅ | Polar `license-keys/validate`, Keychain, 24 sa yeniden doğrulama, 7 gün offline grace; `FeatureGate` — free: Agent HUD + Notlar; Pro: Çalan, Raf, Oturum, Radar. `PerchPolarOrganizationID` boşken her şey free |
-| Ayarlar + Onboarding | ⏳ | Agent çalışıyor |
+| Ayarlar + Onboarding | ✅ | System Settings dili: Genel (girişte başlat, menü simgesi, 4 hover kaydırıcısı) / Kenarlar (8 zone haritası, sürükle-bırak, NSMenu) / Modüller (aç-kapa, Notlar klasörü, HUD tercihleri) / İzinler (AX, Otomasyon, Bildirim — sormadan okunur) / Hakkında. 4 adımlı onboarding; izin isteği artık orada. Kapalı modül zone'unu korur |
 
 ### Bugün düzeltilen iki gerçek hata
 1. **Panel kapanmıyordu.** Agent HUD "girdi bekliyor" isteği `open()` ile pinliyordu;
@@ -37,11 +39,9 @@
   veya R2'ye.
 
 ### Sıradaki
-1. Ayarlar + Onboarding merge → `PlaceholderSettingsView` yerine `SettingsRootView`,
-   `OnboardingController.presentIfNeeded`, `onTuningChange`/`onModuleToggle` bağlantısı
-2. Canlı dogfood: AX izni, Finder'dan Raf'a sürükleme, Spotify açıkken Çalan, Oturum
-3. Faz 6: Project Radar (GitHub Actions/PR), komut paleti, Günün Özeti kartı
-4. `noteEdited` sinyali (Notes → Session), Now Playing'in `perchSessionDidStart`'ı dinlemesi
+1. Canlı dogfood: AX izni, Finder'dan Raf'a sürükleme, Spotify açıkken Çalan, Oturum
+2. Faz 6: Project Radar (GitHub Actions/PR), komut paleti, Günün Özeti kartı
+3. `noteEdited` sinyali (Notes → Session), Now Playing'in `perchSessionDidStart`'ı dinlemesi
 
 ### Faz 0-3 (öğlen/akşam) — özet
 Detay git geçmişinde. Core/DesignSystem/Shell/Context/Notes/Providers+HUD beş agent'la yazıldı, 215 testle main'e girdi.
