@@ -1,5 +1,10 @@
 name: Perch
 
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.6.0"
+
 options:
   bundleIdPrefix: com.hamzacakmak
   deploymentTarget:
@@ -31,11 +36,14 @@ targets:
       - path: Sources
         excludes:
           - "**/*.md"
+    dependencies:
+      - package: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.perch
         PRODUCT_NAME: Perch
         INFOPLIST_FILE: Sources/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Sources/App/Perch.entitlements
         ENABLE_APP_SANDBOX: NO
         ENABLE_USER_SELECTED_FILES: readwrite
         COMBINE_HIDPI_IMAGES: YES

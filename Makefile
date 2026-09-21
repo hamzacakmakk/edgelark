@@ -29,3 +29,22 @@ sign: build
 clean:
 	@rm -rf $(BUILD_DIR) $(APP).xcodeproj
 	@echo "→ temizlendi"
+
+# --- Dağıtım (docs/RELEASE.md) ---------------------------------------------
+# Hepsi DRY_RUN=1 ile kuru çalışır: `DRY_RUN=1 make release`
+.PHONY: build-release notarize dmg appcast release
+
+build-release:
+	@./Scripts/build-release.sh
+
+notarize:
+	@./Scripts/notarize.sh dist/$(APP).app
+
+dmg:
+	@./Scripts/make-dmg.sh
+
+appcast:
+	@./Scripts/make-appcast.sh
+
+release:
+	@./Scripts/release.sh
