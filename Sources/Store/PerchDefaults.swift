@@ -130,6 +130,9 @@ nonisolated public enum PerchDefaultsKeys {
     public static let hoverExpandDelay = PerchDefaultsKey<Double>("shell.hover.expandDelay", default: 0.250)
     /// İmleç çıktıktan sonra panelin açık kaldığı süre.
     public static let hoverGraceInterval = PerchDefaultsKey<Double>("shell.hover.graceInterval", default: 0.400)
+    /// Modül isteğiyle (agent bitti vb.) kendiliğinden açılan panelin, imleç gelmezse
+    /// ekranda kalma süresi. `ZoneManager.revealHoldDuration` ile aynı varsayılan.
+    public static let revealHoldDuration = PerchDefaultsKey<Double>("shell.revealHoldDuration", default: 8)
 
     // MARK: Modüller
 
@@ -407,14 +410,37 @@ public final class PerchSettings {
         }
     }
 
-    /// Kullanıcı üç eşiği de varsayılanda mı bırakmış?
+    /// Otomatik açılan panelin bekleme süresinin izin verilen aralığı (saniye).
+    public static let revealHoldDurationRange: ClosedRange<TimeInterval> = 3...20
+
+    /// Modül isteğiyle kendiliğinden açılan panelin, imleç gelmezse ekranda kalma
+    /// süresi. `ZoneManager.revealHoldDuration`'a uygulanır.
+    public var revealHoldDuration: TimeInterval {
+        get {
+            access(keyPath: \.revealHoldDuration)
+            return Self.clamped(
+                Double.perchRead(from: defaults, key: PerchDefaultsKeys.revealHoldDuration.name)
+                    ?? PerchDefaultsKeys.revealHoldDuration.defaultValue,
+                to: Self.revealHoldDurationRange
+            )
+        }
+        set {
+            withMutation(keyPath: \.revealHoldDuration) {
+                defaults.set(Self.clamped(newValue, to: Self.revealHoldDurationRange), forKey: PerchDefaultsKeys.revealHoldDuration.name)
+            }
+        }
+    }
+
+    /// Kullanıcı dört süreyi de varsayılanda mı bırakmış?
     public var usesDefaultHoverTuning: Bool {
         access(keyPath: \.hoverPeekDelay)
         access(keyPath: \.hoverExpandDelay)
         access(keyPath: \.hoverGraceInterval)
+        access(keyPath: \.revealHoldDuration)
         return defaults.object(forKey: PerchDefaultsKeys.hoverPeekDelay.name) == nil
             && defaults.object(forKey: PerchDefaultsKeys.hoverExpandDelay.name) == nil
             && defaults.object(forKey: PerchDefaultsKeys.hoverGraceInterval.name) == nil
+            && defaults.object(forKey: PerchDefaultsKeys.revealHoldDuration.name) == nil
     }
 
     /// Üç eşik tek bir `ZoneHoverTuning` olarak. Hız koruması (velocity) kullanıcıya
@@ -434,7 +460,8 @@ public final class PerchSettings {
         }
     }
 
-    /// Üç eşiği de siler — sonraki okuma `ZoneHoverTuning.default`'a döner.
+    /// Dört süreyi de siler — sonraki okuma `ZoneHoverTuning.default`'a ve
+    /// `ZoneManager`'ın varsayılan bekleme süresine döner.
     public func resetHoverTuning() {
         withMutation(keyPath: \.hoverPeekDelay) {
             defaults.removeObject(forKey: PerchDefaultsKeys.hoverPeekDelay.name)
@@ -444,6 +471,9 @@ public final class PerchSettings {
         }
         withMutation(keyPath: \.hoverGraceInterval) {
             defaults.removeObject(forKey: PerchDefaultsKeys.hoverGraceInterval.name)
+        }
+        withMutation(keyPath: \.revealHoldDuration) {
+            defaults.removeObject(forKey: PerchDefaultsKeys.revealHoldDuration.name)
         }
     }
 
