@@ -39,7 +39,13 @@ public struct PerchSurface<Content: View>: View {
             .overlay {
                 shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: Metrics.hairline)
             }
-            .shadow(color: Color(nsColor: .shadowColor).opacity(0.22), radius: 12, y: 4)
+            // Gölge, camı rasterize etmeden yuvarlak şekilden üretilir; cam görünümünün
+            // üstüne `.shadow` uygulamak sınırlayıcı dikdörtgenin gölgesini çiziyordu.
+            .background {
+                shape
+                    .fill(Color.black.opacity(0.001))
+                    .shadow(color: Color(nsColor: .shadowColor).opacity(0.22), radius: 12, y: 4)
+            }
     }
 
     private var shape: RoundedRectangle {

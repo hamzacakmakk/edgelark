@@ -94,3 +94,42 @@ nonisolated final class ZoneRevealTests: XCTestCase {
         XCTAssertTrue(state.isQuiescent)
     }
 }
+
+/// Kenara fırlatma: hızlı giriş sayaç kurmaz, ama imleç kenarda durunca kurulur.
+nonisolated final class ZoneFlickTests: XCTestCase {
+    @MainActor private var zone: Zone { Zone(.top, .center) }
+
+    @MainActor
+    func testFastFlickThenStillnessOpensPanel() throws {
+        var state = ZoneHoverState()
+        let t = ZoneHoverTuning.default
+        // 400 pt'yi 40 ms'de → 10.000 pt/s, eşiğin çok üstünde.
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 500), zone: nil, at: 1.00)
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 700), zone: nil, at: 1.02)
+        let entry = state.pointerMoved(to: CGPoint(x: 735, y: 940), zone: zone, at: 1.04)
+        XCTAssertEqual(state.phase(for: zone), .hidden)
+        // Hızlı girişte de bir sonraki değerlendirme zamanlanmalı (hareketsizlik penceresi).
+        let recheck = try XCTUnwrap(entry.nextDeadline)
+        XCTAssertEqual(recheck, 1.04 + t.velocityWindow, accuracy: 1e-6)
+
+        // İmleç kenarda duruyor, yeni olay yok: pencere dolunca sayaç kurulur.
+        _ = state.advance(to: recheck + 0.001)
+        XCTAssertEqual(state.phase(for: zone), .hidden)
+        _ = state.advance(to: recheck + t.peekDelay + 0.001)
+        XCTAssertEqual(state.phase(for: zone), .peek)
+        _ = state.advance(to: recheck + t.peekDelay + t.expandDelay + 0.002)
+        XCTAssertEqual(state.phase(for: zone), .expanded)
+    }
+
+    @MainActor
+    func testFastPassThroughStillDoesNotTrigger() {
+        var state = ZoneHoverState()
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 500), zone: nil, at: 1.00)
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 940), zone: zone, at: 1.02)
+        // Zone'dan hemen çıktı: hareketsizlik hiç oluşmadı.
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 600), zone: nil, at: 1.05)
+        _ = state.advance(to: 3)
+        XCTAssertEqual(state.phase(for: zone), .hidden)
+        XCTAssertTrue(state.isQuiescent)
+    }
+}

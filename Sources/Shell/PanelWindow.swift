@@ -40,7 +40,10 @@ public final class PanelWindow: NSPanel {
         level = .statusBar
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        // AppKit'in pencere gölgesi cam/visual-effect katmanını opak sayıp panelin
+        // TAMAMI için dikdörtgen gölge çiziyor — yuvarlak köşelerin arkasında kare
+        // görünüyordu. Gölgeyi yuvarlak şekilden PerchSurface çizer.
+        hasShadow = false
         collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
 
         isMovable = false

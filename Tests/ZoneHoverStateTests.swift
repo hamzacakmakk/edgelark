@@ -116,7 +116,7 @@ nonisolated final class ZoneHoverStateTests: XCTestCase {
     // MARK: - Hız koruması
 
     @MainActor
-    func testFastPointerDoesNotArmTrigger() {
+    func testFastPointerDoesNotArmTriggerWhileMoving() throws {
         var state = ZoneHoverState()
 
         // 900 pt / 0.05 s = 18.000 pt/s — eşiğin çok üstünde.
@@ -124,10 +124,24 @@ nonisolated final class ZoneHoverStateTests: XCTestCase {
         let entry = state.pointerMoved(to: CGPoint(x: 0, y: 400), zone: zone, at: 0.05)
 
         XCTAssertGreaterThan(state.pointerSpeed, tuning.velocityThreshold)
-        XCTAssertNil(entry.nextDeadline, "Hızlı geçişte sayaç hiç kurulmamalı")
+        // Peek sayacı kurulmaz; yalnız hareketsizlik penceresi için yeniden değerlendirme
+        // zamanlanır (kenara fırlatma jesti bu sayede çalışır).
+        let recheck = try XCTUnwrap(entry.nextDeadline)
+        XCTAssertEqual(recheck, 0.05 + tuning.velocityWindow, accuracy: 1e-6)
 
+        // İmleç zone içinde hızlı hareket etmeye devam ediyor: hareketsizlik yok,
+        // sayaç yine kurulmaz.
+        _ = state.pointerMoved(to: CGPoint(x: 2, y: 380), zone: zone, at: 0.10)
+        _ = state.pointerMoved(to: CGPoint(x: 1, y: 420), zone: zone, at: 0.14)
+        _ = state.pointerMoved(to: CGPoint(x: 3, y: 360), zone: zone, at: 0.18)
+        _ = state.advance(to: 0.20)
+        XCTAssertEqual(state.phase(for: zone), .hidden)
+
+        // Çıkıp gitti: hiçbir şey açılmaz.
+        _ = state.pointerMoved(to: CGPoint(x: 500, y: 400), zone: nil, at: 0.22)
         _ = state.advance(to: 2.0)
         XCTAssertEqual(state.phase(for: zone), .hidden)
+        XCTAssertTrue(state.isQuiescent)
     }
 
     @MainActor

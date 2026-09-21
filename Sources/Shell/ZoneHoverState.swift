@@ -282,6 +282,17 @@ public struct ZoneHoverState: Equatable, Sendable {
     // MARK: - Geçiş çözümleme
 
     private mutating func resolve(at time: TimeInterval, into changes: inout [ZoneHoverChange]) {
+        // 0. Hızlı girişte sayaç kurulmaz; ama imleç ekran kenarında DURUR ve yeni
+        //    fare olayı gelmez. Hareketsizlik hız penceresi kadar sürdüyse imleç
+        //    yavaşlamış demektir: sayaç, durduğu anın üstüne kurulur. Böylece kenara
+        //    fırlatmak (sıcak köşe jesti) da çalışır, hızla geçip gitmek yine çalışmaz.
+        if let zone = hoveredZone,
+           armedAt == nil,
+           phase(for: zone) == .hidden,
+           let stillSince = stillnessStart(at: time) {
+            armedAt = stillSince
+        }
+
         // 1. Grace süresi dolanlar kapanır (pinlenmişler hariç).
         for (zone, deadline) in graceDeadlines.sorted(by: { $0.key.id < $1.key.id }) where deadline <= time {
             graceDeadlines[zone] = nil
@@ -311,11 +322,21 @@ public struct ZoneHoverState: Equatable, Sendable {
         }
     }
 
+    /// İmleç en az `velocityWindow` boyunca hareketsizse, hareketsizliğin başladığı an.
+    private func stillnessStart(at time: TimeInterval) -> TimeInterval? {
+        guard let last = samples.last else { return nil }
+        let stillSince = last.time + tuning.velocityWindow
+        return time >= stillSince ? stillSince : nil
+    }
+
     private func nextDeadline() -> TimeInterval? {
         var candidates: [TimeInterval] = Array(graceDeadlines.values)
         if let zone = hoveredZone {
             if let armed = armedAt, phase(for: zone) == .hidden {
                 candidates.append(armed + tuning.peekDelay)
+            } else if armedAt == nil, phase(for: zone) == .hidden, let last = samples.last {
+                // Hızlı giriş: hareketsizlik penceresi dolunca yeniden değerlendir.
+                candidates.append(last.time + tuning.velocityWindow)
             }
             if let peeked = peekAt, phase(for: zone) == .peek {
                 candidates.append(peeked + tuning.expandDelay)

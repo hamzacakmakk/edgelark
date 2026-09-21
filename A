@@ -1,0 +1,7 @@
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00008112-00055038340B601E, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00008112-00055038340B601E, name:My Mac }
+{ platform:macOS, name:Any Mac }
+2026-09-21 19:00:27.044 xcodebuild[33877:7031826] [MT] IDETestOperationsObserverDebug: 6.214 elapsed -- Testing started completed.
+2026-09-21 19:00:27.044 xcodebuild[33877:7031826] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-09-21 19:00:27.044 xcodebuild[33877:7031826] [MT] IDETestOperationsObserverDebug: 6.214 sec, +6.214 sec -- end
