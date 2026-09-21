@@ -100,6 +100,8 @@ nonisolated public enum PerchDefaultsKeys {
     public static let notesShowsTaskList = PerchDefaultsKey<Bool>("notes.showsTaskList", default: true)
     /// Zone kimliği → modül kimliği eşleşmesi.
     public static let zoneAssignments = PerchDefaultsKey<[String: String]>(ModuleRegistry.assignmentsDefaultsKey, default: [:])
+    /// Raftaki öğe üst sınırı; aşılınca en eskiler düşer.
+    public static let shelfMaximumItemCount = PerchDefaultsKey<Int>("shelf.maximumItemCount", default: 200)
 }
 
 // MARK: - Property wrapper
@@ -151,6 +153,15 @@ public final class PerchSettings {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
+
+    /// Bilinçli olarak açık ve `nonisolated`: varsayılan MainActor izolasyonu,
+    /// açık deinit'i olmayan her MainActor sınıfına örtük bir *isolated deinit*
+    /// üretir ve macOS 15 hedefinde bunu `swift_task_deinitOnExecutor…BackDeploy`
+    /// shim'i üzerinden çağırır. Bu shim macOS 26 çalışma zamanında, nesne bir
+    /// `Task` dışında (ör. senkron bir testin sonunda) serbest bırakılınca
+    /// `pointer being freed was not allocated` ile çöküyor. Yıkımda yapılacak iş
+    /// yok; `UserDefaults` iş parçacığı güvenlidir.
+    nonisolated deinit {}
 
     // MARK: Notlar
 
@@ -217,6 +228,23 @@ public final class PerchSettings {
         set {
             withMutation(keyPath: \.notesShowsTaskList) {
                 defaults.set(newValue, forKey: PerchDefaultsKeys.notesShowsTaskList.name)
+            }
+        }
+    }
+
+    // MARK: Raf
+
+    /// Raftaki öğe üst sınırı. Varsayılan 200; 10–2000 arasına kırpılır.
+    public var shelfMaximumItemCount: Int {
+        get {
+            access(keyPath: \.shelfMaximumItemCount)
+            let value = Int.perchRead(from: defaults, key: PerchDefaultsKeys.shelfMaximumItemCount.name)
+                ?? PerchDefaultsKeys.shelfMaximumItemCount.defaultValue
+            return max(10, min(value, 2_000))
+        }
+        set {
+            withMutation(keyPath: \.shelfMaximumItemCount) {
+                defaults.set(newValue, forKey: PerchDefaultsKeys.shelfMaximumItemCount.name)
             }
         }
     }
