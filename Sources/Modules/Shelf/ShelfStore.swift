@@ -128,20 +128,31 @@ public actor ShelfStore {
     // MARK: Ekleme
 
     /// Taslağı öğeye çevirir (kimlik, tarih, bookmark, blob) ve rafın başına ekler.
-    /// Üst sınır aşılırsa en eski öğeler düşer.
+    /// Üst sınır aşılırsa en eski öğeler düşer. Görseller PNG'ye normalize edilir
+    /// (TIFF gibi sıkıştırmasız biçimler diskte şişmesin).
+    /// - Parameters:
+    ///   - draft: Tür tespiti yapılmış ham içerik.
+    ///   - projectID: Etiketlenecek proje; `nil` ise Genel.
+    ///   - addedAt: Ekleme anı; testler sabit tarih verir.
+    ///   - linkTitle: Bağlantı taslağı için sayfa başlığı (sürüklemeden gelirse).
     /// - Returns: Eklenen öğe.
     @discardableResult
-    public func add(_ draft: ShelfDraft, projectID: String?, addedAt: Date = .now) throws -> ShelfItem {
+    public func add(
+        _ draft: ShelfDraft,
+        projectID: String?,
+        addedAt: Date = .now,
+        linkTitle: String? = nil
+    ) throws -> ShelfItem {
         let content: ShelfItem.Content
         switch draft {
         case let .file(url):
             content = .file(url.standardizedFileURL, bookmark: try Self.bookmark(for: url))
         case let .link(url):
-            content = .link(url, title: nil)
+            content = .link(url, title: linkTitle)
         case let .text(text):
             content = .text(text)
         case let .image(data):
-            content = .image(data)
+            content = .image(ShelfImageCodec.normalized(data))
         }
         let item = ShelfItem(addedAt: addedAt, projectID: projectID, content: content)
         try add(item)
