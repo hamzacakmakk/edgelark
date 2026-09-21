@@ -27,6 +27,12 @@ public enum Metrics {
     /// Kapalı hâldeki ipucu şeridinin uzunluğu.
     public nonisolated static let peekLength: CGFloat = 72
 
+    /// Peek çipinin (sembol/rozet/halka kutusu) iç kalınlığı; her modülde aynıdır.
+    public nonisolated static let peekChip: CGFloat = 24
+
+    /// Panelin alt eylem çubuğunun yüksekliği.
+    public nonisolated static let actionBar: CGFloat = 32
+
     /// Retina ekranda saç teli çizgi. Ayırıcılar ve kenar vurguları bunu kullanır.
     public nonisolated static let hairline: CGFloat = 1 / 3
 }

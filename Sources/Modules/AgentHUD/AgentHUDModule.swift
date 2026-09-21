@@ -163,6 +163,8 @@ public final class AgentHUDModule: WorkspaceModule {
     public private(set) var context: WorkContext = .unknown
     /// Panelde geçici olarak gösterilen kullanıcı mesajı (ör. "komut kopyalandı").
     public private(set) var transientMessage: String?
+    /// Panelin yaslandığı kenar — peek şeridinin yönü için. Shell `panelWillAppear` ile verir.
+    public var hostEdge: ScreenEdge = .top
 
     @ObservationIgnored private let preferences: AgentHUDPreferences
     @ObservationIgnored private let notifier: SessionNotifier
@@ -196,6 +198,10 @@ public final class AgentHUDModule: WorkspaceModule {
 
     public func contextDidChange(_ context: WorkContext) {
         self.context = context
+    }
+
+    public func panelWillAppear(on edge: ScreenEdge) {
+        hostEdge = edge
     }
 
     public func handle(_ intent: ModuleIntent) async {

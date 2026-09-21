@@ -3,9 +3,9 @@ import SwiftUI
 /// Çalan modülünün kapalıyken kenarda görünen ipucu şeridi.
 ///
 /// Kapak varsa küçük bir küp, yoksa `music.note`; parça çalıyorsa yanında üç
-/// çubuklu ses dalgası. Şerit `PeekStrip` ile aynı geometriyi kullanır ama içerik
-/// sembol yerine kapak olduğu için kendi gövdesini kurar. Etkileşimli değildir,
-/// ekran okuyucudan gizlidir — içerik panel açıldığında okunur.
+/// çubuklu ses dalgası. Geometri `PeekStripLayout`'tan gelir; çipin içinde sembol
+/// yerine kapak durur. Etkileşimli değildir, ekran okuyucudan gizlidir — içerik
+/// panel açıldığında okunur.
 public struct NowPlayingPeek: View {
     private let module: NowPlayingModule
 
@@ -14,49 +14,15 @@ public struct NowPlayingPeek: View {
     }
 
     public var body: some View {
-        let edge = module.hostEdge
         let playing = module.isPlaying
-        Group {
-            if edge.isHorizontal {
-                VStack(spacing: Metrics.grid / 2) {
-                    if edge == .bottom { info }
-                    bar(playing: playing)
-                    if edge == .top { info }
-                }
-            } else {
-                HStack(spacing: Metrics.grid / 2) {
-                    if edge == .trailing { info }
-                    bar(playing: playing)
-                    if edge == .leading { info }
-                }
+        PeekStripLayout(edge: module.hostEdge, tint: playing ? .accentColor : .secondary) {
+            ArtworkView(image: module.coordinator.artworkImage, size: Metrics.grid * 2, cornerRadius: 3)
+            if playing {
+                SoundWaveView(isAnimating: true)
+                    .transition(.opacity)
             }
         }
         .animation(Motion.value, value: playing)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private func bar(playing: Bool) -> some View {
-        Capsule(style: .continuous)
-            .fill(playing ? Color.accentColor : Color.secondary)
-            .frame(
-                width: module.hostEdge.isHorizontal ? Metrics.peekLength : Metrics.peekThickness,
-                height: module.hostEdge.isHorizontal ? Metrics.peekThickness : Metrics.peekLength
-            )
-    }
-
-    private var info: some View {
-        PerchSurface(cornerRadius: Metrics.cornerInner) {
-            HStack(spacing: Metrics.grid / 2) {
-                ArtworkView(image: module.coordinator.artworkImage, size: Metrics.grid * 2, cornerRadius: 3)
-                if module.isPlaying {
-                    SoundWaveView(isAnimating: true)
-                        .transition(.opacity)
-                }
-            }
-            .padding(.horizontal, Metrics.grid)
-            .padding(.vertical, Metrics.grid / 2)
-        }
     }
 }
 
