@@ -112,6 +112,10 @@ nonisolated public enum PerchDefaultsKeys {
     public static let zoneAssignments = PerchDefaultsKey<[String: String]>(ModuleRegistry.assignmentsDefaultsKey, default: [:])
     /// Raftaki öğe üst sınırı; aşılınca en eskiler düşer.
     public static let shelfMaximumItemCount = PerchDefaultsKey<Int>("shelf.maximumItemCount", default: 200)
+    /// Pano geçmişindeki (sabitlenmemiş) öğe üst sınırı; aşılınca en eskiler düşer.
+    public static let clipboardMaximumItemCount = PerchDefaultsKey<Int>("clipboard.maximumItemCount", default: 300)
+    /// Kopyası pano geçmişine hiç alınmayan uygulamaların bundle kimlikleri.
+    public static let clipboardIgnoredBundleIDs = PerchDefaultsKey<[String]>("clipboard.ignoredBundleIDs", default: [])
 
     // MARK: Genel
 
