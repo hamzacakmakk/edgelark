@@ -40,6 +40,9 @@ public final class SessionModule: WorkspaceModule {
         self.engine = engine
     }
 
+    /// Bkz. `SessionPreferences.deinit` — izole deinit zincirinden kaçınılır.
+    nonisolated deinit {}
+
     /// Modülü çalıştırır: bildirimler dinlenir, yarım oturum varsa kurtarma sorulur.
     public func start() {
         engine.start()

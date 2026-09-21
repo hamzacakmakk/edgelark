@@ -18,6 +18,9 @@ public final class SessionReminder {
         self.preferences = preferences
     }
 
+    /// Bkz. `SessionPreferences.deinit` — izole deinit zincirinden kaçınılır.
+    nonisolated deinit {}
+
     /// Bildirim iznini bir kez ister. Tercih kapalıysa hiçbir şey yapmaz.
     public func prepare() {
         guard preferences.notifyOnPlannedEnd, !authorizationRequested, isAvailable else { return }

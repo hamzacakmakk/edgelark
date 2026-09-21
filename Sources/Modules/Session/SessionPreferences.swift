@@ -29,6 +29,11 @@ public final class SessionPreferences {
     /// Süre seçicideki seçenekler (dakika). `nil` açık uçlu.
     public static let plannedMinuteChoices: [Int?] = [25, 50, 90, nil]
 
+    /// `nonisolated`: varsayılan MainActor izolasyonu deinit'i de izole eder ve iç içe
+    /// izole deinit zinciri (Engine → Reminder → Preferences) task bağlamı olmayan
+    /// senkron kodda Swift runtime'ın back-deploy yolunda çöker (macOS 15 hedefi).
+    nonisolated deinit {}
+
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaults.register(defaults: [

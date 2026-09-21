@@ -81,6 +81,10 @@ public final class SessionEngine {
         self.reminder = SessionReminder(preferences: preferences)
     }
 
+    /// Bkz. `SessionPreferences.deinit` — izole deinit zincirinden kaçınılır.
+    /// Zamanlayıcı ve gözlemciler `stop()` ile kapatılır; deinit yalnız bırakır.
+    nonisolated deinit {}
+
     // MARK: Yaşam döngüsü
 
     /// Motoru çalıştırır: bildirimler dinlenir, `active.json` varsa kurtarma sorulur.
