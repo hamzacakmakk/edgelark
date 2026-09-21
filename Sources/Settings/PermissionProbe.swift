@@ -97,10 +97,13 @@ public protocol PermissionProbe: AnyObject {
 /// - Erişilebilirlik: `AXIsProcessTrusted`.
 /// - Bildirim: `UNUserNotificationCenter` — paketlenmemiş ikilikte (test koşucusu)
 ///   tuzağa düştüğü için bundle kontrolüyle korunur.
-/// - Otomasyon: `AEDeterminePermissionToAppleEvents`, `askUserIfNeeded: false` ile;
+/// - Otomasyon: `AEDeterminePermissionToAutomateTarget`, `askUserIfNeeded: false` ile;
 ///   hedef çalışmıyorsa macOS `procNotFound` döner ve durum bilinemez.
 public final class LivePermissionProbe: PermissionProbe {
     public init() {}
+
+    // Açık deinit: bkz. `SettingsModel.deinit` notu.
+    deinit {}
 
     public func accessibilityGranted() -> Bool {
         AccessibilityPermission.isTrusted
@@ -126,10 +129,10 @@ public final class LivePermissionProbe: PermissionProbe {
     public func automationStatus(for target: AutomationTarget) -> AutomationPermissionStatus {
         let descriptor = NSAppleEventDescriptor(bundleIdentifier: target.bundleID)
         guard let address = descriptor.aeDesc else { return .notDetermined }
-        let status = AEDeterminePermissionToAppleEvents(
-            Self.wildcardType,
-            Self.wildcardType,
+        let status = AEDeterminePermissionToAutomateTarget(
             address,
+            Self.wildcardType,
+            Self.wildcardType,
             false
         )
         switch status {

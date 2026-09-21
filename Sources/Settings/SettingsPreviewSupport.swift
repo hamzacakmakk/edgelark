@@ -36,12 +36,14 @@ extension SettingsModel {
 /// `SMAppService`'e dokunmayan giriş öğesi.
 final class PreviewLoginItem: LoginItemController {
     var status: LaunchAtLoginStatus = .notRegistered
+    deinit {}
     func register() throws { status = .enabled }
     func unregister() throws { status = .notRegistered }
 }
 
 /// Sabit izin durumları veren yoklayıcı.
 final class PreviewPermissionProbe: PermissionProbe {
+    deinit {}
     func accessibilityGranted() -> Bool { true }
     func notificationStatus() async -> NotificationPermissionStatus { .notDetermined }
     func requestNotifications() async -> NotificationPermissionStatus { .authorized }

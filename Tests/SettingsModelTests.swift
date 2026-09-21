@@ -6,6 +6,13 @@ import XCTest
 
 // MARK: - Sahte modüller
 
+// Tüm sahte sınıflar açık `deinit {}` taşır ve model kuran testler `async`tir:
+// varsayılan MainActor izolasyonunda açık deinit'i olmayan bir sınıf, görev
+// bağlamı dışında serbest bırakılınca `swift_task_deinitOnExecutor` yoluna girer ve
+// macOS 26.0 çalışma zamanında `malloc` hatasıyla çöker. `ModuleRegistry` ve
+// `PerchSettings` bu durumda olduğu için onları üreten testler bir Task içinde
+// (yani `async`) koşar; kendi sahtelerimiz açık deinit ile düz yolu kullanır.
+
 /// `ModuleRegistry.resetLayout()` yalnız kayıtlı modülleri dağıtır; bu yüzden
 /// testlerde `preferredZones`'u belli üç sahte modül kaydedilir.
 @Observable
@@ -17,6 +24,7 @@ private final class StubNotesModule: WorkspaceModule {
     var peekView: AnyView { AnyView(EmptyView()) }
     var expandedView: AnyView { AnyView(EmptyView()) }
     func contextDidChange(_ context: WorkContext) {}
+    deinit {}
 }
 
 @Observable
@@ -28,6 +36,7 @@ private final class StubHUDModule: WorkspaceModule {
     var peekView: AnyView { AnyView(EmptyView()) }
     var expandedView: AnyView { AnyView(EmptyView()) }
     func contextDidChange(_ context: WorkContext) {}
+    deinit {}
 }
 
 @Observable
@@ -39,6 +48,7 @@ private final class StubShelfModule: WorkspaceModule {
     var peekView: AnyView { AnyView(EmptyView()) }
     var expandedView: AnyView { AnyView(EmptyView()) }
     func contextDidChange(_ context: WorkContext) {}
+    deinit {}
 }
 
 // MARK: - Sahte sistem kaynakları
@@ -46,6 +56,8 @@ private final class StubShelfModule: WorkspaceModule {
 private final class StubLoginItem: LoginItemController {
     var status: LaunchAtLoginStatus = .notRegistered
     var failure: (any Error)?
+
+    deinit {}
 
     func register() throws {
         if let failure { throw failure }
@@ -63,6 +75,8 @@ private final class StubPermissionProbe: PermissionProbe {
     var notifications: NotificationPermissionStatus = .notDetermined
     var automation: [AutomationTarget: AutomationPermissionStatus] = [:]
     var requestCount = 0
+
+    deinit {}
 
     func accessibilityGranted() -> Bool { accessibility }
     func notificationStatus() async -> NotificationPermissionStatus { notifications }
@@ -84,7 +98,8 @@ private struct StubError: LocalizedError {
 
 /// Ayarlar modelinin zone atama / yer değiştirme, modül açma-kapama ve
 /// süre sınırları mantığı. Sınıf `nonisolated`, üyeler `@MainActor`
-/// (`XCTestCase` başlatıcıları nonisolated olduğu için).
+/// (`XCTestCase` başlatıcıları nonisolated olduğu için) ve `async`
+/// (dosyanın başındaki deinit notu).
 nonisolated final class SettingsModelTests: XCTestCase {
     private var suiteName: String!
     private var defaults: UserDefaults!
@@ -131,7 +146,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     // MARK: Modül özeti
 
     @MainActor
-    func testDescriptorsReadOnlyIdentityTitleAndSymbol() {
+    func testDescriptorsReadOnlyIdentityTitleAndSymbol() async {
         let (model, _, _) = makeModel()
         XCTAssertEqual(model.modules.map(\.id), [.notes, .agentHUD, .shelf])
         XCTAssertEqual(model.descriptor(for: .notes)?.title, "Notlar")
@@ -142,7 +157,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     // MARK: Zone atama
 
     @MainActor
-    func testInitialLayoutFollowsPreferredZones() {
+    func testInitialLayoutFollowsPreferredZones() async {
         let (model, _, _) = makeModel()
         XCTAssertEqual(model.moduleID(in: leading), .notes)
         XCTAssertEqual(model.moduleID(in: top), .agentHUD)
@@ -151,7 +166,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testAssignMovesModuleOutOfPreviousZone() {
+    func testAssignMovesModuleOutOfPreviousZone() async {
         let (model, _, _) = makeModel()
         model.assign(.notes, to: bottom)
         XCTAssertEqual(model.moduleID(in: bottom), .notes)
@@ -160,7 +175,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testAssignNilEmptiesZone() {
+    func testAssignNilEmptiesZone() async {
         let (model, _, _) = makeModel()
         model.assign(nil, to: leading)
         XCTAssertNil(model.moduleID(in: leading))
@@ -168,7 +183,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testAssignOverwritesOccupiedZone() {
+    func testAssignOverwritesOccupiedZone() async {
         let (model, _, _) = makeModel()
         model.assign(.shelf, to: leading)
         XCTAssertEqual(model.moduleID(in: leading), .shelf)
@@ -177,14 +192,14 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testAssignRejectsUnknownModule() {
+    func testAssignRejectsUnknownModule() async {
         let (model, _, _) = makeModel()
         model.assign(.radar, to: bottom)
         XCTAssertNil(model.moduleID(in: bottom))
     }
 
     @MainActor
-    func testAssignmentPersistsToDefaults() {
+    func testAssignmentPersistsToDefaults() async {
         let (model, _, _) = makeModel()
         model.assign(.notes, to: bottom)
         let raw = defaults.dictionary(forKey: ModuleRegistry.assignmentsDefaultsKey) as? [String: String]
@@ -195,7 +210,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     // MARK: Yer değiştirme
 
     @MainActor
-    func testMoveToEmptyZoneRelocates() {
+    func testMoveToEmptyZoneRelocates() async {
         let (model, _, _) = makeModel()
         XCTAssertTrue(model.move(.notes, to: bottom))
         XCTAssertEqual(model.moduleID(in: bottom), .notes)
@@ -203,7 +218,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testMoveToOccupiedZoneSwaps() {
+    func testMoveToOccupiedZoneSwaps() async {
         let (model, _, _) = makeModel()
         XCTAssertTrue(model.move(.notes, to: trailing))
         XCTAssertEqual(model.moduleID(in: trailing), .notes)
@@ -212,21 +227,21 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testMoveToSameZoneIsNoOp() {
+    func testMoveToSameZoneIsNoOp() async {
         let (model, _, _) = makeModel()
         XCTAssertFalse(model.move(.notes, to: leading))
         XCTAssertEqual(model.moduleID(in: leading), .notes)
     }
 
     @MainActor
-    func testMoveUnknownModuleIsRejected() {
+    func testMoveUnknownModuleIsRejected() async {
         let (model, _, _) = makeModel()
         XCTAssertFalse(model.move(.radar, to: bottom))
         XCTAssertNil(model.moduleID(in: bottom))
     }
 
     @MainActor
-    func testResetLayoutRestoresPreferredZones() {
+    func testResetLayoutRestoresPreferredZones() async {
         let (model, _, _) = makeModel()
         model.move(.notes, to: trailing)
         model.assign(.agentHUD, to: bottom)
@@ -240,14 +255,14 @@ nonisolated final class SettingsModelTests: XCTestCase {
     // MARK: Modül açma / kapama
 
     @MainActor
-    func testModulesAreEnabledByDefault() {
+    func testModulesAreEnabledByDefault() async {
         let (model, _, settings) = makeModel()
         XCTAssertTrue(model.isModuleEnabled(.notes))
         XCTAssertTrue(settings.disabledModules.isEmpty)
     }
 
     @MainActor
-    func testDisablingModuleNotifiesAndPersists() {
+    func testDisablingModuleNotifiesAndPersists() async {
         let (model, _, settings) = makeModel()
         var events: [(ModuleID, Bool)] = []
         model.onModuleToggle = { events.append(($0, $1)) }
@@ -268,7 +283,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testTogglingToSameStateDoesNotNotify() {
+    func testTogglingToSameStateDoesNotNotify() async {
         let (model, _, _) = makeModel()
         var count = 0
         model.onModuleToggle = { _, _ in count += 1 }
@@ -277,7 +292,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testDisabledModuleKeepsItsZone() {
+    func testDisabledModuleKeepsItsZone() async {
         let (model, _, _) = makeModel()
         model.setModule(.notes, enabled: false)
         XCTAssertEqual(model.moduleID(in: leading), .notes, "Kapatmak yerleşimi bozmaz")
@@ -286,7 +301,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     // MARK: Süre sınırları
 
     @MainActor
-    func testDefaultTuningMatchesShellDefaults() {
+    func testDefaultTuningMatchesShellDefaults() async {
         let (model, _, settings) = makeModel()
         XCTAssertEqual(settings.hoverTuning, .default)
         XCTAssertEqual(model.tuning.hover, .default)
@@ -295,7 +310,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testTuningValuesAreClampedToRanges() {
+    func testTuningValuesAreClampedToRanges() async {
         let (model, _, _) = makeModel()
         model.peekDelay = 5
         model.expandDelay = -1
@@ -308,7 +323,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testTuningChangePublishesShellTuning() {
+    func testTuningChangePublishesShellTuning() async {
         let (model, _, _) = makeModel()
         var received: [ShellTuning] = []
         model.onTuningChange = { received.append($0) }
@@ -325,7 +340,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testResetTuningRestoresDefaultsAndPublishes() {
+    func testResetTuningRestoresDefaultsAndPublishes() async {
         let (model, _, _) = makeModel()
         model.peekDelay = 0.3
         model.graceInterval = 1.0
@@ -341,7 +356,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testStoredOutOfRangeValueIsClampedOnRead() {
+    func testStoredOutOfRangeValueIsClampedOnRead() async {
         defaults.set(99.0, forKey: PerchDefaultsKeys.hoverPeekDelay.name)
         let (model, _, _) = makeModel()
         XCTAssertEqual(model.peekDelay, PerchSettings.hoverPeekDelayRange.upperBound)
@@ -350,7 +365,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     // MARK: Genel
 
     @MainActor
-    func testHidingMenuBarIconNotifiesVisibility() {
+    func testHidingMenuBarIconNotifiesVisibility() async {
         let (model, _, settings) = makeModel()
         var visible: [Bool] = []
         model.onMenuBarIconVisibilityChange = { visible.append($0) }
@@ -364,7 +379,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testLaunchAtLoginReflectsControllerAndReportsErrors() {
+    func testLaunchAtLoginReflectsControllerAndReportsErrors() async {
         let loginItem = StubLoginItem()
         let (model, _, _) = makeModel(loginItem: loginItem)
         model.refreshLaunchAtLogin()
@@ -381,7 +396,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testNotesDirectoryChangeNotifiesOnce() {
+    func testNotesDirectoryChangeNotifiesOnce() async {
         let (model, _, settings) = makeModel()
         var received: [URL] = []
         model.onNotesDirectoryChange = { received.append($0) }
@@ -431,7 +446,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     // MARK: Onboarding
 
     @MainActor
-    func testOnboardingFlagDefaultsToFalseAndPersists() {
+    func testOnboardingFlagDefaultsToFalseAndPersists() async {
         let settings = PerchSettings(defaults: defaults)
         XCTAssertFalse(settings.hasCompletedOnboarding)
         settings.hasCompletedOnboarding = true
@@ -439,7 +454,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     }
 
     @MainActor
-    func testOnboardingStepsAdvanceInOrder() {
+    func testOnboardingStepsAdvanceInOrder() async {
         XCTAssertEqual(OnboardingStep.welcome.next, .accessibility)
         XCTAssertEqual(OnboardingStep.accessibility.next, .edges)
         XCTAssertEqual(OnboardingStep.edges.next, .ready)
@@ -450,7 +465,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
     // MARK: Zone adları
 
     @MainActor
-    func testEveryZoneHasAReadableTitle() {
+    func testEveryZoneHasAReadableTitle() async {
         for zone in Zone.all {
             XCTAssertFalse(zone.localizedTitle.isEmpty, zone.id)
         }

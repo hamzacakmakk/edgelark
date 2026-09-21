@@ -193,6 +193,10 @@ private struct DraggableIfPresent: ViewModifier {
 @MainActor
 private final class MenuAnchor {
     weak var view: NSView?
+
+    // Açık deinit: bkz. `SettingsModel.deinit` notu. Sekme değişince SwiftUI bu
+    // nesneyi görev bağlamı dışında bırakır.
+    deinit {}
 }
 
 private struct MenuAnchorView: NSViewRepresentable {
@@ -218,6 +222,9 @@ private struct MenuAnchorView: NSViewRepresentable {
 @MainActor
 private final class ZoneSlotMenu: NSObject {
     private var onSelect: ((ModuleID?) -> Void)?
+
+    // Açık deinit: bkz. `SettingsModel.deinit` notu.
+    deinit {}
 
     func present(
         from anchor: NSView?,

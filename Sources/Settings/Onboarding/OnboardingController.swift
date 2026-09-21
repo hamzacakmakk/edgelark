@@ -46,6 +46,10 @@ public final class OnboardingController: NSObject, NSWindowDelegate {
         window.center()
     }
 
+    // Açık deinit: bkz. `SettingsModel.deinit` notu. Pencere kapanınca AppKit
+    // geri çağrısından serbest bırakılır.
+    deinit {}
+
     /// Kullanıcı akışı daha önce görmediyse pencereyi açar.
     /// - Returns: Gösterilen denetleyici; gerek yoksa `nil`.
     @discardableResult

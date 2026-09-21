@@ -120,6 +120,9 @@ public final class SystemLoginItemController: LoginItemController {
     public func unregister() throws {
         try SMAppService.mainApp.unregister()
     }
+
+    // Açık deinit: bkz. `SettingsModel.deinit` notu.
+    deinit {}
 }
 
 // MARK: - Model
@@ -179,7 +182,7 @@ public final class SettingsModel {
     @ObservationIgnored private let registry: ModuleRegistry
     @ObservationIgnored private let loginItem: any LoginItemController
     @ObservationIgnored private let permissionProbe: any PermissionProbe
-    @ObservationIgnored private var cancelAccessibilityWatch: (() -> Void)?
+    @ObservationIgnored private var accessibilityWatch: Task<Void, Never>?
 
     /// Uygulamanın kullandığı başlatıcı.
     /// - Parameters:
@@ -215,8 +218,13 @@ public final class SettingsModel {
         self.permissionProbe = permissionProbe
     }
 
+    /// Açık `deinit` bilinçli: varsayılan MainActor izolasyonunda açık deinit'i olmayan
+    /// bir sınıf, görev bağlamı dışında (AppKit geri çağrısı, senkron test) serbest
+    /// bırakılınca `swift_task_deinitOnExecutor` geri-uyumluluk yoluna girer ve
+    /// macOS 26.0 çalışma zamanında `malloc` hatasıyla çöker. Açık deinit düz yolu
+    /// kullanır. Bu dosyadaki tüm sınıflar aynı sebeple açık deinit taşır.
     deinit {
-        cancelAccessibilityWatch?()
+        accessibilityWatch?.cancel()
     }
 
     // MARK: - Kenarlar
@@ -433,11 +441,23 @@ public final class SettingsModel {
     /// Ayarları'na gitmelidir. İki yol da burada: önce diyalog, ardından yoklama.
     public func requestAccessibility() {
         AccessibilityPermission.check(prompt: true)
-        cancelAccessibilityWatch?()
-        cancelAccessibilityWatch = AccessibilityPermission.waitForTrust { [weak self] in
-            guard let self else { return }
-            self.permissions.accessibility = true
-            self.cancelAccessibilityWatch = nil
+        accessibilityWatch?.cancel()
+        guard !AccessibilityPermission.isTrusted else {
+            permissions.accessibility = true
+            return
+        }
+        // `AccessibilityPermission.waitForTrust` yerine kendi Task'ımız: iptal
+        // tutamacı `Sendable` olsun ki nonisolated deinit'ten iptal edilebilsin.
+        accessibilityWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1.5))
+                guard !Task.isCancelled, let self else { return }
+                if AccessibilityPermission.isTrusted {
+                    self.permissions.accessibility = true
+                    self.accessibilityWatch = nil
+                    return
+                }
+            }
         }
     }
 
