@@ -100,6 +100,8 @@ nonisolated public enum PerchDefaultsKeys {
     public static let notesShowsTaskList = PerchDefaultsKey<Bool>("notes.showsTaskList", default: true)
     /// Zone kimliği → modül kimliği eşleşmesi.
     public static let zoneAssignments = PerchDefaultsKey<[String: String]>(ModuleRegistry.assignmentsDefaultsKey, default: [:])
+    /// Raftaki öğe üst sınırı; aşılınca en eskiler düşer.
+    public static let shelfMaximumItemCount = PerchDefaultsKey<Int>("shelf.maximumItemCount", default: 200)
 }
 
 // MARK: - Property wrapper
@@ -217,6 +219,23 @@ public final class PerchSettings {
         set {
             withMutation(keyPath: \.notesShowsTaskList) {
                 defaults.set(newValue, forKey: PerchDefaultsKeys.notesShowsTaskList.name)
+            }
+        }
+    }
+
+    // MARK: Raf
+
+    /// Raftaki öğe üst sınırı. Varsayılan 200; 10–2000 arasına kırpılır.
+    public var shelfMaximumItemCount: Int {
+        get {
+            access(keyPath: \.shelfMaximumItemCount)
+            let value = Int.perchRead(from: defaults, key: PerchDefaultsKeys.shelfMaximumItemCount.name)
+                ?? PerchDefaultsKeys.shelfMaximumItemCount.defaultValue
+            return max(10, min(value, 2_000))
+        }
+        set {
+            withMutation(keyPath: \.shelfMaximumItemCount) {
+                defaults.set(newValue, forKey: PerchDefaultsKeys.shelfMaximumItemCount.name)
             }
         }
     }
