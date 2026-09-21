@@ -51,9 +51,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installStatusItem()
         registerModules()
         applySavedSettings()
-        // İzin isteği onboarding'de, nedeni açıklanarak (PLAN §5.10). Onboarding
-        // geçilmişse menü çubuğundaki uyarı satırı yol gösterir; sessiz başlarız.
-        zoneManager.start(promptForPermission: false)
+        // İzin isteği ilk kez onboarding'de, nedeni açıklanarak sorulur (PLAN §5.10).
+        // Onboarding geçilmiş ama izin yoksa (kullanıcı kaldırdı, imza değişti, TCC
+        // sıfırlandı) uygulama işlevsizdir: macOS'un standart diyaloğu gösterilir —
+        // bu çağrı Perch'i Erişilebilirlik listesine de ekler, aksi hâlde kullanıcı
+        // listede bulup açamaz.
+        let promptNow = PerchSettings.shared.hasCompletedOnboarding && !AccessibilityPermission.isTrusted
+        zoneManager.start(promptForPermission: promptNow)
         startContextEngine()
         agentHUD.start()
         sessionModule.start()
@@ -170,6 +174,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openAccessibilitySettings() {
+        // Önce sistem diyaloğu: Perch'i listeye ekler; sonra ilgili bölme açılır.
+        AccessibilityPermission.check(prompt: true)
         AccessibilityPermission.openSystemSettings()
     }
 
