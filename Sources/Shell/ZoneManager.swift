@@ -29,6 +29,10 @@ public final class ZoneManager {
         set { state.tuning = newValue }
     }
 
+    /// Modül isteğiyle (agent bitti vb.) açılan panelin, imleç gelmezse ekranda
+    /// kalma süresi. Pinlenmez; kullanıcı ilgilenmezse kendiliğinden kapanır.
+    public var revealHoldDuration: TimeInterval = 8
+
     private let topology: ScreenTopology
     private let presenter: PanelPresenter
     private let registry: ModuleRegistry
@@ -126,9 +130,19 @@ public final class ZoneManager {
         apply(state.open(zone, at: clock()))
     }
 
+    /// Bir zone'u pinlemeden gösterir; imleç gelmezse `revealHoldDuration` sonra kapanır.
+    public func reveal(_ zone: Zone) {
+        apply(state.reveal(zone, at: clock(), holdFor: revealHoldDuration))
+    }
+
     /// Tek bir zone'u kapatır (modülün kapatma isteği).
     public func dismiss(_ zone: Zone) {
         apply(state.dismiss(zone, at: clock()))
+    }
+
+    /// Pinli olmayan tüm panelleri kapatır (panel dışına tıklama, Escape).
+    public func dismissUnpinned() {
+        apply(state.dismissUnpinned(at: clock()))
     }
 
     /// Tüm panelleri kapatır (Escape, ekran kilidi vb.).
@@ -158,7 +172,7 @@ public final class ZoneManager {
             let raw = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
             MainActor.assumeIsolated {
                 guard let self, let zone = self.zone(forModuleRawID: raw) else { return }
-                self.open(zone)
+                self.reveal(zone)
             }
         })
     }
@@ -187,12 +201,18 @@ public final class ZoneManager {
         // Panel açıkken olaylar bize gelir ve global monitöre düşmez; imlecin panel
         // üstünde olduğunu bu monitörden öğreniriz.
         localMonitor = NSEvent.addLocalMonitorForEvents(
-            matching: [.mouseMoved, .mouseEntered, .leftMouseDown]
+            matching: [.mouseMoved, .mouseEntered, .leftMouseDown, .keyDown]
         ) { event in
-            MainActor.assumeIsolated { [weak self] in
-                self?.handle(event)
+            // `NSEvent` Sendable değil; izolasyon sınırından yalnız Bool geçer.
+            let swallow: Bool = MainActor.assumeIsolated { [weak self] in
+                guard let self else { return false }
+                if event.type == .keyDown {
+                    return self.handleKeyDown(event)
+                }
+                self.handle(event)
+                return false
             }
-            return event
+            return swallow ? nil : event
         }
     }
 
@@ -206,10 +226,25 @@ public final class ZoneManager {
     private func handle(_ event: NSEvent) {
         switch event.type {
         case .leftMouseDown:
-            handleClick()
+            handleClick(inOwnWindow: event.window != nil)
         default:
             handleMove()
         }
+    }
+
+    /// Escape: odaklı panel kapanır (pinli olsa da — kullanıcı açıkça istedi);
+    /// odaklı panel yoksa pinli olmayanlar kapanır. Yalnız kendi pencerelerimize
+    /// gelen tuşlar buraya düşer; başka uygulamanın Escape'ine karışılmaz.
+    /// - Returns: `true` ise olay yutulur.
+    private func handleKeyDown(_ event: NSEvent) -> Bool {
+        guard event.keyCode == 53 else { return false }
+        if let window = event.window, let zone = presenter.zone(of: window) {
+            dismiss(zone)
+            return true
+        }
+        guard !state.isQuiescent else { return false }
+        dismissUnpinned()
+        return true
     }
 
     /// Fare hareketinin sıcak yolu. Ağır iş yok: en fazla bir ekran araması,
@@ -236,21 +271,26 @@ public final class ZoneManager {
         apply(state.pointerMoved(to: point, zone: zone, at: now))
     }
 
-    private func handleClick() {
+    /// Tıklama kuralları (popover dili):
+    /// - kenar şeridi → pinle / çöz
+    /// - panel gövdesi → hiçbir şey (modülün kendi düğmesidir)
+    /// - başka yer → pinli olmayan paneller kapanır
+    private func handleClick(inOwnWindow: Bool) {
         let point = NSEvent.mouseLocation
         let now = clock()
 
         if let hit = topology.hitTest(point) {
-            // Kenar şeridine tıklama tam jest: pinler, pinliyse çözer.
             lastScreen = hit.screen
             apply(state.clicked(in: hit.zone, at: now, allowsUnpin: true))
             return
         }
 
-        // Görünür panele tıklama pinler ama çözmez — modülün kendi düğmelerine
-        // basmak paneli kapatmamalı. Çözmek için kenar şeridine tıklanır.
-        guard let zone = presenter.zone(containing: point, includingPeek: true) else { return }
-        apply(state.clicked(in: zone, at: now, allowsUnpin: false))
+        if inOwnWindow || presenter.zone(containing: point, includingPeek: true) != nil {
+            return
+        }
+
+        guard !state.isQuiescent else { return }
+        dismissUnpinned()
     }
 
     // MARK: - Uygulama

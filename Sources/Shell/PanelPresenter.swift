@@ -151,6 +151,11 @@ public final class PanelPresenter {
         }
     }
 
+    /// Bir pencerenin ait olduğu zone (Escape gibi klavye olayları için).
+    public func zone(of window: NSWindow) -> Zone? {
+        panels.first { $0.value.window === window }?.key
+    }
+
     /// Noktanın üstünde bulunduğu görünür panelin zone'u. İmleç panelin üstündeyken
     /// zone'dan çıkmış sayılmaz — grace bu sayede tetiklenmez.
     /// - Parameter includingPeek: `true` ise peek şeridi de sayılır.

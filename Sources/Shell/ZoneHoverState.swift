@@ -216,6 +216,38 @@ public struct ZoneHoverState: Equatable, Sendable {
         return ZoneHoverOutcome(changes: changes, nextDeadline: nextDeadline())
     }
 
+    /// Bir zone'u imleçsiz, **pinlemeden** açar (agent bitti, dosya sürükleniyor).
+    /// İmleç panelin üstünde değilse `duration` sonra kendiliğinden kapanır; imleç
+    /// gelirse normal hover davranışı devralır. Pinli bir panele dokunmaz.
+    public mutating func reveal(
+        _ zone: Zone,
+        at time: TimeInterval,
+        holdFor duration: TimeInterval
+    ) -> ZoneHoverOutcome {
+        var changes: [ZoneHoverChange] = []
+        if phase(for: zone) != .pinned {
+            expand(zone, into: &changes)
+            if hoveredZone != zone {
+                graceDeadlines[zone] = time + duration
+            }
+        }
+        resolve(at: time, into: &changes)
+        return ZoneHoverOutcome(changes: changes, nextDeadline: nextDeadline())
+    }
+
+    /// Pinli olmayan tüm panelleri kapat (panel dışına tıklama, Escape).
+    public mutating func dismissUnpinned(at time: TimeInterval) -> ZoneHoverOutcome {
+        var changes: [ZoneHoverChange] = []
+        for zone in phases.keys.sorted(by: { $0.id < $1.id }) where phase(for: zone) != .pinned {
+            graceDeadlines[zone] = nil
+            set(.hidden, for: zone, into: &changes)
+        }
+        armedAt = nil
+        peekAt = nil
+        resolve(at: time, into: &changes)
+        return ZoneHoverOutcome(changes: changes, nextDeadline: nextDeadline())
+    }
+
     /// Tek bir zone'u kapat (modülün kendi kapatma isteği, ör. Escape). Pinli olsa
     /// da kapanır; imleç hâlâ zone'un üstündeyse yeniden tetiklenmesin diye sayaçlar
     /// sıfırlanır — kullanıcı çıkıp tekrar girmeden panel geri gelmez.
