@@ -39,6 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startContextEngine()
         agentHUD.start()
         sessionModule.start()
+        // Lisans: PerchPolarOrganizationID boşsa devre dışı, her şey free.
+        LicenseManager.shared.start()
+        // Sparkle: SUPublicEDKey boşsa veya DEBUG ise updater hiç başlamaz.
+        _ = UpdateController.shared
         PerchLog.app.info("Perch başladı")
     }
 
@@ -85,6 +89,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             action: #selector(openSettings),
             keyEquivalent: ","
         ).target = self
+        if UpdateController.shared.isEnabled {
+            menu.addItem(
+                withTitle: "Güncellemeleri Denetle…",
+                action: #selector(checkForUpdates),
+                keyEquivalent: ""
+            ).target = self
+        }
         menu.addItem(.separator())
         menu.addItem(
             withTitle: "Perch'ten Çık",
@@ -93,6 +104,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         item.menu = menu
         statusItem = item
+    }
+
+    @objc private func checkForUpdates() {
+        UpdateController.shared.checkForUpdates()
     }
 
     @objc private func openAccessibilitySettings() {
