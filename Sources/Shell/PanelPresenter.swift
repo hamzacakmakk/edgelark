@@ -43,15 +43,17 @@ struct PanelStageView: View {
         .accessibilityHidden(model.phase == .hidden)
     }
 
+    /// Cam yüzeyi modülün `PanelChrome`'u kurar; Shell ikinci bir yüzeyle sarmaz,
+    /// yoksa çift gölge ve çift kenar çıkar. Kenar bilgisi ortamdan iner ki
+    /// `PanelChrome` alt kenarda yığını aynalayabilsin.
     @ViewBuilder private var layer: some View {
         ZStack {
             model.peekContent
                 .opacity(model.phase == .peek ? 1 : 0)
-            PerchSurface(cornerRadius: Metrics.cornerOuter) {
-                model.expandedContent
-            }
-            .opacity(isExpanded ? 1 : 0)
+            model.expandedContent
+                .opacity(isExpanded ? 1 : 0)
         }
+        .perchScreenEdge(model.zone.edge)
     }
 
     private var isExpanded: Bool {
