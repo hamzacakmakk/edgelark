@@ -204,18 +204,29 @@ public final class AgentHUDModule: WorkspaceModule {
     /// yoklanır. Geri çekilme penceresi içindeki sağlayıcı atlanır (`force` yok),
     /// yani hızlı aç-kapa yoklama fırtınası üretmez.
     ///
-    /// Not: Providers kolu `refreshIfStale(olderThan:)` eklediğinde bu çağrı onunla
-    /// değiştirilecek; şimdilik `refreshAll`.
+    /// Panel açılınca kota 10 sn'den eskiyse tazelenir. Panel İLK açıldığında
+    /// sağlayıcılara bir kez keychain diyaloğu hakkı verilir (PLAN §5.10: izin
+    /// uygulama açılışında değil, kullanıcı ilgili yere geldiğinde istenir).
     public func panelWillAppear(on edge: ScreenEdge) {
         hostEdge = edge
-        Task { await store.refreshAll() }
+        let firstOpen = !hasOpenedPanelOnce
+        hasOpenedPanelOnce = true
+        Task {
+            if firstOpen {
+                await store.grantKeychainPrompt()
+            } else {
+                await store.refreshIfStale(olderThan: 10)
+            }
+        }
     }
+
+    @ObservationIgnored private var hasOpenedPanelOnce = false
 
     /// Son başarılı yoklamanın anı — eylem çubuğundaki "az önce / 24 sn önce" için.
     /// Tam tur bitmişse onun zamanı; yoksa görüntülerin en yenisi (önbellekten
     /// gelen eski okumalar dahil — "3 sa önce" dürüst bir cevaptır). Hiç yoksa `nil`.
     public var lastRefreshedAt: Date? {
-        if let sweep = store.lastSweepAt { return sweep }
+        if let sweep = store.lastRefreshedAt { return sweep }
         return store.snapshots.map(\.capturedAt).filter { $0 > .distantPast }.max()
     }
 
@@ -377,7 +388,8 @@ public final class AgentHUDModule: WorkspaceModule {
         } else {
             transientMessage = nil
         }
-        refresh(snapshot.providerID)
+        // Kullanıcı açıkça istedi: keychain diyaloğu (gerekiyorsa) bu tıklamayla çıkar.
+        Task { await store.grantKeychainPrompt() }
     }
 
     /// `needsAuth` düğmesinin başlığı.
