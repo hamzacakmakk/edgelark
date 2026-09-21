@@ -141,13 +141,38 @@ private struct ZoneSlotView: View {
     @State private var isTargeted = false
 
     private var descriptor: ModuleDescriptor? { model.descriptor(in: zone) }
+    /// Dock bu kenardaysa slot kullanılamaz; harita bunu "Dock" olarak gösterir.
+    private var isDock: Bool { ScreenTopology.isDockZone(zone) }
 
     /// Slot köşesi: ekranın 12 pt köşesinin içinde, sidebar simgeleriyle aynı dil.
     private let cornerRadius: CGFloat = 8
 
     var body: some View {
+        if isDock {
+            dockSlot
+        } else {
+            interactiveSlot
+        }
+    }
+
+    /// Dock'un yeri: seçilemez, sürüklenemez; simgesi söyler.
+    private var dockSlot: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(.quaternary)
+            .overlay {
+                Image(systemName: "dock.rectangle")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: size, height: size)
+            .help(String(localized: "Dock burada; bu kenar kullanılmaz"))
+            .accessibilityLabel(zone.localizedTitle)
+            .accessibilityValue(String(localized: "Dock"))
+    }
+
+    private var interactiveSlot: some View {
         let descriptor = descriptor
-        Button {
+        return Button {
             menu.present(
                 from: anchor.view,
                 modules: model.modules,

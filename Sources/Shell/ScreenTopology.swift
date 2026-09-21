@@ -132,6 +132,27 @@ public final class ScreenTopology {
 
     /// Ekran yapılandırması değişip yerleşim yeniden kurulduğunda çağrılır.
     public var onChange: (() -> Void)?
+    private var dockObserver: (any NSObjectProtocol)?
+
+    /// Dock'un yaslandığı kenar. O kenarın orta zone'u kullanılmaz: imleci oraya
+    /// itmek Dock'u çağırır, Perch araya girmez. Dock köşelere kadar uzanmaz;
+    /// köşe zone'ları kalır.
+    public private(set) var dockEdge: ScreenEdge = ScreenTopology.readDockEdge()
+
+    /// `com.apple.dock` tercihlerinden Dock konumu (`orientation`: bottom/left/right).
+    public static func readDockEdge() -> ScreenEdge {
+        let orientation = UserDefaults(suiteName: "com.apple.dock")?.string(forKey: "orientation") ?? "bottom"
+        switch orientation {
+        case "left": return .leading
+        case "right": return .trailing
+        default: return .bottom
+        }
+    }
+
+    /// Bir zone Dock'un yerinde mi (yerleşim haritası bunu "Dock" olarak gösterir).
+    public static func isDockZone(_ zone: Zone, dockEdge: ScreenEdge = readDockEdge()) -> Bool {
+        zone.anchor == .center && zone.edge == dockEdge && dockEdge != .top
+    }
 
     private var observer: (any NSObjectProtocol)?
 
@@ -143,6 +164,16 @@ public final class ScreenTopology {
             object: nil,
             queue: .main
         ) { [weak self] _ in
+        // Dock konumu değişince (Sistem Ayarları › Masaüstü ve Dock) zone'lar yeniden kurulur.
+        dockObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.dock.prefchanged"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { [weak self] in
+                guard let self else { return }
+                self.rebuild()
+                self.onChange?()
+            }
+        }
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.rebuild()
@@ -221,7 +252,8 @@ public final class ScreenTopology {
 
     /// Tüm ekranlar için zone dikdörtgenlerini yeniden hesaplar.
     public func rebuild() {
-        layouts = NSScreen.screens.map { Self.makeLayout(for: $0, metrics: metrics) }
+        dockEdge = Self.readDockEdge()
+        layouts = NSScreen.screens.map { Self.makeLayout(for: $0, metrics: metrics, dockEdge: dockEdge) }
         let count = layouts.count
         PerchLog.shell.debug("Ekran topolojisi kuruldu: \(count, privacy: .public) ekran")
     }
@@ -257,7 +289,7 @@ public final class ScreenTopology {
 
     // MARK: - Ekran başına geometri
 
-    private static func makeLayout(for screen: NSScreen, metrics: TopologyMetrics) -> ScreenLayout {
+    private static func makeLayout(for screen: NSScreen, metrics: TopologyMetrics, dockEdge: ScreenEdge) -> ScreenLayout {
         let frame = screen.frame
         let visible = screen.visibleFrame
 
@@ -291,8 +323,9 @@ public final class ScreenTopology {
             zones.append(ZoneLayout(zone: Zone(.top, anchor), triggerRect: trimmed))
         }
 
-        // Alt kenar.
+        // Alt kenar. Dock alttaysa orta zone yok — orası Dock'un.
         for anchor in [ZoneAnchor.start, .center, .end] {
+            if anchor == .center, dockEdge == .bottom { continue }
             let span = alongEdgeSpan(anchor: anchor, start: frame.minX, end: frame.maxX, metrics: metrics)
             let rect = CGRect(x: span.origin, y: frame.minY, width: span.length, height: thickness)
             zones.append(ZoneLayout(zone: Zone(.bottom, anchor), triggerRect: rect))
@@ -305,23 +338,27 @@ public final class ScreenTopology {
             end: frame.maxY - topInset,
             metrics: metrics
         )
-        zones.append(
-            ZoneLayout(
-                zone: Zone(.leading, .center),
-                triggerRect: CGRect(x: frame.minX, y: sideSpan.origin, width: thickness, height: sideSpan.length)
-            )
-        )
-        zones.append(
-            ZoneLayout(
-                zone: Zone(.trailing, .center),
-                triggerRect: CGRect(
-                    x: frame.maxX - thickness,
-                    y: sideSpan.origin,
-                    width: thickness,
-                    height: sideSpan.length
+        if dockEdge != .leading {
+            zones.append(
+                ZoneLayout(
+                    zone: Zone(.leading, .center),
+                    triggerRect: CGRect(x: frame.minX, y: sideSpan.origin, width: thickness, height: sideSpan.length)
                 )
             )
-        )
+        }
+        if dockEdge != .trailing {
+            zones.append(
+                ZoneLayout(
+                    zone: Zone(.trailing, .center),
+                    triggerRect: CGRect(
+                        x: frame.maxX - thickness,
+                        y: sideSpan.origin,
+                        width: thickness,
+                        height: sideSpan.length
+                    )
+                )
+            )
+        }
 
         // Hiçbir zone'a değmeyen iç bölge — hit-test'te erken çıkış için.
         let interior = CGRect(

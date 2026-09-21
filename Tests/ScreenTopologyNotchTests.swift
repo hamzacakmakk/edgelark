@@ -47,3 +47,24 @@ extension ScreenTopologyNotchTests {
         }
     }
 }
+
+extension ScreenTopologyNotchTests {
+    /// Dock'un kenarındaki orta zone kurulmaz; köşeler kalır.
+    @MainActor
+    func testDockEdgeCenterZoneIsAbsent() {
+        let topology = ScreenTopology.shared
+        topology.rebuild()
+        let dock = topology.dockEdge
+        for layout in topology.layouts {
+            let ids = Set(layout.zones.map(\.zone))
+            if dock != .top {
+                XCTAssertFalse(ids.contains(Zone(dock, .center)), "Dock kenarının orta zone'u olmamalı")
+            }
+            XCTAssertTrue(ids.contains(Zone(.bottom, .start)))
+            XCTAssertTrue(ids.contains(Zone(.bottom, .end)))
+        }
+        XCTAssertTrue(ScreenTopology.isDockZone(Zone(.bottom, .center), dockEdge: .bottom))
+        XCTAssertFalse(ScreenTopology.isDockZone(Zone(.bottom, .start), dockEdge: .bottom))
+        XCTAssertFalse(ScreenTopology.isDockZone(Zone(.top, .center), dockEdge: .top))
+    }
+}
