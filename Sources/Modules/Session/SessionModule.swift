@@ -256,7 +256,7 @@ private struct PlannedDurationPicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityLabel("Planlanan süre")
     }
 

@@ -108,6 +108,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
     private var actionRow: some View {
         HStack(spacing: Metrics.grid) { actions }
             .buttonStyle(.borderless)
+            .foregroundStyle(.primary)
             .font(.perchRowTitle)
             .frame(maxWidth: .infinity, minHeight: Metrics.actionBar, alignment: actionsAlignment)
             .padding(.horizontal, Metrics.gutter)
