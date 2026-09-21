@@ -74,10 +74,23 @@ public final class NotesModule: WorkspaceModule {
     @ObservationIgnored private var activeProject: Project?
     @ObservationIgnored private var autosaveTask: Task<Void, Never>?
     @ObservationIgnored private var workQueue: Task<Void, Never>?
+    @ObservationIgnored private var appendObserver: (any NSObjectProtocol)?
 
     public init(fileStore: FileStore = .shared, settings: PerchSettings = .shared) {
         self.fileStore = fileStore
         self.settings = settings
+
+        // Başka modüller (ör. Session özeti) nota metin ekletmek için bu bildirimi
+        // gönderir; Notes kimseyi tanımaz, yalnız metni alır.
+        appendObserver = NotificationCenter.default.addObserver(
+            forName: .perchNotesAppendRequest, object: nil, queue: .main
+        ) { [weak self] note in
+            let text = note.userInfo?[PerchSessionNotificationKey.text] as? String
+            MainActor.assumeIsolated {
+                guard let self, let text, !text.isEmpty else { return }
+                self.append(line: text)
+            }
+        }
 
         let directory = settings.notesDirectory
         enqueue { [weak self] in

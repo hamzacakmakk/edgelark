@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Omurga: hangi projede olduğumuzu bilir, tüm modülleri yeniden kapsamlandırır.
     private let contextEngine = ContextEngine()
     private let agentHUD = AgentHUDModule()
+    private let sessionModule = SessionModule()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -37,10 +38,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         zoneManager.start(promptForPermission: true)
         startContextEngine()
         agentHUD.start()
+        sessionModule.start()
         PerchLog.app.info("Perch başladı")
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        sessionModule.stop()
         agentHUD.stop()
         contextEngine.stop()
         zoneManager.stop()
@@ -63,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registry.register([
             agentHUD,
             NotesModule(),
+            sessionModule,
         ])
     }
 
