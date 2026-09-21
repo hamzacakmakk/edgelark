@@ -64,6 +64,10 @@ public final class MediaCoordinator {
     /// Panel kapalıyken yoklama aralığı.
     public var idleInterval: Duration = .seconds(10)
 
+    /// Görüntü her değiştiğinde çağrılır (modülün focus preset hafızası için).
+    /// Gözlem dışı: SwiftUI zaten `snapshot`'ı izler.
+    @ObservationIgnored public var onSnapshotChange: ((NowPlayingSnapshot?) -> Void)?
+
     // MARK: İç durum
 
     @ObservationIgnored private let players: [any MediaPlayer]
@@ -363,6 +367,7 @@ public final class MediaCoordinator {
         if next?.artworkCacheKey != previousKey || previousHadArtwork != nextHadArtwork {
             artworkImage = next?.artwork.flatMap(NSImage.init(data:))
         }
+        onSnapshotChange?(next)
     }
 
     private func fetchArtworkIfNeeded(for target: NowPlayingSnapshot, using player: any MediaPlayer) {
