@@ -289,10 +289,17 @@ struct ShelfRow: View {
 
     @ViewBuilder private var thumbnailView: some View {
         if let thumbnail {
+            let shape = RoundedRectangle(cornerRadius: Metrics.grid / 2, style: .continuous)
             Image(decorative: thumbnail, scale: displayScale)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: Metrics.grid / 2, style: .continuous))
+                .clipShape(shape)
+                // Beyaz zeminli ekran görüntüsü açık panelde kaybolmasın: saç teli kenar.
+                .overlay {
+                    if item.isOCRCandidate {
+                        shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: Metrics.hairline)
+                    }
+                }
         } else {
             Image(systemName: item.symbolName)
                 .symbolRenderingMode(.hierarchical)
