@@ -9,6 +9,9 @@ nonisolated public struct SessionTransition: Hashable, Sendable, Identifiable {
     /// Bildirim başlığında kullanılan sağlayıcı adı.
     public var providerDisplayName: String
     public var observedAt: Date
+    /// Oturumun bu geçişten önce kesintisiz `running` kaldığı süre; bilinmiyorsa `nil`.
+    /// Kısa turlar (kullanıcı sohbet ediyor) ile uzun agent koşularını ayırmak için.
+    public var runDuration: TimeInterval?
 
     public var id: String { "\(session.providerID.rawValue)/\(session.id)/\(newState.rawValue)" }
 
@@ -17,13 +20,15 @@ nonisolated public struct SessionTransition: Hashable, Sendable, Identifiable {
         previousState: SessionState,
         newState: SessionState,
         providerDisplayName: String,
-        observedAt: Date = .now
+        observedAt: Date = .now,
+        runDuration: TimeInterval? = nil
     ) {
         self.session = session
         self.previousState = previousState
         self.newState = newState
         self.providerDisplayName = providerDisplayName
         self.observedAt = observedAt
+        self.runDuration = runDuration
     }
 
     /// Kullanıcıyı ilgilendiren geçiş: koşan bir agent durdu.
@@ -66,6 +71,8 @@ public final class UsageStore {
     @ObservationIgnored private var sweepTask: Task<Void, Never>?
     @ObservationIgnored private var inFlight: [ProviderID: Task<Void, Never>] = [:]
     @ObservationIgnored private var knownStates: [String: SessionState] = [:]
+    /// Oturumun en son `running`'e geçtiği an — `SessionTransition.runDuration` için.
+    @ObservationIgnored private var runningSince: [String: Date] = [:]
     @ObservationIgnored private var watcher: AgentFileWatcher?
 
     /// - Parameters:
@@ -245,13 +252,19 @@ public final class UsageStore {
             seen.insert(key)
             let previous = knownStates[key]
             knownStates[key] = session.state
+            if session.state == .running, previous != .running {
+                runningSince[key] = snapshot.capturedAt
+            }
             guard let previous, previous != session.state else { continue }
+            let runDuration = runningSince[key].map { snapshot.capturedAt.timeIntervalSince($0) }
+            if session.state != .running { runningSince[key] = nil }
             let transition = SessionTransition(
                 session: session,
                 previousState: previous,
                 newState: session.state,
                 providerDisplayName: displayName,
-                observedAt: snapshot.capturedAt
+                observedAt: snapshot.capturedAt,
+                runDuration: runDuration
             )
             onSessionTransition?(transition)
         }
@@ -259,6 +272,7 @@ public final class UsageStore {
         let prefix = "\(snapshot.providerID.rawValue)/"
         for key in knownStates.keys where key.hasPrefix(prefix) && !seen.contains(key) {
             knownStates[key] = nil
+            runningSince[key] = nil
         }
     }
 

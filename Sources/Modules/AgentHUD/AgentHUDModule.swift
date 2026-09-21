@@ -60,7 +60,16 @@ public final class AgentHUDPreferences {
             Keys.autoExpandOnSessionEnd: true,
             Keys.activateHostAppOnSessionEnd: false,
             Keys.playSound: false,
+            Keys.minimumRunSecondsForWaitingAlert: 45,
         ])
+    }
+
+    /// "Girdi bekliyor" uyarısı için oturumun en az kaç saniye koşmuş olması gerekir.
+    /// Kullanıcı Claude Code ile sohbet ederken her turn sonu `idle`'a düşer; kısa
+    /// turlar uyarı üretmesin, yalnız uzun agent koşuları üretsin.
+    public var minimumRunSecondsForWaitingAlert: TimeInterval {
+        get { access(keyPath: \.minimumRunSecondsForWaitingAlert); return defaults.double(forKey: Keys.minimumRunSecondsForWaitingAlert) }
+        set { withMutation(keyPath: \.minimumRunSecondsForWaitingAlert) { defaults.set(newValue, forKey: Keys.minimumRunSecondsForWaitingAlert) } }
     }
 
     /// `UserDefaults` anahtarları — Ayarlar paneli (Faz 5) aynılarını yazar.
@@ -68,6 +77,7 @@ public final class AgentHUDPreferences {
         public static let notifyOnSessionEnd = "perch.agentHUD.notifyOnSessionEnd"
         public static let autoExpandOnSessionEnd = "perch.agentHUD.autoExpandOnSessionEnd"
         public static let activateHostAppOnSessionEnd = "perch.agentHUD.activateHostAppOnSessionEnd"
+        public static let minimumRunSecondsForWaitingAlert = "perch.agentHUD.minimumRunSecondsForWaitingAlert"
         public static let playSound = "perch.agentHUD.playSound"
     }
 
@@ -179,6 +189,24 @@ public final class AgentHUDModule: WorkspaceModule {
         }
     }
 
+    /// Gürültü filtresi. Uyarı üretmeyen durumlar:
+    /// - kısa bir turdan sonra girdi beklemeye geçiş (kullanıcı zaten sohbet ediyor)
+    /// - oturumu barındıran uygulama ön planda (kullanıcı zaten bakıyor)
+    private func shouldAlert(for transition: SessionTransition) -> Bool {
+        if transition.newState == .waitingForInput,
+           let ran = transition.runDuration,
+           ran < preferences.minimumRunSecondsForWaitingAlert {
+            PerchLog.ui.debug("Kısa tur (\(Int(ran), privacy: .public) s) — uyarı yok: \(transition.session.title, privacy: .public)")
+            return false
+        }
+        if let host = transition.session.hostBundleID,
+           host == context.frontmostBundleID {
+            PerchLog.ui.debug("Barındıran uygulama ön planda — uyarı yok: \(transition.session.title, privacy: .public)")
+            return false
+        }
+        return true
+    }
+
     // MARK: Sıralama ve vurgu
 
     /// Aktif projenin kökü — `contextDidChange` ile gelir.
@@ -255,6 +283,7 @@ public final class AgentHUDModule: WorkspaceModule {
     /// (istenirse) uygulamayı öne alma.
     private func handle(_ transition: SessionTransition) {
         guard transition.isCompletion else { return }
+        guard shouldAlert(for: transition) else { return }
         PerchLog.ui.info(
             """
             Oturum durumu değişti: \(transition.session.title, privacy: .public) \
