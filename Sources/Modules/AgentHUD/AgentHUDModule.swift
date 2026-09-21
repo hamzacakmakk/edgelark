@@ -1,0 +1,310 @@
+import AppKit
+import Observation
+import SwiftUI
+
+// MARK: - Shell sözleşmesi
+
+public extension Notification.Name {
+    /// Bir modül, panelinin açılmasını istiyor.
+    ///
+    /// Shell bunu dinler ve ilgili modülün panelini `expanded` aşamasına getirir.
+    /// Modül Shell'i **doğrudan çağırmaz**; tek bağ bu bildirimdir.
+    ///
+    /// `userInfo`:
+    /// - ``PerchNotificationKey/moduleID``: `ModuleID.rawValue` (String)
+    /// - ``PerchNotificationKey/reason``: neden açıldığı (String)
+    /// - ``PerchNotificationKey/sessionID``: varsa ilgili oturum (String)
+    static let perchModuleRequestsExpand =
+        Notification.Name("com.hamzacakmak.perch.module.requestsExpand")
+
+    /// Bir agent oturumu koşmayı bıraktı (bitti ya da girdi bekliyor).
+    ///
+    /// Bilgilendirmedir: Session ve Günün Özeti modülleri de bunu dinleyebilir.
+    ///
+    /// `userInfo`: ``PerchNotificationKey`` altındaki `providerID`, `sessionID`,
+    /// `projectPath`, `state`, `title`, `hostBundleID`.
+    static let perchAgentSessionDidFinish =
+        Notification.Name("com.hamzacakmak.perch.agent.sessionDidFinish")
+}
+
+/// ``Notification/userInfo`` anahtarları. Değerlerin tamamı `String`'dir —
+/// bildirimler süreç içi ama aktörler arası geçtiği için basit tutulur.
+nonisolated public enum PerchNotificationKey {
+    public static let moduleID = "moduleID"
+    public static let reason = "reason"
+    public static let providerID = "providerID"
+    public static let sessionID = "sessionID"
+    public static let projectPath = "projectPath"
+    public static let state = "state"
+    public static let title = "title"
+    public static let hostBundleID = "hostBundleID"
+}
+
+/// ``Notification/Name/perchModuleRequestsExpand`` için standart gerekçeler.
+nonisolated public enum PerchExpandReason {
+    /// Bir agent oturumu bitti.
+    public static let agentSessionFinished = "agent-session-finished"
+    /// Bir agent kullanıcıdan girdi bekliyor.
+    public static let agentSessionWaiting = "agent-session-waiting"
+}
+
+// MARK: - Tercihler
+
+/// Agent HUD'ın kullanıcı tercihleri.
+///
+/// Varsayılanlar `PLAN.md` bölüm 5 madde 9'a uyar: **ses kapalı**. Bildirim ve
+/// otomatik genişletme açık, uygulamayı öne alma kapalı — kullanıcının
+/// odağını izinsiz çalmayız.
+@MainActor
+@Observable
+public final class AgentHUDPreferences {
+    public static let shared = AgentHUDPreferences()
+
+    @ObservationIgnored private let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        defaults.register(defaults: [
+            Keys.notifyOnSessionEnd: true,
+            Keys.autoExpandOnSessionEnd: true,
+            Keys.activateHostAppOnSessionEnd: false,
+            Keys.playSound: false,
+        ])
+    }
+
+    /// `UserDefaults` anahtarları — Ayarlar paneli (Faz 5) aynılarını yazar.
+    public enum Keys {
+        public static let notifyOnSessionEnd = "perch.agentHUD.notifyOnSessionEnd"
+        public static let autoExpandOnSessionEnd = "perch.agentHUD.autoExpandOnSessionEnd"
+        public static let activateHostAppOnSessionEnd = "perch.agentHUD.activateHostAppOnSessionEnd"
+        public static let playSound = "perch.agentHUD.playSound"
+    }
+
+    /// Oturum bittiğinde sistem bildirimi gönder. Varsayılan: **açık**.
+    public var notifyOnSessionEnd: Bool {
+        get { access(keyPath: \.notifyOnSessionEnd); return defaults.bool(forKey: Keys.notifyOnSessionEnd) }
+        set { withMutation(keyPath: \.notifyOnSessionEnd) { defaults.set(newValue, forKey: Keys.notifyOnSessionEnd) } }
+    }
+
+    /// Oturum bittiğinde paneli otomatik genişlet. Varsayılan: **açık**.
+    public var autoExpandOnSessionEnd: Bool {
+        get { access(keyPath: \.autoExpandOnSessionEnd); return defaults.bool(forKey: Keys.autoExpandOnSessionEnd) }
+        set { withMutation(keyPath: \.autoExpandOnSessionEnd) { defaults.set(newValue, forKey: Keys.autoExpandOnSessionEnd) } }
+    }
+
+    /// Oturum bittiğinde ilgili uygulamayı öne al. Varsayılan: **kapalı**.
+    public var activateHostAppOnSessionEnd: Bool {
+        get {
+            access(keyPath: \.activateHostAppOnSessionEnd)
+            return defaults.bool(forKey: Keys.activateHostAppOnSessionEnd)
+        }
+        set {
+            withMutation(keyPath: \.activateHostAppOnSessionEnd) {
+                defaults.set(newValue, forKey: Keys.activateHostAppOnSessionEnd)
+            }
+        }
+    }
+
+    /// Bildirim sesi. Varsayılan: **kapalı** (`PLAN.md` bölüm 5, madde 9).
+    public var playSound: Bool {
+        get { access(keyPath: \.playSound); return defaults.bool(forKey: Keys.playSound) }
+        set { withMutation(keyPath: \.playSound) { defaults.set(newValue, forKey: Keys.playSound) } }
+    }
+}
+
+// MARK: - Modül
+
+/// Agent HUD — Perch'in ilk kancası.
+///
+/// Peek'te sağlayıcı başına küçük halkalar; açıkken sağlayıcı satırları,
+/// kalan yüzde, reset geri sayımı ve altında koşan oturumlar. Codenotch'tan
+/// farkı budur: yalnız limit değil, **hangi agent hangi projede hâlâ koşuyor**.
+@MainActor
+@Observable
+public final class AgentHUDModule: WorkspaceModule {
+
+    // MARK: WorkspaceModule
+
+    public static let id = ModuleID.agentHUD
+    public let title = "Agent'lar"
+    public let symbolName = "circle.hexagongrid"
+    public let preferredZones: [Zone] = [Zone(.top, .center)]
+    public let intrinsicSize: PanelSize = .regular
+
+    public var peekView: AnyView { AnyView(AgentHUDPeekView(module: self)) }
+    public var expandedView: AnyView { AnyView(AgentHUDPanelView(module: self)) }
+
+    // MARK: Durum
+
+    /// Kullanım verisinin tek kaynağı.
+    public let store: UsageStore
+    /// Context Engine'den gelen son bağlam.
+    public private(set) var context: WorkContext = .unknown
+    /// Panelde geçici olarak gösterilen kullanıcı mesajı (ör. "komut kopyalandı").
+    public private(set) var transientMessage: String?
+
+    @ObservationIgnored private let preferences: AgentHUDPreferences
+    @ObservationIgnored private let notifier: SessionNotifier
+    @ObservationIgnored private let center: NotificationCenter
+
+    public init(
+        store: UsageStore = UsageStore(),
+        preferences: AgentHUDPreferences = .shared,
+        notifier: SessionNotifier = .shared,
+        notificationCenter: NotificationCenter = .default
+    ) {
+        self.store = store
+        self.preferences = preferences
+        self.notifier = notifier
+        self.center = notificationCenter
+        store.onSessionTransition = { [weak self] transition in
+            self?.handle(transition)
+        }
+    }
+
+    /// Modülü çalıştırır: bildirim izni istenir, yoklama başlar.
+    public func start() {
+        notifier.prepare()
+        store.start()
+    }
+
+    /// Modülü durdurur.
+    public func stop() {
+        store.stop()
+    }
+
+    public func contextDidChange(_ context: WorkContext) {
+        self.context = context
+    }
+
+    public func handle(_ intent: ModuleIntent) async {
+        switch intent {
+        case .primary, .refresh:
+            await store.refreshAll()
+        case .named(let name) where name.hasPrefix("refresh:"):
+            await store.refresh(ProviderID(String(name.dropFirst("refresh:".count))), force: true)
+        case .named, .text:
+            break
+        }
+    }
+
+    // MARK: Sıralama ve vurgu
+
+    /// Aktif projenin kökü — `contextDidChange` ile gelir.
+    public var activeProjectRoot: URL? { context.project?.root }
+
+    /// Bir görüntünün oturumlarını panel sırasına sokar:
+    /// **aktif projeye ait olanlar en üstte**, sonra koşanlar, sonra son etkinlik.
+    public func orderedSessions(in snapshot: ProviderSnapshot) -> [AgentSession] {
+        let root = activeProjectRoot
+        return snapshot.sessions.sorted { lhs, rhs in
+            let leftActive = lhs.belongs(to: root)
+            let rightActive = rhs.belongs(to: root)
+            if leftActive != rightActive { return leftActive }
+            let leftRank = Self.rank(lhs.state)
+            let rightRank = Self.rank(rhs.state)
+            if leftRank != rightRank { return leftRank < rightRank }
+            return lhs.updatedAt > rhs.updatedAt
+        }
+    }
+
+    /// Satır aktif projeye ait mi? Vurgulama buna bakar.
+    public func isHighlighted(_ session: AgentSession) -> Bool {
+        session.belongs(to: activeProjectRoot)
+    }
+
+    private static func rank(_ state: SessionState) -> Int {
+        switch state {
+        case .running: 0
+        case .waitingForInput: 1
+        case .finished: 2
+        }
+    }
+
+    // MARK: Eylemler
+
+    /// Tek bir sağlayıcıyı yeniden yoklar (satıra tıklama).
+    public func refresh(_ id: ProviderID) {
+        Task { await store.refresh(id, force: true) }
+    }
+
+    /// `needsAuth` satırındaki eylem düğmesi.
+    ///
+    /// İpucu metninde ters tırnak içinde bir komut varsa panoya kopyalanır;
+    /// yoksa yalnız yeniden yoklama yapılır. Perch kullanıcının terminaline
+    /// izinsiz komut yazmaz.
+    public func performAuthAction(for snapshot: ProviderSnapshot) {
+        if let command = Self.command(in: snapshot.authHint) {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(command, forType: .string)
+            transientMessage = "`\(command)` panoya kopyalandı"
+        } else {
+            transientMessage = nil
+        }
+        refresh(snapshot.providerID)
+    }
+
+    /// `needsAuth` düğmesinin başlığı.
+    public func authActionTitle(for snapshot: ProviderSnapshot) -> String {
+        Self.command(in: snapshot.authHint) == nil ? "Yeniden dene" : "Komutu kopyala"
+    }
+
+    /// İpucu metnindeki ters tırnaklı komutu çıkarır.
+    static func command(in hint: String?) -> String? {
+        guard let hint else { return nil }
+        let parts = hint.split(separator: "`", omittingEmptySubsequences: false)
+        guard parts.count >= 3 else { return nil }
+        let command = String(parts[1]).trimmingCharacters(in: .whitespaces)
+        return command.isEmpty ? nil : command
+    }
+
+    // MARK: Oturum geçişleri
+
+    /// Bir oturum koşmayı bıraktığında: bildirim + panel genişletme isteği +
+    /// (istenirse) uygulamayı öne alma.
+    private func handle(_ transition: SessionTransition) {
+        guard transition.isCompletion else { return }
+        PerchLog.ui.info(
+            """
+            Oturum durumu değişti: \(transition.session.title, privacy: .public) \
+            \(transition.previousState.rawValue, privacy: .public) → \
+            \(transition.newState.rawValue, privacy: .public)
+            """
+        )
+
+        notifier.notify(transition)
+
+        center.post(
+            name: .perchAgentSessionDidFinish,
+            object: nil,
+            userInfo: [
+                PerchNotificationKey.providerID: transition.session.providerID.rawValue,
+                PerchNotificationKey.sessionID: transition.session.id,
+                PerchNotificationKey.projectPath: transition.session.projectPath ?? "",
+                PerchNotificationKey.state: transition.newState.rawValue,
+                PerchNotificationKey.title: transition.session.title,
+                PerchNotificationKey.hostBundleID: transition.session.hostBundleID ?? "",
+            ]
+        )
+
+        if preferences.autoExpandOnSessionEnd {
+            center.post(
+                name: .perchModuleRequestsExpand,
+                object: nil,
+                userInfo: [
+                    PerchNotificationKey.moduleID: Self.id.rawValue,
+                    PerchNotificationKey.reason: transition.newState == .finished
+                        ? PerchExpandReason.agentSessionFinished
+                        : PerchExpandReason.agentSessionWaiting,
+                    PerchNotificationKey.sessionID: transition.session.id,
+                ]
+            )
+        }
+
+        if preferences.activateHostAppOnSessionEnd,
+           let bundleID = transition.session.hostBundleID {
+            let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            running.first?.activate()
+        }
+    }
+}
