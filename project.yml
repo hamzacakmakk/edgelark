@@ -51,6 +51,11 @@ targets:
         ENABLE_USER_SELECTED_FILES: readwrite
         COMBINE_HIDPI_IMAGES: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+      configs:
+        # Debug ayrı kimlik: TCC (Erişilebilirlik) kayıtları release ile karışmaz,
+        # geliştirme sırasında bozulan kayıt ürünü etkilemez.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.perch.debug
 
   PerchTests:
     type: bundle.unit-test

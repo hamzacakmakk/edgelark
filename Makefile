@@ -15,7 +15,7 @@ build: gen
 
 # Uygulama sabit bir yoldan çalışır: macOS Erişilebilirlik iznini imza + yol ile
 # eşler; build klasöründen açmak her derlemede izni bozabiliyordu.
-INSTALL_PATH := $(HOME)/Applications/$(APP).app
+INSTALL_PATH := $(HOME)/Applications/$(APP)\ Dev.app
 
 run: build
 	@pkill -x $(APP) || true
