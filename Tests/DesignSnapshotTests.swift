@@ -328,6 +328,38 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         try await SnapshotSupport.panel(emptyModule, name: "shelf-empty", edge: .trailing)
         try await SnapshotSupport.peek(emptyModule.peekView, name: "shelf-peek-empty", edge: .trailing)
     }
+
+    /// Yeni ekran görüntüsü: satırda küçük resim + OCR'ın ilk satırı, peek'te "yeni"
+    /// rozeti. OCR gerçek Vision değil, sabit metin döndüren sahte tanıyıcı.
+    @MainActor
+    func testShelfScreenshotOCRSnapshots() async throws {
+        let directory = try SnapshotSupport.temporaryDirectory()
+        let shot = directory.appending(path: "Ekran Resmi 2026-09-21 14.32.05.png")
+        let png = try XCTUnwrap(ShelfOCRTestImage.png(lines: ["Build succeeded in 42.7 s", "0 errors, 2 warnings"]))
+        try png.write(to: shot)
+        let ocr = ShelfOCR { _ in
+            [ShelfOCR.Fragment("Build succeeded in 42.7 s", boundingBox: CGRect(x: 0.03, y: 0.8, width: 0.6, height: 0.1)),
+             ShelfOCR.Fragment("0 errors, 2 warnings", boundingBox: CGRect(x: 0.03, y: 0.55, width: 0.5, height: 0.1))]
+        }
+        let module = ShelfModule(
+            store: ShelfStore(directory: directory.appending(path: "shelf", directoryHint: .isDirectory)),
+            settings: PerchSettings(defaults: SnapshotSupport.isolatedDefaults()),
+            ocr: ocr,
+            center: NotificationCenter()
+        )
+        module.add(.text("Toplantı notu: peek rozetleri tek stile insin."))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.add(.link(URL(string: "https://developer.apple.com/documentation/vision")!), title: "Vision")
+        await module.awaitPendingWork()
+        let item = await module.ingestScreenshot(at: shot)
+        XCTAssertNotNil(item)
+        await module.awaitPendingOCR()
+        XCTAssertEqual(module.items.first?.subtitle, "Build succeeded in 42.7 s")
+        XCTAssertNotNil(module.freshScreenshotID)
+
+        try await SnapshotSupport.panel(module, name: "shelf-screenshot-ocr", edge: .trailing)
+        try await SnapshotSupport.peek(module.peekView, name: "shelf-peek-new-screenshot", edge: .trailing)
+    }
 }
 
 // MARK: - Çizim yardımcıları
