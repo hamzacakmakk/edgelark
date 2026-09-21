@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let contextEngine = ContextEngine()
     private let agentHUD = AgentHUDModule()
     private let sessionModule = SessionModule()
+    private let nowPlaying = NowPlayingModule()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -39,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startContextEngine()
         agentHUD.start()
         sessionModule.start()
+        nowPlaying.start()
         // Lisans: PerchPolarOrganizationID boşsa devre dışı, her şey free.
         LicenseManager.shared.start()
         // Sparkle: SUPublicEDKey boşsa veya DEBUG ise updater hiç başlamaz.
@@ -47,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        nowPlaying.stop()
         sessionModule.stop()
         agentHUD.stop()
         contextEngine.stop()
@@ -71,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             agentHUD,
             NotesModule(),
             sessionModule,
+            nowPlaying,
         ])
     }
 
