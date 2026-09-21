@@ -35,6 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let sessionModule = SessionModule()
     private let nowPlaying = NowPlayingModule()
     private let shelf = ShelfModule()
+    private let clipboard = ClipboardModule()
+    private let calendarModule = CalendarModule()
     // Finder'dan kenara sürükleyince Raf'ı açar; AX izni gerekmez.
     private let dragReveal = DragReveal()
 
@@ -42,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) lazy var settingsModel = SettingsModel(
         registry: registry,
         settings: .shared,
-        modules: [agentHUD, notes, sessionModule, nowPlaying, shelf]
+        modules: [agentHUD, notes, sessionModule, nowPlaying, shelf, clipboard, calendarModule]
     )
     private var onboarding: OnboardingController?
 
@@ -62,6 +64,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         agentHUD.start()
         sessionModule.start()
         nowPlaying.start()
+        clipboard.start()
+        // Yalnız izin durumunu okur; izin paneli ilk açılışta istenir.
+        calendarModule.start()
         dragReveal.start()
         // Lisans: PerchPolarOrganizationID boşsa devre dışı, her şey free.
         LicenseManager.shared.start()
@@ -107,6 +112,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         dragReveal.stop()
+        calendarModule.stop()
+        clipboard.stop()
         nowPlaying.stop()
         sessionModule.stop()
         agentHUD.stop()
@@ -134,6 +141,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sessionModule,
             nowPlaying,
             shelf,
+            clipboard,
+            calendarModule,
         ])
     }
 

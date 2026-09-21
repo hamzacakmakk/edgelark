@@ -31,8 +31,13 @@ run: build
 	@echo "→ $(INSTALL_PATH) başlatıldı"
 
 test: gen
-	@xcodebuild -project $(APP).xcodeproj -scheme $(APP) -configuration Debug \
-		-derivedDataPath $(BUILD_DIR) test
+	@mkdir -p $(BUILD_DIR)
+	@if xcodebuild -project $(APP).xcodeproj -scheme $(APP) -configuration Debug \
+		-derivedDataPath $(BUILD_DIR) test > $(BUILD_DIR)/test.log 2>&1; then \
+		grep -E "Test run with|Executed [0-9]+ tests, with|TEST SUCCEEDED" $(BUILD_DIR)/test.log | sort -u | tail -3; \
+	else \
+		grep -E "error:|failed \(|✘|TEST FAILED" $(BUILD_DIR)/test.log | head -20; exit 1; \
+	fi
 
 sign: build
 	@./Scripts/sign-local.sh $(APP_PATH)

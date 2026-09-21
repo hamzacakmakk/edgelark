@@ -395,6 +395,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         await emptyModule.awaitPendingWork()
         try await SnapshotSupport.panel(emptyModule, name: "clipboard-empty", edge: .bottom)
         try await SnapshotSupport.peek(emptyModule.peekView, name: "clipboard-peek-empty", edge: .bottom)
+    }
 
     // MARK: Takvim
 
