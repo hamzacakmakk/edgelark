@@ -1,0 +1,27 @@
+# Xcode — project dosyası XcodeGen ile üretilir, repoya girmez
+*.xcodeproj
+*.xcworkspace
+!*.xcworkspace/contents.xcworkspacedata
+xcuserdata/
+DerivedData/
+build/
+.build/
+*.xcuserstate
+
+# Swift Package Manager
+.swiftpm/
+Package.resolved
+
+# macOS
+.DS_Store
+
+# Dağıtım
+*.dmg
+*.zip
+dist/
+Scripts/*.local.sh
+
+# Gizli
+.env
+*.p12
+*.provisionprofile
