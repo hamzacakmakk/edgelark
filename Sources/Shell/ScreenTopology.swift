@@ -278,7 +278,11 @@ public final class ScreenTopology {
         let topBandY = frame.maxY - thickness
         for anchor in [ZoneAnchor.start, .center, .end] {
             if anchor == .center, let notch {
-                zones.append(ZoneLayout(zone: Zone(.top, .center), triggerRect: notch))
+                // Notch'un kendisi + iki yanındaki menü çubuğu boşluğu, tam yükseklik.
+                // "Üst orta" notch'tan geniştir; kullanıcı 20 pt sağa itince de gelsin.
+                let span = alongEdgeSpan(anchor: .center, start: frame.minX, end: frame.maxX, metrics: metrics)
+                let band = CGRect(x: span.origin, y: frame.maxY - topInset, width: span.length, height: topInset)
+                zones.append(ZoneLayout(zone: Zone(.top, .center), triggerRect: band.union(notch)))
                 continue
             }
             let span = alongEdgeSpan(anchor: anchor, start: frame.minX, end: frame.maxX, metrics: metrics)

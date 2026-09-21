@@ -42,6 +42,11 @@ public final class ZoneManager {
     private var globalMonitor: Any?
     private var localMonitor: Any?
     private var tickTimer: Timer?
+    /// macOS, imleç menü çubuğu veya notch üzerindeyken `mouseMoved` iletmez; son
+    /// olay menü çubuğunun hemen altında kalır ve zone'a giriş hiç duyulmaz. İmleç
+    /// bir kenara yaklaşınca konum kısa aralıkla doğrudan okunur.
+    private var proximityTimer: Timer?
+    private let edgeProximity: CGFloat = 48
     private var cancelPermissionWatch: (() -> Void)?
     private var lastScreen: ScreenLayout?
 
@@ -221,6 +226,32 @@ public final class ZoneManager {
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
         globalMonitor = nil
         localMonitor = nil
+        proximityTimer?.invalidate()
+        proximityTimer = nil
+    }
+
+    // MARK: - Kenar yakınlığı yoklaması
+
+    private func updateProximityPolling(for point: CGPoint) {
+        let near = isNearEdge(point)
+        if near, proximityTimer == nil {
+            let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { _ in
+                MainActor.assumeIsolated { [weak self] in self?.handleMove() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            proximityTimer = timer
+        } else if !near, let timer = proximityTimer, state.isQuiescent {
+            timer.invalidate()
+            proximityTimer = nil
+        }
+    }
+
+    private func isNearEdge(_ point: CGPoint) -> Bool {
+        guard let frame = topology.layout(containing: point)?.frame else { return false }
+        return point.y >= frame.maxY - edgeProximity
+            || point.y <= frame.minY + edgeProximity
+            || point.x <= frame.minX + edgeProximity
+            || point.x >= frame.maxX - edgeProximity
     }
 
     private func handle(_ event: NSEvent) {
@@ -252,6 +283,7 @@ public final class ZoneManager {
     private func handleMove() {
         let point = NSEvent.mouseLocation
         let now = clock()
+        updateProximityPolling(for: point)
 
         var zone: Zone?
         if let hit = topology.hitTest(point) {

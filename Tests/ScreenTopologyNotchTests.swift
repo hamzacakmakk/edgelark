@@ -31,3 +31,19 @@ nonisolated final class ScreenTopologyNotchTests: XCTestCase {
         }
     }
 }
+
+extension ScreenTopologyNotchTests {
+    /// Notch'lu ekranda üst-orta tetikleyici notch'tan geniştir ve notch'u kapsar.
+    @MainActor
+    func testTopCenterCoversNotchAndCenterBand() {
+        let topology = ScreenTopology.shared
+        topology.rebuild()
+        for layout in topology.layouts {
+            guard let notch = layout.notchRect,
+                  let top = layout.zones.first(where: { $0.zone == Zone(.top, .center) }) else { continue }
+            XCTAssertTrue(top.triggerRect.contains(notch), "üst-orta notch'u kapsamalı")
+            XCTAssertGreaterThanOrEqual(top.triggerRect.width, 260 - 0.5)
+            XCTAssertEqual(top.triggerRect.height, layout.topInset, accuracy: 0.5)
+        }
+    }
+}
