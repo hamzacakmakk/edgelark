@@ -116,9 +116,10 @@ public final class UsageStore {
     /// testler sağlayıcıları yerel/sahte kaynaklarla kurar.
     public static func defaultProviders() -> [any UsageProvider] {
         let claudeRoot = PerchPaths.home.appendingPathComponent(".claude", isDirectory: true)
+        let codexRoot = PerchPaths.home.appendingPathComponent(".codex", isDirectory: true)
         return [
             ClaudeCodeProvider(root: claudeRoot, official: .live(configDirectory: claudeRoot)),
-            CodexProvider(),
+            CodexProvider(root: codexRoot, official: .live(root: codexRoot)),
             CursorProvider(),
             CopilotProvider(),
         ]

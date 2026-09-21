@@ -235,15 +235,17 @@ nonisolated public enum CodexParsing {
 
 // MARK: - Sağlayıcı
 
-/// Codex kullanımını `~/.codex/` altındaki yerel rollout kayıtlarından okur.
+/// Codex kullanımı: **kota ChatGPT ucundan canlı, oturumlar `~/.codex/` rollout'larından.**
 ///
-/// Sadakat `.derived`: yüzdeler OpenAI'ın kendi yanıtından gelir ama belgelenmiş
-/// bir API'den değil, diske düşmüş bir olay kaydından okunur. Kayıt eskiyse
-/// sayı **eski** işaretiyle gösterilir, tazelenmiş gibi davranılmaz.
+/// - `official` verilmişse limitler `GET /wham/usage`'dan gelir (`auth.json`
+///   belirteciyle) → `.official`. Codex çalışmasa da sayı günceldir.
+/// - `official` yoksa, API anahtarı modundaysa ya da uca ulaşılamıyorsa rollout
+///   kayıtlarındaki `rate_limits` bloğu okunur → `.derived`. Yüzdeler yine
+///   OpenAI'ındır ama diske düşmüş bir kopyadır; eskiyse **eski** işaretlenir.
 nonisolated public struct CodexProvider: UsageProvider {
     public static let id = ProviderID.codex
     public let displayName = "Codex"
-    public let fidelity = Fidelity.derived
+    public var fidelity: Fidelity { official == nil ? .derived : .official }
 
     /// `~/.codex` kökü.
     public let root: URL
@@ -251,17 +253,21 @@ nonisolated public struct CodexProvider: UsageProvider {
     public let stalenessHorizon: TimeInterval
     /// Biten oturumların listede kalma süresi.
     public let finishedRetention: TimeInterval
+    /// Resmî kota kaynağı; `nil` ise yalnız rollout (testlerin varsayılanı).
+    public let official: CodexOfficialQuota?
     private let clock: @Sendable () -> Date
 
     public init(
         root: URL = PerchPaths.home.appendingPathComponent(".codex", isDirectory: true),
         stalenessHorizon: TimeInterval = 30 * 60,
         finishedRetention: TimeInterval = 30 * 60,
+        official: CodexOfficialQuota? = nil,
         clock: @escaping @Sendable () -> Date = { .now }
     ) {
         self.root = root
         self.stalenessHorizon = stalenessHorizon
         self.finishedRetention = finishedRetention
+        self.official = official
         self.clock = clock
     }
 
@@ -297,16 +303,6 @@ nonisolated public struct CodexProvider: UsageProvider {
             pathExtension: "jsonl",
             limit: 8
         )
-        guard !rollouts.isEmpty else {
-            return ProviderSnapshot(
-                providerID: Self.id,
-                fidelity: fidelity,
-                status: .ok,
-                sessions: [],
-                capturedAt: now,
-                note: "Henüz oturum kaydı yok."
-            )
-        }
 
         var sessions: [AgentSession] = []
         var newest: CodexRateLimits?
@@ -354,28 +350,80 @@ nonisolated public struct CodexProvider: UsageProvider {
             )
         }
 
-        guard let newest else {
-            return ProviderSnapshot(
+        let ordered = sessions.sorted { $0.updatedAt > $1.updatedAt }
+
+        func snapshot(
+            fidelity: Fidelity,
+            status: ProviderStatus,
+            limits: [UsageLimit],
+            note: String?,
+            authHint: String? = nil
+        ) -> ProviderSnapshot {
+            ProviderSnapshot(
                 providerID: Self.id,
                 fidelity: fidelity,
-                status: .error("Rollout kayıtlarında `rate_limits` bulunamadı — şema değişmiş olabilir."),
-                sessions: sessions.sorted { $0.updatedAt > $1.updatedAt },
-                capturedAt: now
+                status: status,
+                limits: limits,
+                sessions: ordered,
+                capturedAt: now,
+                note: note,
+                authHint: authHint
             )
         }
 
-        let age = now.timeIntervalSince(newest.observedAt)
-        let status: ProviderStatus = age > stalenessHorizon ? .stale(since: newest.observedAt) : .ok
+        /// Rollout kaydından türetilen görüntü — resmî kaynak yokken ana yol,
+        /// varken yedek. `prefix` resmî yolun neden kullanılamadığını söyler.
+        func derived(status override: ProviderStatus? = nil, prefix: String? = nil, authHint: String? = nil) -> ProviderSnapshot {
+            guard let newest else {
+                // Hiç kayıt yoksa bu bir hata değil, boş bir başlangıçtır; kayıt
+                // var ama `rate_limits` yoksa şema değişmiş olabilir — görünür olsun.
+                let fallback: ProviderStatus = rollouts.isEmpty
+                    ? .ok
+                    : .error("Rollout kayıtlarında `rate_limits` bulunamadı — şema değişmiş olabilir.")
+                let notes = [prefix, rollouts.isEmpty ? "Henüz oturum kaydı yok." : nil].compactMap { $0 }
+                return snapshot(
+                    fidelity: .derived,
+                    status: override ?? fallback,
+                    limits: [],
+                    note: notes.isEmpty ? nil : notes.joined(separator: " · "),
+                    authHint: authHint
+                )
+            }
+            let age = now.timeIntervalSince(newest.observedAt)
+            let status: ProviderStatus = override ?? (age > stalenessHorizon ? .stale(since: newest.observedAt) : .ok)
+            let notes = [prefix, newest.creditsUnlimited ? "Hesap sınırsız olarak bildirildi." : nil].compactMap { $0 }
+            return snapshot(
+                fidelity: .derived,
+                status: status,
+                limits: CodexParsing.limits(from: newest),
+                note: notes.isEmpty ? nil : notes.joined(separator: " · "),
+                authHint: authHint
+            )
+        }
 
-        return ProviderSnapshot(
-            providerID: Self.id,
-            fidelity: fidelity,
-            status: status,
-            limits: CodexParsing.limits(from: newest),
-            sessions: sessions.sorted { $0.updatedAt > $1.updatedAt },
-            capturedAt: now,
-            note: newest.creditsUnlimited ? "Hesap sınırsız olarak bildirildi." : nil
-        )
+        guard let official else { return derived() }
+        try Task.checkCancellation()
+
+        switch try await official.read(now: now) {
+        case .fresh(let reading):
+            return snapshot(
+                fidelity: .official,
+                status: .ok,
+                limits: reading.limits,
+                note: reading.plan.map { "Plan: \($0)" }
+            )
+        case .needsAuth(let hint):
+            return derived(status: .needsAuth, authHint: hint)
+        case .unavailable(let reason):
+            if let last = official.memory.last {
+                return snapshot(fidelity: .official, status: .stale(since: last.capturedAt), limits: last.limits, note: reason)
+            }
+            // Rollout'taki kopya gerçek bir satıcı sayısıdır: kendi eski/taze
+            // durumuyla gösterilir, sebep notta görünür.
+            return derived(prefix: "Resmî kota alınamadı (\(reason))")
+        case .notApplicable(let reason):
+            return derived(prefix: reason)
+        }
     }
 
     /// `auth.json` bir oturum ya da API anahtarı taşıyor mu?
