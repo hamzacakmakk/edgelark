@@ -57,11 +57,20 @@ public final class UsageStore {
     public private(set) var snapshots: [ProviderSnapshot] = []
     /// O an yoklanan sağlayıcılar — satırda ilerleme göstergesi için.
     public private(set) var refreshing: Set<ProviderID> = []
-    /// Son yoklama turunun bittiği an.
-    public private(set) var lastSweepAt: Date?
+    /// Son tam yoklama turunun bittiği an. Panel "son güncelleme" için bunu gösterir;
+    /// ``refreshIfStale(olderThan:)`` buna bakar.
+    public private(set) var lastRefreshedAt: Date?
+    /// Eski ad; ``lastRefreshedAt`` ile aynı.
+    public var lastSweepAt: Date? { lastRefreshedAt }
 
     /// Zamanlayıcı aralığı.
     public var pollInterval: TimeInterval
+
+    /// Varsayılan yoklama aralığı. Kota resmî uçtan okunduğu için 60 sn
+    /// gereksiz gecikmeydi; 30 sn hem uca nazik hem "direkt güncel".
+    public static let defaultPollInterval: TimeInterval = 30
+    /// Bir limit sıfırlandığında, satıcının sayıyı güncellemesi için bırakılan pay.
+    public static let resetSlack: TimeInterval = 2
 
     /// Oturum durum değişimlerinin bildirileceği geri çağrı.
     /// Agent HUD burayı doldurur; mağaza bildirim/US arayüzü bilmez.
@@ -72,6 +81,11 @@ public final class UsageStore {
     @ObservationIgnored private let backoff: ProviderBackoff
     @ObservationIgnored private let cacheURL: URL
     @ObservationIgnored private var sweepTask: Task<Void, Never>?
+    /// Süren tam tur — ikinci `refreshAll()` yenisini başlatmaz, buna katılır.
+    @ObservationIgnored private var sweepInFlight: Task<Void, Never>?
+    /// En yakın sıfırlanma anını bekleyen zamanlayıcı.
+    @ObservationIgnored private var resetTask: Task<Void, Never>?
+    @ObservationIgnored private var scheduledReset: Date?
     @ObservationIgnored private var inFlight: [ProviderID: Task<Void, Never>] = [:]
     @ObservationIgnored private var knownStates: [String: SessionState] = [:]
     /// Oturumun en son `running`'e geçtiği an — `SessionTransition.runDuration` için.
@@ -85,7 +99,7 @@ public final class UsageStore {
     ///   - cacheDirectory: son geçerli okumanın yazılacağı dizin.
     public init(
         providers: [any UsageProvider] = UsageStore.defaultProviders(),
-        pollInterval: TimeInterval = 60,
+        pollInterval: TimeInterval = UsageStore.defaultPollInterval,
         backoff: ProviderBackoff = .shared,
         cacheDirectory: URL = PerchPaths.applicationSupport
     ) {
@@ -98,10 +112,12 @@ public final class UsageStore {
     }
 
     /// Perch'in varsayılan sağlayıcı dizilimi. Claude Code önce gelir: ürünün
-    /// ilk kancası odur.
+    /// ilk kancası odur. Resmî kota kaynakları **yalnız burada** bağlanır;
+    /// testler sağlayıcıları yerel/sahte kaynaklarla kurar.
     public static func defaultProviders() -> [any UsageProvider] {
-        [
-            ClaudeCodeProvider(),
+        let claudeRoot = PerchPaths.home.appendingPathComponent(".claude", isDirectory: true)
+        return [
+            ClaudeCodeProvider(root: claudeRoot, official: .live(configDirectory: claudeRoot)),
             CodexProvider(),
             CursorProvider(),
             CopilotProvider(),
@@ -149,18 +165,65 @@ public final class UsageStore {
     public func stop() {
         sweepTask?.cancel()
         sweepTask = nil
+        resetTask?.cancel()
+        resetTask = nil
+        scheduledReset = nil
         watcher?.stop()
         watcher = nil
         for task in inFlight.values { task.cancel() }
         inFlight.removeAll()
     }
 
-    /// Tüm sağlayıcıları sırayla yoklar.
+    /// Tüm sağlayıcıları sırayla yoklar. **Tek uçuş:** bir tur sürerken gelen
+    /// ikinci çağrı yeni tur başlatmaz, sürene katılıp onun bitmesini bekler —
+    /// zamanlayıcı, panel açılışı ve kullanıcı tıklaması üst üste gelince uca
+    /// üç istek gitmez.
     public func refreshAll() async {
-        for provider in providers {
-            await refresh(provider.id)
+        if let sweepInFlight {
+            await sweepInFlight.value
+            return
         }
-        lastSweepAt = .now
+        let task = Task { [weak self] in
+            guard let self else { return }
+            for provider in self.providers {
+                await self.refresh(provider.id)
+            }
+        }
+        sweepInFlight = task
+        await task.value
+        sweepInFlight = nil
+        lastRefreshedAt = .now
+    }
+
+    /// Son tam tur verilen süreden eskiyse yeniler; değilse hiçbir şey yapmaz.
+    ///
+    /// Panel açıldığında çağrılır: zamanlayıcı az önce geçtiyse boşa istek
+    /// atılmaz, geçmediyse kullanıcı taze sayı görür.
+    public func refreshIfStale(olderThan maxAge: TimeInterval = 10, now: Date = .now) async {
+        if let lastRefreshedAt, now.timeIntervalSince(lastRefreshedAt) < maxAge { return }
+        await refreshAll()
+    }
+
+    /// Panel ilk açıldığında ya da kullanıcı `needsAuth` satırına tıkladığında.
+    ///
+    /// Keychain okuyan sağlayıcılara bir sonraki okumada macOS izin diyaloğunu
+    /// gösterme hakkı verir ve onları hemen yoklar. Uygulama açılışında ya da
+    /// zamanlayıcıdan **asla** çağrılmaz (`PLAN.md` §5.10).
+    public func grantKeychainPrompt() async {
+        var granted: [ProviderID] = []
+        for provider in providers {
+            guard let prompting = provider as? any KeychainPromptGranting else { continue }
+            prompting.allowKeychainPrompt()
+            granted.append(provider.id)
+        }
+        for id in granted {
+            await refresh(id, force: true)
+        }
+    }
+
+    /// Diyalog hakkı verilmiş ve henüz harcanmamış bir sağlayıcı var mı?
+    public var isKeychainPromptPending: Bool {
+        providers.contains { ($0 as? any KeychainPromptGranting)?.isKeychainPromptPending == true }
     }
 
     /// Tek bir sağlayıcıyı yoklar. Satıra tıklandığında bu çağrılır.
@@ -219,6 +282,52 @@ public final class UsageStore {
         emitTransitions(for: snapshot, displayName: displayName)
         replace(snapshot)
         persistCache()
+        scheduleResetRefresh()
+    }
+
+    // MARK: - Sıfırlanma zamanlayıcısı
+
+    /// Görüntülerdeki en yakın gelecek sıfırlanma anı ve sahibi.
+    ///
+    /// Saf ve `static`: test doğrudan çağırır.
+    nonisolated public static func earliestFutureReset(
+        in snapshots: [ProviderSnapshot],
+        after now: Date
+    ) -> (providerID: ProviderID, at: Date)? {
+        var best: (ProviderID, Date)?
+        for snapshot in snapshots {
+            for limit in snapshot.limits {
+                guard let resetsAt = limit.window.resetsAt, resetsAt > now else { continue }
+                if best == nil || resetsAt < best!.1 { best = (snapshot.providerID, resetsAt) }
+            }
+        }
+        return best.map { (providerID: $0.0, at: $0.1) }
+    }
+
+    /// En yakın sıfırlanma anından `resetSlack` sonra ilgili sağlayıcıyı
+    /// yeniden yoklar: kullanıcı "%100 doldu"dan "sıfırlandı"ya geçişi
+    /// 30 sn'lik zamanlayıcıyı beklemeden görür.
+    private func scheduleResetRefresh() {
+        guard sweepTask != nil else { return }
+        guard let next = Self.earliestFutureReset(in: snapshots, after: .now) else {
+            resetTask?.cancel()
+            resetTask = nil
+            scheduledReset = nil
+            return
+        }
+        let fireAt = next.at.addingTimeInterval(Self.resetSlack)
+        if scheduledReset == fireAt, resetTask != nil { return }
+        resetTask?.cancel()
+        scheduledReset = fireAt
+        let id = next.providerID
+        resetTask = Task { [weak self] in
+            let delay = max(0, fireAt.timeIntervalSinceNow)
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            self.scheduledReset = nil
+            PerchLog.store.debug("\(id.rawValue, privacy: .public): sıfırlanma anı geçti, yeniden yoklanıyor")
+            await self.refresh(id, force: true)
+        }
     }
 
     /// Başarısız okumadan sonra son geçerli görüntüyü **koruyup** işaretler.
