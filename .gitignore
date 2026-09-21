@@ -25,3 +25,6 @@ Scripts/*.local.sh
 .env
 *.p12
 *.provisionprofile
+
+# Paralel agent worktree'leri
+.claude/worktrees/
