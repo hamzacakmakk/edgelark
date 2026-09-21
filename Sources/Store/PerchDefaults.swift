@@ -140,6 +140,13 @@ nonisolated public enum PerchDefaultsKeys {
 
     /// Kullanıcının kapattığı modüllerin kimlikleri (`ModuleID.rawValue`).
     public static let disabledModules = PerchDefaultsKey<[String]>("modules.disabled", default: [])
+
+    // MARK: Takvim
+
+    /// Toplantıdan kaç dakika önce Takvim paneli kendiliğinden açılsın. 0 = kapalı.
+    public static let calendarRevealMinutesBefore = PerchDefaultsKey<Int>("calendar.revealMinutesBefore", default: 5)
+    /// Yaklaşan toplantı için sistem bildirimi gönderilsin mi? Varsayılan kapalı.
+    public static let calendarNotifies = PerchDefaultsKey<Bool>("calendar.notifies", default: false)
 }
 
 // MARK: - Property wrapper
