@@ -146,7 +146,7 @@ public actor ProjectResolver {
             if matches.count > 1, let newest = matches.max(by: { $0.modifiedAt < $1.modifiedAt }) {
                 let project = ResolvedProject(root: newest.url, name: newest.name)
                 remember(key: key, project: project, source: .indexMostRecent)
-                ContextLog.context.debug(
+                PerchLog.context.debug(
                     "'\(name, privacy: .public)' için \(matches.count, privacy: .public) eşleşme — en son değişen seçildi"
                 )
                 return ProjectResolution(project: project, source: .indexMostRecent)

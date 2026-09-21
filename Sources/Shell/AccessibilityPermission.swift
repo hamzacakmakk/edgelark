@@ -11,8 +11,7 @@ import Foundation
 /// PLAN.md bölüm 5, madde 10: izinler tek tek ve nedeni açıklanarak istenir —
 /// toplu izin duvarı yok. Bu yüzden `requestPrompt()` yalnız kullanıcı açıkça
 /// istediğinde çağrılmalıdır; uygulama açılışında sessizce `isTrusted` okunur.
-@MainActor
-public enum AccessibilityPermission {
+nonisolated public enum AccessibilityPermission {
     /// Uygulama şu an güvenilir mi? Sistem diyaloğu göstermez.
     public static var isTrusted: Bool {
         AXIsProcessTrusted()
@@ -32,6 +31,7 @@ public enum AccessibilityPermission {
     }
 
     /// Sistem Ayarları > Gizlilik ve Güvenlik > Erişilebilirlik panelini açar.
+    @MainActor
     public static func openSystemSettings() {
         let url = URL(
             string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
@@ -46,6 +46,7 @@ public enum AccessibilityPermission {
     /// yol yoklamadır. İzin geldiğinde `onGranted` çağrılır ve yoklama durur.
     /// - Returns: Yoklamayı erken durdurmak için kullanılan iptal bloğu.
     @discardableResult
+    @MainActor
     public static func waitForTrust(
         interval: TimeInterval = 1.5,
         onGranted: @escaping () -> Void

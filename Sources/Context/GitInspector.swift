@@ -62,7 +62,7 @@ public actor GitInspector {
         }
 
         guard let git = Self.gitExecutable else {
-            ContextLog.context.debug("git bulunamadı — git durumu atlanıyor")
+            PerchLog.context.debug("git bulunamadı — git durumu atlanıyor")
             cache[path] = CacheEntry(snapshot: nil, storedAt: .now)
             return nil
         }
@@ -77,7 +77,7 @@ public actor GitInspector {
         let snapshot = output.flatMap { Self.parse(combinedOutput: $0.text) }
         cache[path] = CacheEntry(snapshot: snapshot, storedAt: .now)
         if snapshot == nil {
-            ContextLog.context.debug("git durumu okunamadı (depo değil veya hata)")
+            PerchLog.context.debug("git durumu okunamadı (depo değil veya hata)")
         }
         return snapshot
     }

@@ -90,7 +90,7 @@ public final class FrontmostWatcher {
             workspaceObservers.append(observer)
         }
 
-        if !ContextPermission.isTrusted {
+        if !AccessibilityPermission.isTrusted {
             logMissingPermissionOnce()
         }
         handleFrontmostChange()
@@ -118,7 +118,7 @@ public final class FrontmostWatcher {
 
     private func handleFrontmostChange() {
         guard let app = NSWorkspace.shared.frontmostApplication else {
-            publish(FrontmostSnapshot(accessibilityAvailable: ContextPermission.isTrusted))
+            publish(FrontmostSnapshot(accessibilityAvailable: AccessibilityPermission.isTrusted))
             return
         }
 
@@ -132,7 +132,7 @@ public final class FrontmostWatcher {
     }
 
     private func publishSnapshot(for app: NSRunningApplication) {
-        let trusted = ContextPermission.isTrusted
+        let trusted = AccessibilityPermission.isTrusted
         if !trusted { logMissingPermissionOnce() }
 
         let snapshot = FrontmostSnapshot(
@@ -197,7 +197,7 @@ public final class FrontmostWatcher {
 
     private func attachAXObserver(pid: pid_t) {
         observedPID = pid
-        guard ContextPermission.isTrusted, pid > 0 else {
+        guard AccessibilityPermission.isTrusted, pid > 0 else {
             stopPolling()
             return
         }

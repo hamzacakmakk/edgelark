@@ -129,7 +129,7 @@ public actor ProjectIndex {
         isScanning = false
         lastScan = .now
         saveCache(found)
-        ContextLog.context.debug(
+        PerchLog.context.debug(
             "Proje indeksi tazelendi: \(found.count, privacy: .public) depo, \(Int(Date.now.timeIntervalSince(started) * 1000), privacy: .public) ms"
         )
 
@@ -305,7 +305,7 @@ public actor ProjectIndex {
               let cache = try? JSONDecoder().decode(CacheFile.self, from: data),
               cache.version == Self.cacheVersion else { return }
         apply(cache.repos)
-        ContextLog.context.debug("Proje indeksi önbellekten yüklendi: \(cache.repos.count, privacy: .public) depo")
+        PerchLog.context.debug("Proje indeksi önbellekten yüklendi: \(cache.repos.count, privacy: .public) depo")
     }
 
     private func saveCache(_ repos: [IndexedRepo]) {
@@ -378,7 +378,7 @@ nonisolated final class FSEventsWatcher: @unchecked Sendable {
             latency,
             flags
         ) else {
-            ContextLog.context.error("FSEvents akışı kurulamadı — indeks yalnız açılışta taranacak")
+            PerchLog.context.error("FSEvents akışı kurulamadı — indeks yalnız açılışta taranacak")
             return
         }
 

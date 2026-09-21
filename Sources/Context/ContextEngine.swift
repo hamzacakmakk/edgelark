@@ -124,7 +124,7 @@ public final class ContextEngine {
 
     /// Erişilebilirlik izin diyaloğunu gösterir (onboarding'de tek seferlik).
     public func requestAccessibilityPermission() {
-        ContextPermission.check(prompt: true)
+        AccessibilityPermission.check(prompt: true)
     }
 
     /// Git durumunu hemen tazeler (örneğin bir commit sonrası).
