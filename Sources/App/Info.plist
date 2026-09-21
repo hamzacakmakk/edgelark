@@ -30,5 +30,28 @@
 	<string>Perch, çalan parçayı gösterip kontrol edebilmek için Spotify ve Müzik uygulamasıyla konuşur.</string>
 	<key>NSAppleScriptEnabled</key>
 	<false/>
+	<!-- Sparkle: otomatik güncelleme. Appcast GitHub Pages'te (docs/) yayımlanır. -->
+	<key>SUFeedURL</key>
+	<string>https://hamzacakmakk.github.io/perch/appcast.xml</string>
+	<!--
+	  SUPublicEDKey: Sparkle'ın EdDSA açık anahtarı. BOŞ bırakıldı; `generate_keys` çalıştırılınca
+	  yazdırdığı base64 değer buraya girilir (özel anahtar keychain'de kalır, repoya girmez).
+	  Boşken UpdateController güncelleyiciyi hiç başlatmaz — bkz. docs/RELEASE.md.
+	-->
+	<key>SUPublicEDKey</key>
+	<string></string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<!-- Güncellemeyi kullanıcı onaylar; sessiz kurulum yok (bilinçli karar). -->
+	<key>SUAutomaticallyUpdate</key>
+	<false/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+	<!--
+	  Polar lisans doğrulaması için organizasyon kimliği. BOŞ ise lisans sistemi devre dışıdır
+	  ve her özellik ücretsizdir. Polar > Settings > General > Organization ID.
+	-->
+	<key>PerchPolarOrganizationID</key>
+	<string></string>
 </dict>
 </plist>

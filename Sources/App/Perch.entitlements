@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Hardened runtime altında Perch'in ihtiyaç duyduğu tek özel yetki.
+	  Spotify ve Müzik uygulamasına AppleEvents (ScriptingBridge) göndermek için.
+	  Sandbox YOK (Accessibility + global mouse tracking sandbox'ta çalışmaz).
+	  disable-library-validation YOK (Sparkle dahil tüm framework'ler aynı Team ID ile imzalanır).
+	-->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+</dict>
+</plist>
