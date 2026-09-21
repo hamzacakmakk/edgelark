@@ -164,17 +164,17 @@ public final class ScreenTopology {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-        // Dock konumu değişince (Sistem Ayarları › Masaüstü ve Dock) zone'lar yeniden kurulur.
-        dockObserver = DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("com.apple.dock.prefchanged"), object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { [weak self] in
+            MainActor.assumeIsolated {
                 guard let self else { return }
                 self.rebuild()
                 self.onChange?()
             }
         }
-            MainActor.assumeIsolated {
+        // Dock konumu değişince (Sistem Ayarları › Masaüstü ve Dock) zone'lar yeniden kurulur.
+        dockObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.dock.prefchanged"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { [weak self] in
                 guard let self else { return }
                 self.rebuild()
                 self.onChange?()

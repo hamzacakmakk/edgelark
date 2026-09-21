@@ -9,9 +9,13 @@ gen:
 	@echo "→ $(APP).xcodeproj üretildi"
 
 build: gen
-	@xcodebuild -project $(APP).xcodeproj -scheme $(APP) -configuration Debug \
-		-derivedDataPath $(BUILD_DIR) build \
-		| grep -E "error:|warning:|BUILD" || true
+	@mkdir -p $(BUILD_DIR)
+	@if xcodebuild -project $(APP).xcodeproj -scheme $(APP) -configuration Debug \
+		-derivedDataPath $(BUILD_DIR) build > $(BUILD_DIR)/build.log 2>&1; then \
+		grep -E "warning:|BUILD SUCCEEDED" $(BUILD_DIR)/build.log | grep -v appintents; \
+	else \
+		grep -E "error:|BUILD FAILED" $(BUILD_DIR)/build.log; exit 1; \
+	fi
 
 # Uygulama sabit bir yoldan çalışır: macOS Erişilebilirlik iznini imza + yol ile
 # eşler; build klasöründen açmak her derlemede izni bozabiliyordu.
