@@ -17,7 +17,7 @@ SCRIPTS_DIR="$ROOT_DIR/Scripts"
 
 # GitHub deposu: DMG'ler Releases'e, appcast GitHub Pages'e (docs/) gider.
 GITHUB_REPO="${GITHUB_REPO:-hamzacakmakk/perch}"
-APPCAST_URL="${APPCAST_URL:-https://hamzacakmakk.github.io/perch/appcast.xml}"
+APPCAST_URL="${APPCAST_URL:-https://hamzacakmakk.github.io/perch-site/appcast.xml}"
 
 cd "$ROOT_DIR"
 
