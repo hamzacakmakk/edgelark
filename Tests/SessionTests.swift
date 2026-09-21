@@ -855,7 +855,10 @@ nonisolated final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(module.title, "Oturum")
         XCTAssertEqual(module.symbolName, "timer")
         XCTAssertEqual(module.preferredZones, [Zone(.top, .start)])
-        XCTAssertEqual(module.intrinsicSize, .compact)
+        // Panel içeriği sarar; `intrinsicSize` sayaç + beş olay satırı için üst sınırdır.
+        XCTAssertTrue(module.hugsContent)
+        XCTAssertEqual(module.intrinsicSize.width, PanelSize.compact.width)
+        XCTAssertGreaterThan(module.intrinsicSize.height, PanelSize.compact.height)
 
         preferences.lastPlannedMinutes = 50
         await module.handle(.primary)

@@ -572,7 +572,10 @@ struct NowPlayingModuleTests {
         #expect(module.title == "Çalan")
         #expect(module.symbolName == "music.note")
         #expect(module.preferredZones == [Zone(.bottom, .start)])
-        #expect(module.intrinsicSize == .compact)
+        // Panel içeriği sarar; üst sınır kapak + ilerleme + kontroller + ses çubuğuna yeter.
+        #expect(module.hugsContent)
+        #expect(module.intrinsicSize.width == PanelSize.compact.width)
+        #expect(module.intrinsicSize.height > PanelSize.compact.height)
     }
 
     @Test("Çalan parça projeye yazılır; projeye dönünce farklı parça çalıyorsa satır çıkar")
@@ -581,6 +584,7 @@ struct NowPlayingModuleTests {
         let coordinator = MediaCoordinator(players: [spotify], defaults: isolatedDefaults())
         let presets = FocusPresetStore(defaults: isolatedDefaults())
         let module = NowPlayingModule(coordinator: coordinator, presets: presets)
+        let baseSize = module.intrinsicSize
 
         module.contextDidChange(WorkContext(project: Self.project("alpha")))
         module.panelWillAppear(on: .bottom)
@@ -602,7 +606,7 @@ struct NowPlayingModuleTests {
         module.contextDidChange(WorkContext(project: Self.project("alpha")))
         #expect(module.projectPreset?.trackID == "A")
         #expect(module.projectPreset?.title == "Track A")
-        #expect(module.intrinsicSize.height > PanelSize.compact.height)
+        #expect(module.intrinsicSize.height > baseSize.height)
         #expect(spotify.commands.isEmpty, "Otomatik oynatma yok")
 
         // ▶: parça komutu ilgili oynatıcıya gider.
