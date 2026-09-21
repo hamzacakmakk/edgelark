@@ -55,13 +55,10 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
 
     // MARK: - Yakalama
 
-    /// Görünümü gerçek bir `NSWindow` içinde barındırıp 2× bitmap olarak yazar.
+    /// Görünümü gerçek bir `NSWindow` içinde gösterip ekrandaki hâlini yazar.
     ///
-    /// `ImageRenderer` yalnız SwiftUI'nin kendi çizdiği katmanları basar; macOS'ta
-    /// `List`, `NavigationSplitView`, `Toggle`, `Slider` ve `Picker` AppKit
-    /// destekli olduğundan boş çıkar. Pencere ekran dışında açılır, bir tur
-    /// bekleyip `cacheDisplay` ile çizilir; koyu görünüm pencere `appearance`'ıyla
-    /// verilir ki hem SwiftUI hem AppKit katmanları aynı temayı görsün.
+    /// Koyu görünüm pencere `appearance`'ıyla verilir ki hem SwiftUI hem AppKit
+    /// katmanları aynı temayı görsün. Ölçek ekranın kendi ölçeğidir (Retina'da 2×).
     @MainActor
     private static func capture(
         _ content: some View,
@@ -70,7 +67,7 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
         name: String
     ) async throws -> URL {
         let window = NSWindow(
-            contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -81,41 +78,65 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
         let host = NSHostingView(rootView: content)
         host.frame = NSRect(origin: .zero, size: size)
         window.contentView = host
-        window.orderFrontRegardless()
+        // Ekran dışındaki pencerede `NavigationSplitView` sütunlarını kurmuyor;
+        // pencere ekranda ve anahtar olmalı ki sidebar ve vurgulu düğmeler
+        // gerçek (etkin) hâlleriyle çizilsin.
+        window.center()
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
         defer { window.orderOut(nil) }
 
         // SwiftUI'nin AppKit destekli katmanları (split view, liste) bir run-loop
         // turu sonra yerleşir; `.task` ile tazelenen izin rozetleri de burada dolar.
-        for _ in 0..<3 {
+        for _ in 0..<4 {
             host.layoutSubtreeIfNeeded()
-            try await Task.sleep(for: .milliseconds(120))
+            // `Task.sleep` ana aktörü boşaltır ama tablo görünümleri satırlarını
+            // ancak ana run-loop'un varsayılan modunda döner; onu açıkça döndür.
+            spinMainRunLoop(seconds: 0.15)
+            try await Task.sleep(for: .milliseconds(50))
         }
+        window.displayIfNeeded()
 
-        let pixelSize = NSSize(width: size.width * 2, height: size.height * 2)
-        guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: Int(pixelSize.width),
-            pixelsHigh: Int(pixelSize.height),
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ) else {
-            throw SnapshotError.bitmap
-        }
-        rep.size = size
-        host.cacheDisplay(in: host.bounds, to: rep)
-
-        guard let png = rep.representation(using: .png, properties: [:]) else {
-            throw SnapshotError.encode
-        }
         let directory = try outputDirectory()
         let url = directory.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png")
+        let png = try windowImage(window)
         try png.write(to: url, options: .atomic)
         return url
+    }
+
+    /// Pencerenin ekrandaki hâlini pencere sunucusundan PNG olarak alır.
+    ///
+    /// `cacheDisplay` ve `CALayer.render` SwiftUI'nin `_NSGraphicsView` katmanlarını
+    /// (Form, List, sidebar) boş bırakıyor; `ImageRenderer` ise AppKit destekli
+    /// denetimleri hiç çizmiyor. Gerçek görüntü yalnız pencere sunucusunda var.
+    /// `CGWindowListCreateImage` Swift'te "kullanılamaz" işaretli ama kendi
+    /// penceremiz için ekran kaydı izni istemeden çalışıyor; `dlsym` ile çağrılır.
+    @MainActor
+    private static func windowImage(_ window: NSWindow) throws -> Data {
+        typealias CreateImage = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+        guard let handle = dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW),
+              let symbol = dlsym(handle, "CGWindowListCreateImage")
+        else { throw SnapshotError.capture }
+        let createImage = unsafeBitCast(symbol, to: CreateImage.self)
+        let options = CGWindowImageOption.boundsIgnoreFraming.rawValue | CGWindowImageOption.bestResolution.rawValue
+        guard let image = createImage(
+            .null,
+            CGWindowListOption.optionIncludingWindow.rawValue,
+            CGWindowID(window.windowNumber),
+            options
+        )?.takeRetainedValue(), image.width > 1 else {
+            throw SnapshotError.capture
+        }
+        guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
+            throw SnapshotError.encode
+        }
+        return png
+    }
+
+    /// `RunLoop.run(until:)` async bağlamdan çağrılamaz; senkron sarmalayıcı.
+    @MainActor
+    private static func spinMainRunLoop(seconds: TimeInterval) {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
     }
 
     private static func outputDirectory() throws -> URL {
@@ -127,7 +148,7 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
     }
 
     private enum SnapshotError: Error {
-        case bitmap
+        case capture
         case encode
     }
 }

@@ -1,13 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// Modüller sekmesi: her modül için açık/kapalı ve modüle özel seçenekler.
+/// Modüller sekmesi: her modül tek `Section`; ilk satır açma/kapama anahtarı,
+/// altında modüle özel seçenekler.
 ///
-/// Notlar → klasör + otomatik kaydetme; Agent HUD → bildirim tercihleri. Diğer
-/// modüller şimdilik yalnız toggle taşır.
+/// Seçenekler açılır grup değil, aynı bölümün koşullu satırlarıdır: modül
+/// kapalıyken görünmezler (System Settings'te açılır grup nadirdir).
+/// Notlar → klasör + otomatik kaydetme; Agent HUD → bildirim tercihleri.
 public struct ModulesSettingsView: View {
     private let model: SettingsModel
-    @State private var expanded: Set<ModuleID> = []
 
     public init(model: SettingsModel) {
         self.model = model
@@ -17,21 +18,13 @@ public struct ModulesSettingsView: View {
         Form {
             ForEach(model.modules) { module in
                 Section {
-                    LabeledContent {
-                        Toggle(module.title, isOn: enabledBinding(for: module.id))
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                    } label: {
+                    Toggle(isOn: enabledBinding(for: module.id)) {
                         Label(module.title, systemImage: module.symbolName)
                         Text(subtitle(for: module))
                     }
 
-                    if hasOptions(module.id) {
-                        DisclosureGroup(isExpanded: expansionBinding(for: module.id)) {
-                            options(for: module.id)
-                        } label: {
-                            Text(String(localized: "Seçenekler"))
-                        }
+                    if model.isModuleEnabled(module.id) {
+                        options(for: module.id)
                     }
                 }
             }
@@ -49,10 +42,6 @@ public struct ModulesSettingsView: View {
             return String(localized: "Bir kenara yerleşmemiş.")
         }
         return zone.localizedTitle
-    }
-
-    private func hasOptions(_ id: ModuleID) -> Bool {
-        id == .notes || id == .agentHUD
     }
 
     @ViewBuilder
@@ -73,19 +62,6 @@ public struct ModulesSettingsView: View {
             set: { model.setModule(id, enabled: $0) }
         )
     }
-
-    private func expansionBinding(for id: ModuleID) -> Binding<Bool> {
-        Binding(
-            get: { expanded.contains(id) },
-            set: { open in
-                if open {
-                    expanded.insert(id)
-                } else {
-                    expanded.remove(id)
-                }
-            }
-        )
-    }
 }
 
 // MARK: - Notlar
@@ -100,20 +76,24 @@ private struct NotesOptions: View {
 
     var body: some View {
         LabeledContent {
-            HStack(spacing: Metrics.grid) {
-                Button(String(localized: "Seç…")) { chooseDirectory() }
-                Button(String(localized: "Finder'da Göster")) {
-                    NSWorkspace.shared.activateFileViewerSelecting([model.notesDirectory])
-                }
-                if !model.usesDefaultNotesDirectory {
-                    Button(String(localized: "Varsayılana Dön")) { model.resetNotesDirectory() }
-                }
+            Button(String(localized: "Finder'da Göster")) {
+                NSWorkspace.shared.activateFileViewerSelecting([model.notesDirectory])
             }
+            Button(String(localized: "Seç…")) { chooseDirectory() }
         } label: {
             Text(String(localized: "Klasör"))
             Text(abbreviatedPath)
                 .truncationMode(.middle)
                 .lineLimit(1)
+        }
+
+        if !model.usesDefaultNotesDirectory {
+            LabeledContent {
+                Button(String(localized: "Varsayılana Dön")) { model.resetNotesDirectory() }
+            } label: {
+                Text(String(localized: "Varsayılan klasör"))
+                Text(String(localized: "Notlar Belgeler › Perch klasörüne geri taşınır."))
+            }
         }
 
         Picker(selection: autosaveBinding) {

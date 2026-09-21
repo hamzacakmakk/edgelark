@@ -1,6 +1,10 @@
 import SwiftUI
 
 /// Kenarlar sekmesi: 8 zone'un haritası, modül → konum özeti, yerleşimi sıfırla.
+///
+/// Harita `Form`'un dışında, pencere zemininde durur — System Settings › Ekranlar'ın
+/// düzen önizlemesi gibi. (macOS'ta gruplu `Form` satır zeminini şeffaflaştırmaya
+/// izin vermiyor; kart içinde kart görünmesin diye harita forma girmez.)
 public struct EdgesSettingsView: View {
     private let model: SettingsModel
 
@@ -9,14 +13,21 @@ public struct EdgesSettingsView: View {
     }
 
     public var body: some View {
-        Form {
-            Section {
+        VStack(spacing: 0) {
+            VStack(spacing: Metrics.grid) {
                 ZoneMapView(model: model, style: .full)
-                    .frame(maxWidth: .infinity)
-            } footer: {
-                Text(String(localized: "Bir slota tıklayıp modül seçin ya da bir modülü başka bir slota sürükleyin. Dolu bir slota bırakınca ikisi yer değiştirir."))
+                Text(String(localized: "Slota tıklayıp modül seçin; sürükleyerek yer değiştirin."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
+            .padding(.top, Metrics.gutter)
 
+            summary
+        }
+    }
+
+    private var summary: some View {
+        Form {
             Section {
                 ForEach(model.modules) { module in
                     LabeledContent {
@@ -26,8 +37,13 @@ public struct EdgesSettingsView: View {
                         Label(module.title, systemImage: module.symbolName)
                     }
                 }
-                Button(String(localized: "Yerleşimi Sıfırla")) {
-                    model.resetLayout()
+                LabeledContent {
+                    Button(String(localized: "Sıfırla…")) {
+                        model.resetLayout()
+                    }
+                } label: {
+                    Text(String(localized: "Varsayılan yerleşim"))
+                    Text(String(localized: "Her modül tercih ettiği kenara döner."))
                 }
             } header: {
                 Text(String(localized: "Yerleşim"))
