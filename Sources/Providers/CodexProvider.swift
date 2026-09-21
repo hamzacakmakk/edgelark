@@ -1,0 +1,391 @@
+import Foundation
+
+// MARK: - Diskteki şemalar
+//
+// Bu makinedeki gerçek dosyalardan çıkarıldı (Codex CLI 0.153.4):
+//
+//   ~/.codex/auth.json          — {"auth_mode":"chatgpt","OPENAI_API_KEY":null,"tokens":{…}}
+//   ~/.codex/session_index.jsonl— {"id":"01a0…","thread_name":"…","updated_at":"…Z"}
+//   ~/.codex/sessions/YYYY/MM/DD/rollout-<iso>-<uuid>.jsonl
+//
+// Rollout satır türleri: session_meta · turn_context · response_item ·
+// token_usage_record · world_state · compacted · event_msg.
+// `event_msg` içindeki `payload.type` değerleri: token_count, task_started,
+// task_complete, item_completed, thread_settings_applied.
+//
+// `token_count` satırı OpenAI'ın **kendi yanıtından** gelen hız sınırını taşır:
+//   "rate_limits":{"limit_id":"codex","primary":{"used_percent":87.0,
+//     "window_minutes":300,"resets_at":1789269580},
+//     "secondary":{"used_percent":29.0,"window_minutes":10080,"resets_at":1789828068},
+//     "credits":{"has_credits":false,"unlimited":false,"balance":"0"}}
+
+/// Codex'in bir hız sınırı penceresi.
+nonisolated public struct CodexRateWindow: Hashable, Sendable {
+    /// Satıcının bildirdiği tüketim yüzdesi (0...100).
+    public var usedPercent: Double
+    /// Pencere uzunluğu (dakika): 300 = 5 saat, 10080 = hafta.
+    public var windowMinutes: Int
+    /// Sıfırlanma anı (epoch saniye).
+    public var resetsAt: Date?
+
+    public init(usedPercent: Double, windowMinutes: Int, resetsAt: Date? = nil) {
+        self.usedPercent = usedPercent
+        self.windowMinutes = windowMinutes
+        self.resetsAt = resetsAt
+    }
+}
+
+/// `payload.rate_limits` bloğunun tamamı.
+nonisolated public struct CodexRateLimits: Hashable, Sendable {
+    public var limitID: String?
+    public var primary: CodexRateWindow?
+    public var secondary: CodexRateWindow?
+    /// `credits.unlimited` — sınırsız hesaplarda oran gösterilmez.
+    public var creditsUnlimited: Bool
+    /// Bu okumanın alındığı an (satırın `timestamp`'i).
+    public var observedAt: Date
+
+    public init(
+        limitID: String? = nil,
+        primary: CodexRateWindow? = nil,
+        secondary: CodexRateWindow? = nil,
+        creditsUnlimited: Bool = false,
+        observedAt: Date
+    ) {
+        self.limitID = limitID
+        self.primary = primary
+        self.secondary = secondary
+        self.creditsUnlimited = creditsUnlimited
+        self.observedAt = observedAt
+    }
+}
+
+/// Tek bir rollout dosyasının özeti.
+nonisolated public struct CodexRolloutDigest: Hashable, Sendable {
+    public var sessionID: String?
+    public var threadID: String?
+    public var cwd: String?
+    /// `Codex Desktop`, `codex_cli_rs` gibi.
+    public var originator: String?
+    public var startedAt: Date?
+    public var lastActivityAt: Date?
+    /// En son görülen hız sınırı bloğu.
+    public var rateLimits: CodexRateLimits?
+    /// Başlayan ama bitmeyen görev sayısı — 0'dan büyükse iş uçuyor demektir.
+    public var openTaskCount: Int = 0
+    public var malformedLineCount: Int = 0
+
+    public init() {}
+}
+
+// MARK: - Ayrıştırma
+
+/// Codex rollout dosyalarının saf ayrıştırıcıları.
+nonisolated public enum CodexParsing {
+
+    /// Bir rollout (JSONL) dosyasının satırlarını özetler.
+    public static func digest(rolloutLines lines: [String]) -> CodexRolloutDigest {
+        var digest = CodexRolloutDigest()
+        let decoder = JSONDecoder()
+
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            guard let data = trimmed.data(using: .utf8),
+                  let root = try? decoder.decode(JSONValue.self, from: data),
+                  case .object = root
+            else {
+                digest.malformedLineCount += 1
+                continue
+            }
+
+            let timestamp = root["timestamp"]?.stringValue.flatMap(ProviderIO.parseISO8601(_:))
+            if let timestamp {
+                digest.lastActivityAt = max(digest.lastActivityAt ?? timestamp, timestamp)
+            }
+            let payload = root["payload"]
+
+            switch root["type"]?.stringValue {
+            case "session_meta":
+                digest.sessionID = payload?["session_id"]?.stringValue ?? digest.sessionID
+                digest.threadID = payload?["id"]?.stringValue ?? digest.threadID
+                digest.cwd = payload?["cwd"]?.stringValue ?? digest.cwd
+                digest.originator = payload?["originator"]?.stringValue ?? digest.originator
+                if digest.startedAt == nil {
+                    digest.startedAt = payload?["timestamp"]?.stringValue
+                        .flatMap(ProviderIO.parseISO8601(_:)) ?? timestamp
+                }
+
+            case "event_msg":
+                switch payload?["type"]?.stringValue {
+                case "token_count":
+                    guard let rateLimits = payload?["rate_limits"], !rateLimits.isNull else { continue }
+                    digest.rateLimits = self.rateLimits(
+                        from: rateLimits,
+                        observedAt: timestamp ?? digest.lastActivityAt ?? .now
+                    )
+                case "task_started":
+                    digest.openTaskCount += 1
+                case "task_complete":
+                    digest.openTaskCount = max(0, digest.openTaskCount - 1)
+                default:
+                    continue
+                }
+
+            default:
+                continue
+            }
+        }
+        return digest
+    }
+
+    /// `rate_limits` nesnesini çözer.
+    public static func rateLimits(from node: JSONValue, observedAt: Date) -> CodexRateLimits {
+        CodexRateLimits(
+            limitID: node["limit_id"]?.stringValue,
+            primary: node["primary"].flatMap(rateWindow(from:)),
+            secondary: node["secondary"].flatMap(rateWindow(from:)),
+            creditsUnlimited: {
+                if case .bool(let value) = node["credits"]?["unlimited"] ?? .null { return value }
+                return false
+            }(),
+            observedAt: observedAt
+        )
+    }
+
+    private static func rateWindow(from node: JSONValue) -> CodexRateWindow? {
+        guard case .object = node,
+              let usedPercent = node["used_percent"]?.doubleValue
+        else { return nil }
+        return CodexRateWindow(
+            usedPercent: usedPercent,
+            windowMinutes: Int(node["window_minutes"]?.doubleValue ?? 0),
+            resetsAt: node["resets_at"]?.doubleValue.flatMap(ProviderIO.dateFromEpochSeconds(_:))
+        )
+    }
+
+    /// Hız sınırı bloğunu Perch limit satırlarına çevirir.
+    public static func limits(from rateLimits: CodexRateLimits) -> [UsageLimit] {
+        var result: [UsageLimit] = []
+        if let primary = rateLimits.primary {
+            result.append(limit(id: "primary", window: primary, unlimited: rateLimits.creditsUnlimited))
+        }
+        if let secondary = rateLimits.secondary {
+            result.append(limit(id: "secondary", window: secondary, unlimited: rateLimits.creditsUnlimited))
+        }
+        return result
+    }
+
+    private static func limit(id: String, window: CodexRateWindow, unlimited: Bool) -> UsageLimit {
+        let kind = LimitWindowKind.from(windowMinutes: window.windowMinutes)
+        return UsageLimit(
+            id: id,
+            label: kind == .unknown ? "\(window.windowMinutes) dakikalık pencere" : kind.localizedName,
+            consumption: unlimited ? nil : Consumption(ratio: window.usedPercent / 100, basis: .vendorReported),
+            window: LimitWindow(
+                kind: kind,
+                duration: TimeInterval(window.windowMinutes) * 60,
+                startedAt: window.resetsAt.map { $0.addingTimeInterval(-TimeInterval(window.windowMinutes) * 60) },
+                resetsAt: window.resetsAt
+            ),
+            isUnlimited: unlimited
+        )
+    }
+
+    /// `session_index.jsonl` — iş parçacığı kimliği → insan okunur ad.
+    public static func threadNames(indexLines lines: [String]) -> [String: String] {
+        var names: [String: String] = [:]
+        let decoder = JSONDecoder()
+        for line in lines {
+            guard let data = line.data(using: .utf8),
+                  let root = try? decoder.decode(JSONValue.self, from: data),
+                  let id = root["id"]?.stringValue,
+                  let name = root["thread_name"]?.stringValue, !name.isEmpty
+            else { continue }
+            names[id] = name
+        }
+        return names
+    }
+
+    /// `originator` alanından öne alınacak GUI uygulamasını çözer.
+    public static func hostBundleID(forOriginator originator: String?) -> String? {
+        guard let originator else { return nil }
+        return originator.localizedCaseInsensitiveContains("desktop") ? "com.openai.codex" : nil
+    }
+
+    /// Bir rollout özetinden oturum durumunu çıkarır.
+    ///
+    /// - Parameters:
+    ///   - modified: dosyanın son değişiklik zamanı — süreç canlılığının vekili.
+    ///   - activeHorizon: bu kadar süredir dokunulmayan dosya artık koşmuyor sayılır.
+    ///   - idleHorizon: bu kadar süredir dokunulmayan oturum bitmiş sayılır.
+    public static func sessionState(
+        digest: CodexRolloutDigest,
+        modified: Date,
+        now: Date,
+        activeHorizon: TimeInterval = 120,
+        idleHorizon: TimeInterval = 20 * 60
+    ) -> SessionState {
+        let age = now.timeIntervalSince(modified)
+        if age > idleHorizon { return .finished }
+        if digest.openTaskCount > 0, age <= activeHorizon { return .running }
+        return .waitingForInput
+    }
+}
+
+// MARK: - Sağlayıcı
+
+/// Codex kullanımını `~/.codex/` altındaki yerel rollout kayıtlarından okur.
+///
+/// Sadakat `.derived`: yüzdeler OpenAI'ın kendi yanıtından gelir ama belgelenmiş
+/// bir API'den değil, diske düşmüş bir olay kaydından okunur. Kayıt eskiyse
+/// sayı **eski** işaretiyle gösterilir, tazelenmiş gibi davranılmaz.
+nonisolated public struct CodexProvider: UsageProvider {
+    public static let id = ProviderID.codex
+    public let displayName = "Codex"
+    public let fidelity = Fidelity.derived
+
+    /// `~/.codex` kökü.
+    public let root: URL
+    /// Hız sınırı okuması bundan eskiyse durum `stale` olur.
+    public let stalenessHorizon: TimeInterval
+    /// Biten oturumların listede kalma süresi.
+    public let finishedRetention: TimeInterval
+    private let clock: @Sendable () -> Date
+
+    public init(
+        root: URL = PerchPaths.home.appendingPathComponent(".codex", isDirectory: true),
+        stalenessHorizon: TimeInterval = 30 * 60,
+        finishedRetention: TimeInterval = 30 * 60,
+        clock: @escaping @Sendable () -> Date = { .now }
+    ) {
+        self.root = root
+        self.stalenessHorizon = stalenessHorizon
+        self.finishedRetention = finishedRetention
+        self.clock = clock
+    }
+
+    public func fetch() async throws -> ProviderSnapshot {
+        let now = clock()
+        guard FileManager.default.fileExists(atPath: root.path) else {
+            return .needsAuth(
+                Self.id,
+                fidelity: fidelity,
+                hint: "Codex bu makinede kurulu değil.",
+                at: now
+            )
+        }
+        guard isAuthenticated() else {
+            return .needsAuth(
+                Self.id,
+                fidelity: fidelity,
+                hint: "Codex oturumu açık değil. Terminalde `codex login` çalıştır.",
+                at: now
+            )
+        }
+
+        let names = CodexParsing.threadNames(
+            indexLines: ProviderIO.tailLines(
+                of: root.appendingPathComponent("session_index.jsonl"),
+                maxBytes: 256 * 1024
+            )
+        )
+        try Task.checkCancellation()
+
+        let rollouts = ProviderIO.filesByRecencyRecursive(
+            in: root.appendingPathComponent("sessions", isDirectory: true),
+            pathExtension: "jsonl",
+            limit: 8
+        )
+        guard !rollouts.isEmpty else {
+            return ProviderSnapshot(
+                providerID: Self.id,
+                fidelity: fidelity,
+                status: .ok,
+                sessions: [],
+                capturedAt: now,
+                note: "Henüz oturum kaydı yok."
+            )
+        }
+
+        var sessions: [AgentSession] = []
+        var newest: CodexRateLimits?
+
+        for rollout in rollouts {
+            try Task.checkCancellation()
+            let lines = ProviderIO.tailLines(of: rollout.url, maxBytes: 512 * 1024)
+            var digest = CodexParsing.digest(rolloutLines: lines)
+            // `session_meta` ilk satırdadır; kuyruk okumasında görünmeyebilir.
+            if digest.cwd == nil, let head = ProviderIO.firstLine(of: rollout.url) {
+                let headDigest = CodexParsing.digest(rolloutLines: [head])
+                digest.cwd = headDigest.cwd
+                digest.sessionID = digest.sessionID ?? headDigest.sessionID
+                digest.threadID = digest.threadID ?? headDigest.threadID
+                digest.originator = digest.originator ?? headDigest.originator
+                digest.startedAt = digest.startedAt ?? headDigest.startedAt
+            }
+
+            if let limits = digest.rateLimits,
+               limits.observedAt > (newest?.observedAt ?? .distantPast) {
+                newest = limits
+            }
+
+            let state = CodexParsing.sessionState(digest: digest, modified: rollout.modified, now: now)
+            if state == .finished, now.timeIntervalSince(rollout.modified) > finishedRetention { continue }
+
+            let identifier = digest.threadID ?? digest.sessionID
+                ?? rollout.url.deletingPathExtension().lastPathComponent
+            let title = digest.threadID.flatMap { names[$0] }
+                ?? digest.sessionID.flatMap { names[$0] }
+                ?? digest.cwd.map { URL(fileURLWithPath: $0).lastPathComponent }
+                ?? "Codex"
+
+            sessions.append(
+                AgentSession(
+                    id: identifier,
+                    providerID: Self.id,
+                    title: title,
+                    projectPath: digest.cwd,
+                    startedAt: digest.startedAt ?? rollout.modified,
+                    updatedAt: digest.lastActivityAt ?? rollout.modified,
+                    state: state,
+                    hostBundleID: CodexParsing.hostBundleID(forOriginator: digest.originator)
+                )
+            )
+        }
+
+        guard let newest else {
+            return ProviderSnapshot(
+                providerID: Self.id,
+                fidelity: fidelity,
+                status: .error("Rollout kayıtlarında `rate_limits` bulunamadı — şema değişmiş olabilir."),
+                sessions: sessions.sorted { $0.updatedAt > $1.updatedAt },
+                capturedAt: now
+            )
+        }
+
+        let age = now.timeIntervalSince(newest.observedAt)
+        let status: ProviderStatus = age > stalenessHorizon ? .stale(since: newest.observedAt) : .ok
+
+        return ProviderSnapshot(
+            providerID: Self.id,
+            fidelity: fidelity,
+            status: status,
+            limits: CodexParsing.limits(from: newest),
+            sessions: sessions.sorted { $0.updatedAt > $1.updatedAt },
+            capturedAt: now,
+            note: newest.creditsUnlimited ? "Hesap sınırsız olarak bildirildi." : nil
+        )
+    }
+
+    /// `auth.json` bir oturum ya da API anahtarı taşıyor mu?
+    private func isAuthenticated() -> Bool {
+        guard let data = try? Data(contentsOf: root.appendingPathComponent("auth.json")),
+              let root = try? JSONDecoder().decode(JSONValue.self, from: data)
+        else { return false }
+        if let mode = root["auth_mode"]?.stringValue, !mode.isEmpty { return true }
+        if let key = root["OPENAI_API_KEY"]?.stringValue, !key.isEmpty { return true }
+        if let token = root["tokens"]?["access_token"]?.stringValue, !token.isEmpty { return true }
+        return false
+    }
+}
