@@ -65,7 +65,16 @@ public final class ModuleRegistry {
     /// Zone'da oturan modül.
     public func module(for zone: Zone) -> (any WorkspaceModule)? {
         guard let id = assignments[zone.id] else { return nil }
+        // Kullanıcının kapattığı modül zone'unu korur ama panel üretmez;
+        // yeniden açınca aynı yere döner.
+        guard PerchSettings.shared.isModuleEnabled(id) else { return nil }
         return modules[id]
+    }
+
+    /// Modül açılıp kapandığında Shell'in o zone'u tazelemesi için çağrılır.
+    public func moduleAvailabilityDidChange(_ id: ModuleID) {
+        guard let zone = zone(for: id) else { return }
+        onAssignmentChange?(zone)
     }
 
     /// Modülün oturduğu zone.

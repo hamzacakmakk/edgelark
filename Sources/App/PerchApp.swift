@@ -9,8 +9,9 @@ struct PerchApp: App {
         // Perch bir accessory uygulamadır: pencere sunmaz, Dock'ta görünmez.
         // Tüm arayüz Shell'in yönettiği kenar panellerinde ve menü çubuğunda yaşar.
         Settings {
-            PlaceholderSettingsView()
+            SettingsRootView(model: delegate.settingsModel)
         }
+        .windowResizability(.contentSize)
     }
 }
 
@@ -30,19 +31,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Omurga: hangi projede olduğumuzu bilir, tüm modülleri yeniden kapsamlandırır.
     private let contextEngine = ContextEngine()
     private let agentHUD = AgentHUDModule()
+    private let notes = NotesModule()
     private let sessionModule = SessionModule()
     private let nowPlaying = NowPlayingModule()
     private let shelf = ShelfModule()
     // Finder'dan kenara sürükleyince Raf'ı açar; AX izni gerekmez.
     private let dragReveal = DragReveal()
 
+    /// Ayarlar penceresinin modeli; `PerchApp`'in `Settings` sahnesi buradan okur.
+    private(set) lazy var settingsModel = SettingsModel(
+        registry: registry,
+        settings: .shared,
+        modules: [agentHUD, notes, sessionModule, nowPlaying, shelf]
+    )
+    private var onboarding: OnboardingController?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         installStatusItem()
         registerModules()
-        // Onboarding (Faz 5) gelince izin isteği oraya taşınır; şimdilik ilk
-        // açılışta sistem diyaloğu gösterilir, izin verilince kendiliğinden başlar.
-        zoneManager.start(promptForPermission: true)
+        applySavedSettings()
+        // İzin isteği onboarding'de, nedeni açıklanarak (PLAN §5.10). Onboarding
+        // geçilmişse menü çubuğundaki uyarı satırı yol gösterir; sessiz başlarız.
+        zoneManager.start(promptForPermission: false)
         startContextEngine()
         agentHUD.start()
         sessionModule.start()
@@ -52,7 +63,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LicenseManager.shared.start()
         // Sparkle: SUPublicEDKey boşsa veya DEBUG ise updater hiç başlamaz.
         _ = UpdateController.shared
+        onboarding = OnboardingController.presentIfNeeded(settings: .shared, registry: registry)
         PerchLog.app.info("Perch başladı")
+    }
+
+    /// Menü çubuğu simgesi gizliyken Ayarlar'a dönüş yolu: Finder/Spotlight'tan
+    /// Perch'i yeniden açmak Ayarlar penceresini getirir.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
+    /// Kaydedilmiş ayarları Shell'e uygular ve Ayarlar penceresinden gelen
+    /// değişiklikleri canlı bağlar. Model tek yönlü yayar; Shell'i tanımaz.
+    private func applySavedSettings() {
+        let settings = PerchSettings.shared
+        zoneManager.tuning = settings.hoverTuning
+        zoneManager.revealHoldDuration = settings.revealHoldDuration
+        statusItem?.isVisible = !settings.hidesMenuBarIcon
+
+        settingsModel.onTuningChange = { [weak self] tuning in
+            self?.zoneManager.tuning = tuning.hover
+            self?.zoneManager.revealHoldDuration = tuning.revealHoldDuration
+        }
+        settingsModel.onModuleToggle = { [weak self] id, enabled in
+            guard let self else { return }
+            if !enabled, let zone = self.registry.zone(for: id) {
+                self.zoneManager.dismiss(zone)
+            }
+            self.registry.moduleAvailabilityDidChange(id)
+        }
+        settingsModel.onMenuBarIconVisibilityChange = { [weak self] visible in
+            self?.statusItem?.isVisible = visible
+        }
+        settingsModel.onNotesDirectoryChange = { [weak self] url in
+            self?.notes.applyNotesDirectory(url)
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -80,7 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func registerModules() {
         registry.register([
             agentHUD,
-            NotesModule(),
+            notes,
             sessionModule,
             nowPlaying,
             shelf,
@@ -159,15 +205,5 @@ extension AppDelegate: NSMenuDelegate {
         )
         menu.insertItem(item, at: 0)
         menu.insertItem(.separator(), at: 1)
-    }
-}
-
-/// Faz 5'te gerçek ayarlar paneliyle değiştirilecek.
-private struct PlaceholderSettingsView: View {
-    var body: some View {
-        Text("Perch")
-            .font(.title3)
-            .padding(40)
-            .frame(width: 420, height: 220)
     }
 }
