@@ -18,6 +18,19 @@ Debug'da hata verebilir, Finder'dan Raf'a sürükleme, Spotify açıkken Çalan.
 | Lisans | ✅ | Polar `license-keys/validate`, Keychain, 24 sa yeniden doğrulama, 7 gün offline grace; `FeatureGate` — free: Agent HUD + Notlar; Pro: Çalan, Raf, Oturum, Radar. `PerchPolarOrganizationID` boşken her şey free |
 | Ayarlar + Onboarding | ✅ | System Settings dili: Genel (girişte başlat, menü simgesi, 4 hover kaydırıcısı) / Kenarlar (8 zone haritası, sürükle-bırak, NSMenu) / Modüller (aç-kapa, Notlar klasörü, HUD tercihleri) / İzinler (AX, Otomasyon, Bildirim — sormadan okunur) / Hakkında. 4 adımlı onboarding; izin isteği artık orada. Kapalı modül zone'unu korur |
 
+### Erişilebilirlik izni neden 1 saat yedi (bir daha olmasın)
+macOS TCC, Accessibility kaydını **imza + bundle ID + yol** üçlüsüne bağlıyor.
+İlk build ad-hoc/imzasızdı → kaydı yol-anahtarlı oluştu; `tccutil reset <bundleID>`
+bunu silemiyor. Sonraki imzalı build'ler o hayalet kayda takıldı: liste "açık"
+gösterdi, `AXIsProcessTrusted()` false döndü, prompt yeni satır açmadı. Ayrıca
+Sistem Ayarları listesi açıkken **bayat** kalıyor; taze okumak için kapatıp aç.
+Çözüm (kalıcı): Apple Development imzası + Debug için `com.hamzacakmak.perch.debug`
++ `~/Applications/Perch Dev.app` sabit yol (`make run`). Hayalet satır listeden
+"−" ile kaldırılır. Teşhis araçları: `AXIsProcessTrusted` menüde "izin gerekli"
+satırı; `log stream --predicate 'subsystem == "com.hamzacakmak.perch"'` (info
+kayıtları `log show`'da görünmez); `SecCodeCheckValidityWithErrors` ile TCC'nin
+imza denetimi taklit edilebilir.
+
 ### Bugün düzeltilen iki gerçek hata
 1. **Panel kapanmıyordu.** Agent HUD "girdi bekliyor" isteği `open()` ile pinliyordu;
    Claude Code sohbetinde her turn sonu idle → panel sürekli açılıp kilitleniyordu.
