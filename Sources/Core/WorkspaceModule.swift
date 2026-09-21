@@ -13,6 +13,8 @@ nonisolated public struct ModuleID: Hashable, Codable, Sendable, RawRepresentabl
     public static let shelf = ModuleID("shelf")
     public static let session = ModuleID("session")
     public static let radar = ModuleID("radar")
+    public static let clipboard = ModuleID("clipboard")
+    public static let calendar = ModuleID("calendar")
 }
 
 /// Bir modüle dışarıdan gelen komut: kısayol, komut paleti veya başka bir modül.

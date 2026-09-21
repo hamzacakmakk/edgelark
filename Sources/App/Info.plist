@@ -28,6 +28,8 @@
 	<string>© 2026 Hamza Çakmak</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Perch, çalan parçayı gösterip kontrol edebilmek için Spotify ve Müzik uygulamasıyla konuşur.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Perch, sıradaki toplantını kenarda göstermek ve tek tıkla katılmanı sağlamak için takvimini okur.</string>
 	<key>NSAppleScriptEnabled</key>
 	<false/>
 	<!-- Sparkle: otomatik güncelleme. Appcast GitHub Pages'te (docs/) yayımlanır. -->
