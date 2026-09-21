@@ -187,6 +187,10 @@ public struct ClipboardPanel: View {
                 .font(.perchCaption)
                 .foregroundStyle(.secondary)
                 .transition(.opacity)
+        } else if !module.searchQuery.isEmpty {
+            Text("\(module.sections.count) sonuç · ↩ geri koy")
+                .font(.perchCaption)
+                .foregroundStyle(.secondary)
         } else if !module.items.isEmpty {
             Text("\(module.items.count) öğe · ⌘1–9 geri koy")
                 .font(.perchCaption)
@@ -201,7 +205,12 @@ public struct ClipboardPanel: View {
     /// İki adımlı temizleme: ilk tık "Temizle?" sorusuna döner, 3 sn içinde ikinci
     /// tık sabitlenmemiş tüm öğeleri siler.
     @ViewBuilder private var clearButton: some View {
-        let hasUnpinned = module.items.contains { !$0.isPinned }
+        if module.items.contains(where: { !$0.isPinned }) {
+            clearButtonBody
+        }
+    }
+
+    private var clearButtonBody: some View {
         Button {
             if confirmsClear {
                 module.clearHistory()
@@ -224,7 +233,6 @@ public struct ClipboardPanel: View {
                 Image(systemName: "trash")
             }
         }
-        .disabled(!hasUnpinned)
         .help("Sabitlenmemiş tüm kopyaları temizle")
         .accessibilityLabel(confirmsClear ? "Temizlemeyi onayla" : "Geçmişi temizle")
         .accessibilityHint("Sabitlenen öğeler kalır")
@@ -271,7 +279,9 @@ struct ClipboardRow: View {
                         .frame(width: Self.appIconSize, height: Self.appIconSize)
                         .accessibilityHidden(true)
                 }
-                Text(item.copiedAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated).locale(Self.locale))
+                // SwiftUI biçimin kendi yerel ayarını ortamınkiyle ezer; Türkçe ortamdan verilir.
+                Text(item.copiedAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
+                    .environment(\.locale, Self.locale)
                     .font(.perchCaption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

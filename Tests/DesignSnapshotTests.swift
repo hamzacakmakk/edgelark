@@ -328,6 +328,74 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         try await SnapshotSupport.panel(emptyModule, name: "shelf-empty", edge: .trailing)
         try await SnapshotSupport.peek(emptyModule.peekView, name: "shelf-peek-empty", edge: .trailing)
     }
+
+    // MARK: Pano
+
+    @MainActor
+    func testClipboardSnapshots() async throws {
+        let directory = try SnapshotSupport.temporaryDirectory()
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("com.hamzacakmak.perch.tests.snapshot.\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        let module = ClipboardModule(
+            store: ClipboardStore(directory: directory.appending(path: "clipboard", directoryHint: .isDirectory)),
+            defaults: SnapshotSupport.isolatedDefaults(),
+            pasteboard: pasteboard,
+            center: NotificationCenter()
+        )
+        let now = Date.now
+        let project = SnapshotSupport.perchProject.id
+        let report = directory.appending(path: "Q3 raporu.pdf")
+        try Data("%PDF-1.4\n".utf8).write(to: report)
+
+        // Başka projeden / etiketsiz kopyalar (DİĞER).
+        module.record(.text("Toplantı yarın 14:00'te; gündem: peek rozetleri ve kenar haritası."),
+                      sourceBundleID: "com.apple.Notes", copiedAt: now.addingTimeInterval(-3 * 3600))
+        module.record(.file(report), sourceBundleID: "com.apple.finder", copiedAt: now.addingTimeInterval(-26 * 3600))
+        await module.awaitPendingWork()
+        // Aktif projede kopyalananlar (BU PROJE).
+        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.record(.link(URL(string: "https://developer.apple.com/documentation/appkit/nspasteboard")!),
+                      sourceBundleID: "com.apple.Safari", copiedAt: now.addingTimeInterval(-40 * 60))
+        module.record(.text("TEST_RUNNER_PERCH_SNAPSHOT_DIR=/tmp/snap make test"),
+                      sourceBundleID: "com.apple.Terminal", copiedAt: now.addingTimeInterval(-12 * 60))
+        module.record(.text("let changeCount = NSPasteboard.general.changeCount\nguard changeCount != lastChangeCount else { return }"),
+                      sourceBundleID: "com.apple.dt.Xcode", copiedAt: now.addingTimeInterval(-3 * 60))
+        await module.awaitPendingWork()
+        // Sabitlenen (SABİTLENENLER).
+        module.record(.text("hamza@perch.app"), sourceBundleID: "com.apple.mail", copiedAt: now.addingTimeInterval(-5 * 86400))
+        await module.awaitPendingWork()
+        if let pinned = module.items.first(where: { $0.preview == "hamza@perch.app" }) {
+            module.togglePin(pinned)
+        }
+        await module.awaitPendingWork()
+        XCTAssertEqual(module.items.count, 6)
+        XCTAssertTrue(module.items.allSatisfy { item in
+            item.preview != "TEST_RUNNER_PERCH_SNAPSHOT_DIR=/tmp/snap make test" || item.projectID == project
+        })
+        XCTAssertEqual(module.sections.pinned.count, 1)
+        XCTAssertEqual(module.sections.project.count, 3)
+        XCTAssertEqual(module.sections.other.count, 2)
+
+        try await SnapshotSupport.panel(module, name: "clipboard-full", edge: .bottom)
+        try await SnapshotSupport.peek(module.peekView, name: "clipboard-peek", edge: .bottom)
+
+        module.searchQuery = "pasteboard"
+        XCTAssertEqual(module.sections.count, 2)
+        try await SnapshotSupport.panel(module, name: "clipboard-search", edge: .bottom)
+        module.searchQuery = "yokböyle"
+        try await SnapshotSupport.panel(module, name: "clipboard-search-empty", edge: .bottom)
+        module.searchQuery = ""
+
+        let emptyModule = ClipboardModule(
+            store: ClipboardStore(directory: directory.appending(path: "empty", directoryHint: .isDirectory)),
+            defaults: SnapshotSupport.isolatedDefaults(),
+            pasteboard: pasteboard,
+            center: NotificationCenter()
+        )
+        await emptyModule.awaitPendingWork()
+        try await SnapshotSupport.panel(emptyModule, name: "clipboard-empty", edge: .bottom)
+        try await SnapshotSupport.peek(emptyModule.peekView, name: "clipboard-peek-empty", edge: .bottom)
+    }
 }
 
 // MARK: - Çizim yardımcıları

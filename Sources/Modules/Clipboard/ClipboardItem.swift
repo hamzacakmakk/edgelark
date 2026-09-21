@@ -180,12 +180,19 @@ nonisolated public struct ClipboardItem: Identifiable, Equatable, Sendable {
         }
     }
 
-    /// Öğe aramayla eşleşiyor mu? Büyük/küçük harf ve aksan duyarsız.
+    /// Öğe aramayla eşleşiyor mu? Büyük/küçük harf ve aksan duyarsız; Türkçe
+    /// "ı/İ" da "i"ye katlanır ("calisma" → "Çalışma").
     public func matches(_ query: String) -> Bool {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return true }
-        return searchableText.localizedStandardContains(trimmed)
-            || kind.localizedName.localizedStandardContains(trimmed)
+        let key = Self.searchKey(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !key.isEmpty else { return true }
+        return Self.searchKey(searchableText).contains(key)
+            || Self.searchKey(kind.localizedName).contains(key)
+    }
+
+    /// Arama için katlanmış metin: küçük harf, aksansız, "ı" → "i".
+    static func searchKey(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .replacingOccurrences(of: "ı", with: "i")
     }
 
     /// Dosyanın güncel konumu: önce bookmark çözülür, olmazsa son bilinen yol.
@@ -216,6 +223,18 @@ nonisolated public struct ClipboardItem: Identifiable, Equatable, Sendable {
         guard !trimmed.isEmpty else { return false }
         let sample = String(trimmed.prefix(2_000))
         if sample.hasPrefix("$ ") || sample.hasPrefix("#!") || sample.hasPrefix("```") { return true }
+        // Kabuk komutu ya da ortam değişkeni ataması (`FOO=bar make`).
+        let shellPrefixes = [
+            "git ", "npm ", "npx ", "yarn ", "pnpm ", "make ", "cd ", "brew ", "swift ", "xcodebuild ",
+            "sudo ", "ls ", "curl ", "defaults ", "open ", "cat ", "grep ", "python3 ", "export ",
+        ]
+        if shellPrefixes.contains(where: { sample.hasPrefix($0) }) { return true }
+        if let firstToken = sample.split(whereSeparator: \.isWhitespace).first,
+           let equals = firstToken.firstIndex(of: "="), equals != firstToken.startIndex,
+           firstToken[..<equals].allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }),
+           firstToken[..<equals].contains(where: \.isUppercase) {
+            return true
+        }
 
         let lines = sample.split(omittingEmptySubsequences: true, whereSeparator: \.isNewline)
         if lines.count >= 3 {
@@ -225,7 +244,7 @@ nonisolated public struct ClipboardItem: Identifiable, Equatable, Sendable {
 
         let keywords = [
             "func ", "let ", "var ", "const ", "import ", "return ", "def ", "class ",
-            "=>", "->", "!=", "==", "&&", "||", "</", "();", "git ", "npm ", "make ",
+            "=>", "->", "!=", "==", "&&", "||", "</", "();",
         ]
         let keywordHits = keywords.filter { sample.contains($0) }.count
         let symbols: Set<Character> = ["{", "}", "(", ")", ";", "=", "<", ">", "[", "]", "$", "|"]
@@ -234,11 +253,14 @@ nonisolated public struct ClipboardItem: Identifiable, Equatable, Sendable {
 
         if keywordHits >= 2 { return true }
         if keywordHits >= 1 && density > 0.03 { return true }
-        // Boşluksuz, nokta/alt çizgi/eğik çizgi taşıyan tek parça (ör. bir sembol yolu,
-        // `NSPasteboard.general.changeCount`) da kod gibi okunur.
-        if !sample.contains(where: \.isWhitespace), sample.count > 8,
-           sample.contains(where: { $0 == "." || $0 == "_" || $0 == "/" }) {
-            return true
+        // Boşluksuz tek parça: sembol yolu (`NSPasteboard.general.changeCount`), `snake_case`
+        // ya da `a/b` yolu kod gibi okunur. E-posta ve alan adı (`ad@alan.com`,
+        // `perch.app`) okunmaz.
+        if !sample.contains(where: \.isWhitespace), sample.count > 8, !sample.contains("@") {
+            let dots = sample.filter { $0 == "." }.count
+            if dots >= 2 || sample.contains("_") || sample.contains("/") || sample.contains("::") {
+                return true
+            }
         }
         return density > 0.08
     }

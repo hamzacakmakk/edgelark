@@ -86,7 +86,12 @@ public final class ClipboardModule: WorkspaceModule {
     public var hugsContent: Bool { true }
 
     public var peekView: AnyView {
-        AnyView(ClipboardPeek(edge: hostEdge, symbol: items.first?.symbolName))
+        AnyView(ClipboardPeek(edge: hostEdge, symbol: latestItem?.symbolName))
+    }
+
+    /// En son kopyalanan öğe (sabitlemeden bağımsız) — peek bunun simgesini gösterir.
+    public var latestItem: ClipboardItem? {
+        items.max { $0.copiedAt < $1.copiedAt }
     }
 
     public var expandedView: AnyView {
