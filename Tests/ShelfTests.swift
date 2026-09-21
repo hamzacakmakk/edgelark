@@ -1,5 +1,8 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Perch
 
@@ -321,6 +324,85 @@ struct ShelfSettingsTests {
         #expect(settings.shelfMaximumItemCount == 10)
         settings.shelfMaximumItemCount = 500
         #expect(settings.shelfMaximumItemCount == 500)
+    }
+}
+
+// MARK: - Sürükleme yönlendirme
+
+@Suite("Raf: sürükleme yönlendirme")
+struct DragRouteTests {
+    @Test("Dosya, görsel, bağlantı ve metin türleri Raf'a gider")
+    func defaultRoutesResolveToShelf() {
+        let routes = DragReveal.defaultRoutes
+        #expect(DragReveal.module(forPasteboardTypes: ["public.file-url"], routes: routes) == .shelf)
+        #expect(DragReveal.module(forPasteboardTypes: ["public.png"], routes: routes) == .shelf)
+        #expect(DragReveal.module(forPasteboardTypes: ["public.tiff", "public.url"], routes: routes) == .shelf)
+        #expect(DragReveal.module(forPasteboardTypes: ["public.url", "public.utf8-plain-text"], routes: routes) == .shelf)
+        #expect(DragReveal.module(forPasteboardTypes: ["public.utf8-plain-text"], routes: routes) == .shelf)
+    }
+
+    @Test("Bilinmeyen veya boş tür eşleşmez")
+    func unknownTypesDoNotMatch() {
+        let routes = DragReveal.defaultRoutes
+        #expect(DragReveal.module(forPasteboardTypes: [], routes: routes) == nil)
+        #expect(DragReveal.module(forPasteboardTypes: ["com.apple.finder.node", "dyn.abc"], routes: routes) == nil)
+        #expect(DragReveal.module(forPasteboardTypes: ["NSFilenamesPboardType"], routes: routes) == nil)
+    }
+
+    @Test("Tablo sırası önceliktir")
+    func routeOrderIsPriority() {
+        let routes = [DragRoute(.text, .notes), DragRoute(.url, .shelf)]
+        #expect(DragReveal.module(forPasteboardTypes: ["public.url", "public.utf8-plain-text"], routes: routes) == .notes)
+        #expect(DragReveal.module(forPasteboardTypes: ["public.url"], routes: routes) == .shelf)
+    }
+}
+
+// MARK: - Görsel kodlama
+
+@Suite("Raf: görsel kodlama")
+struct ShelfImageCodecTests {
+    private func sampleImage() throws -> CGImage {
+        let context = try #require(CGContext(
+            data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        return try #require(context.makeImage())
+    }
+
+    private func encode(_ image: CGImage, as type: UTType) throws -> Data {
+        let buffer = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(buffer, type.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return buffer as Data
+    }
+
+    @Test("TIFF PNG'ye çevrilir, PNG olduğu gibi kalır")
+    func normalizesTiffToPng() throws {
+        let image = try sampleImage()
+        let tiff = try encode(image, as: .tiff)
+        let normalized = ShelfImageCodec.normalized(tiff)
+        #expect(normalized.prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
+
+        let png = try encode(image, as: .png)
+        #expect(ShelfImageCodec.normalized(png) == png)
+    }
+
+    @Test("Görsel olmayan veri dokunulmadan döner")
+    func nonImageDataPassesThrough() {
+        let junk = Data("bu bir görsel değil".utf8)
+        #expect(ShelfImageCodec.normalized(junk) == junk)
+        #expect(ShelfImageCodec.thumbnail(from: junk, maxPixelSize: 32) == nil)
+    }
+
+    @Test("Küçük resim en uzun kenarı sınırlar")
+    func thumbnailRespectsMaxSize() throws {
+        let png = try encode(try sampleImage(), as: .png)
+        let thumbnail = try #require(ShelfImageCodec.thumbnail(from: png, maxPixelSize: 4))
+        #expect(max(thumbnail.width, thumbnail.height) <= 4)
     }
 }
 

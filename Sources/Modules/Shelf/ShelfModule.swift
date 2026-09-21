@@ -279,6 +279,11 @@ public final class ShelfModule: WorkspaceModule {
 
     // MARK: Yükleme
 
+    /// Sıradaki tüm disk işleri bitene kadar bekler (testler ve kapanış için).
+    public func awaitPendingWork() async {
+        await workQueue?.value
+    }
+
     /// Diskten yeniden okur (başka bir süreç dizini değiştirdiyse).
     public func reload() async {
         isLoading = true

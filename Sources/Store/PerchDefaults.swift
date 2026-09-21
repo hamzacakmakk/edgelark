@@ -154,6 +154,15 @@ public final class PerchSettings {
         self.defaults = defaults
     }
 
+    /// Bilinçli olarak açık ve `nonisolated`: varsayılan MainActor izolasyonu,
+    /// açık deinit'i olmayan her MainActor sınıfına örtük bir *isolated deinit*
+    /// üretir ve macOS 15 hedefinde bunu `swift_task_deinitOnExecutor…BackDeploy`
+    /// shim'i üzerinden çağırır. Bu shim macOS 26 çalışma zamanında, nesne bir
+    /// `Task` dışında (ör. senkron bir testin sonunda) serbest bırakılınca
+    /// `pointer being freed was not allocated` ile çöküyor. Yıkımda yapılacak iş
+    /// yok; `UserDefaults` iş parçacığı güvenlidir.
+    nonisolated deinit {}
+
     // MARK: Notlar
 
     /// Notların tutulduğu klasör. Kullanıcı değiştirebilir; varsayılan

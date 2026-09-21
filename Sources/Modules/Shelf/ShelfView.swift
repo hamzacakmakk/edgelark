@@ -326,6 +326,10 @@ private struct WindowReader: NSViewRepresentable {
 private final class WindowReaderView: NSView {
     var onWindow: ((NSWindow?) -> Void)?
 
+    /// Açık deinit: örtük deinit macOS 15 hedefinde isolated-deinit back-deploy
+    /// shim'ine düşer ve macOS 26'da çöker (bkz. `PerchSettings.deinit`).
+    deinit {}
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         onWindow?(window)
