@@ -38,6 +38,13 @@ public struct GeneralSettingsView: View {
                     Text(String(localized: "Menü Çubuğu Simgesini Gizle"))
                     Text(String(localized: "Ayarlar'a Perch'i Finder ya da Spotlight'tan yeniden açarak ulaşırsınız."))
                 }
+
+                Toggle(isOn: liveStatusBinding) {
+                    Text(String(localized: "Menü Çubuğunda Canlı Durum"))
+                    Text(String(localized: "Süren oturumun kalan süresi işaretin yanında, kota kritikse işaret uyarı renginde."))
+                }
+                // Simge gizliyken gösterilecek bir işaret yok; satır sönük durur.
+                .disabled(model.hidesMenuBarIcon)
             }
 
             Section {
@@ -119,6 +126,15 @@ public struct GeneralSettingsView: View {
                     model.hidesMenuBarIcon = false
                 }
             }
+        )
+    }
+
+    /// Doğrudan tercihe bağlanır: bu anahtarı Shell'e duyurmaya gerek yok,
+    /// `MenuBarPresence` `PerchSettings`'i kendisi gözlüyor.
+    private var liveStatusBinding: Binding<Bool> {
+        Binding(
+            get: { model.settings.menuBarShowsLiveStatus },
+            set: { model.settings.menuBarShowsLiveStatus = $0 }
         )
     }
 

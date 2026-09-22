@@ -11,7 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let openSettingsAction = #selector(AppDelegate.openSettings)
     static let checkForUpdatesAction = #selector(AppDelegate.checkForUpdates)
 
-    private var statusItem: NSStatusItem?
+    /// Menü çubuğu simgesi; modüllerin durumunu kendisi dinler.
+    private lazy var menuBar = MenuBarPresence(agentHUD: agentHUD, session: sessionModule)
 
     // Shell: kenar sistemi. Sıralama önemli — presenter ve registry,
     // ZoneManager'dan önce ayakta olmalı.
@@ -98,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settings = PerchSettings.shared
         zoneManager.tuning = settings.hoverTuning
         zoneManager.revealHoldDuration = settings.revealHoldDuration
-        statusItem?.isVisible = !settings.hidesMenuBarIcon
+        menuBar.isVisible = !settings.hidesMenuBarIcon
 
         settingsModel.onTuningChange = { [weak self] tuning in
             self?.zoneManager.tuning = tuning.hover
@@ -112,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.registry.moduleAvailabilityDidChange(id)
         }
         settingsModel.onMenuBarIconVisibilityChange = { [weak self] visible in
-            self?.statusItem?.isVisible = visible
+            self?.menuBar.isVisible = visible
         }
         settingsModel.onNotesDirectoryChange = { [weak self] url in
             self?.notes.applyNotesDirectory(url)
@@ -120,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        menuBar.stop()
         shortcuts.stop()
         dragReveal.stop()
         calendarModule.stop()
@@ -157,17 +159,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ])
     }
 
+    /// Menüyü kurar ve `MenuBarPresence`'a verir; simgenin ne göstereceği
+    /// oradan yönetilir.
     private func installStatusItem() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        // Marka işareti (kenara tünemiş kuş); katalogda yoksa SF Symbol yedeği.
-        let mark = NSImage(named: "MenuBarMark")
-        mark?.accessibilityDescription = "Perch"
-        item.button?.image = mark ?? NSImage(
-            systemSymbolName: "bird",
-            accessibilityDescription: "Perch"
-        )
-        item.button?.image?.isTemplate = true
-
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(
@@ -198,8 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
-        item.menu = menu
-        statusItem = item
+        menuBar.install(menu: menu)
     }
 
     @objc private func checkForUpdates() {
@@ -325,28 +318,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension AppDelegate: NSMenuDelegate {
-    private static let permissionItemTag = 901
+    /// Menünün başındaki, her açılışta yeniden kurulan satırların ortak etiketi.
+    private static let headerItemTag = 901
 
-    /// Erişilebilirlik izni yokken menünün başında tek tıkla Sistem Ayarları'na
-    /// götüren bir satır gösterir; izin gelince satır kaybolur.
+    /// Menünün başı: önce canlı özet (oturum · kota), sonra izin uyarısı.
+    ///
+    /// Özet en üstte: menü tıklandığı an bakılan yer orası ve orada bir cevap
+    /// varsa kullanıcının panele gitmesi gerekmez. Bölgenin tamamı her açılışta
+    /// silinip yeniden kuruluyor — satırlar ayraçlarıyla birlikte gitmezse menü
+    /// her açılışta bir ayraç daha uzardı.
     func menuNeedsUpdate(_ menu: NSMenu) {
-        if let existing = menu.item(withTag: Self.permissionItemTag) {
-            menu.removeItem(existing)
+        for item in menu.items where item.tag == Self.headerItemTag {
+            menu.removeItem(item)
         }
-        guard !AccessibilityPermission.isTrusted else { return }
 
+        var header: [NSMenuItem] = []
+        if let summary = menuBar.summaryItem() {
+            header.append(summary)
+        }
+        if !AccessibilityPermission.isTrusted {
+            header.append(permissionItem())
+        }
+        guard !header.isEmpty else { return }
+        header.append(.separator())
+
+        for (index, item) in header.enumerated() {
+            item.tag = Self.headerItemTag
+            menu.insertItem(item, at: index)
+        }
+    }
+
+    /// Erişilebilirlik izni yokken tek tıkla Sistem Ayarları'na götüren satır.
+    private func permissionItem() -> NSMenuItem {
         let item = NSMenuItem(
             title: String(localized: "Erişilebilirlik izni gerekli…"),
             action: #selector(openAccessibilitySettings),
             keyEquivalent: ""
         )
         item.target = self
-        item.tag = Self.permissionItemTag
         item.image = NSImage(
             systemSymbolName: "exclamationmark.triangle",
             accessibilityDescription: nil
         )
-        menu.insertItem(item, at: 0)
-        menu.insertItem(.separator(), at: 1)
+        return item
     }
 }
