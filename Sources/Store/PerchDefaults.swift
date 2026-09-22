@@ -131,6 +131,9 @@ nonisolated public enum PerchDefaultsKeys {
     public static let hasCompletedOnboarding = PerchDefaultsKey<Bool>("onboarding.completed", default: false)
     /// Menü çubuğu simgesi gizli mi?
     public static let hidesMenuBarIcon = PerchDefaultsKey<Bool>("general.hidesMenuBarIcon", default: false)
+    /// Menü çubuğu simgesi canlı durumu (oturum sayacı, kota uyarısı) göstersin mi?
+    /// Varsayılan açık: sabit bir işaret hiçbir şey anlatmıyor.
+    public static let menuBarShowsLiveStatus = PerchDefaultsKey<Bool>("general.menuBarShowsLiveStatus", default: true)
 
     // MARK: Kenar hassasiyeti (saniye)
 
@@ -421,6 +424,24 @@ public final class PerchSettings {
         set {
             withMutation(keyPath: \.hidesMenuBarIcon) {
                 defaults.set(newValue, forKey: PerchDefaultsKeys.hidesMenuBarIcon.name)
+            }
+        }
+    }
+
+    /// Menü çubuğu simgesi canlı durumu göstersin mi? Varsayılan: göstersin.
+    ///
+    /// Kapalıyken menü çubuğunda yalnız sade marka işareti kalır: sayaç da,
+    /// kota uyarısı da, menünün başındaki özet satırı da görünmez. Menü çubuğunu
+    /// sessiz isteyen kullanıcı için yarım bir sadelik anlamsız olurdu.
+    public var menuBarShowsLiveStatus: Bool {
+        get {
+            access(keyPath: \.menuBarShowsLiveStatus)
+            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.menuBarShowsLiveStatus.name)
+                ?? PerchDefaultsKeys.menuBarShowsLiveStatus.defaultValue
+        }
+        set {
+            withMutation(keyPath: \.menuBarShowsLiveStatus) {
+                defaults.set(newValue, forKey: PerchDefaultsKeys.menuBarShowsLiveStatus.name)
             }
         }
     }
