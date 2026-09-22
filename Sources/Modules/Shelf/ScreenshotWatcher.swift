@@ -1,6 +1,7 @@
 import CoreServices
 import Foundation
 import OSLog
+import UniformTypeIdentifiers
 
 // MARK: - Konum
 
@@ -41,8 +42,11 @@ nonisolated public enum ScreenshotLocation {
 
 /// Bir dosyanın macOS ekran görüntüsü olup olmadığını söyler.
 ///
-/// Ad kalıbı güvenilmez — "Ekran Resmi …", "Screenshot …", "Bildschirmfoto …" dile
-/// ve kullanıcı ayarına göre değişir. Doğruluk kaynağı Spotlight özniteliğidir.
+/// Birincil doğruluk kaynağı budur: ad kalıbı dile ve kullanıcı ayarına göre
+/// değişir ("Ekran Resmi …", "Screenshot …", "Bildschirmfoto …"), öznitelik
+/// değişmez. Ama özniteliği yalnız macOS'un kendi `screencapture`'ı yazar; başka
+/// bir aracın yazdığı dosyada hiç oluşmaz. O durumda ``ScreenshotNaming`` devreye
+/// girer.
 nonisolated public protocol ScreenCaptureAttributeProviding: Sendable {
     /// `true`/`false`: öznitelik okundu. `nil`: öznitelik henüz yok (Spotlight dosyayı
     /// daha indekslemedi) — çağıran yeniden dener.
@@ -61,6 +65,47 @@ nonisolated public struct SpotlightScreenCaptureAttribute: ScreenCaptureAttribut
         guard let value = MDItemCopyAttribute(item, Self.attributeName as CFString) else { return nil }
         if let number = value as? NSNumber { return number.boolValue }
         return nil
+    }
+}
+
+// MARK: - Ad kalıbı
+
+/// Dosya adından "bu bir ekran görüntüsü" çıkarımı.
+///
+/// **İkincil** sinyaldir, birincil değil: `kMDItemIsScreenCapture` varsa o kazanır.
+/// Ad kalıbına yalnız öznitelik **hiç oluşmadığında** bakılır ve sebebi şudur:
+/// özniteliği macOS'un kendi `screencapture`'ı yazar, başka bir araç PNG'yi kendi
+/// yazdığında öznitelik hiç doğmaz — dosya Spotlight'a bile girmeyebilir. Android
+/// emülatörü (`Screenshot_1790098214.png`), iOS Simulator ve üçüncü parti yakalama
+/// araçları bu gruptadır; kullanıcı için hepsi "ekran görüntüsü", Raf'a düşmeleri
+/// beklenir.
+///
+/// Liste bilerek kısa: macOS'un kendi yerelleştirilmiş adları zaten öznitelikle
+/// yakalanıyor, buradaki karşılıklar yalnız öznitelik gecikirse işe yarıyor.
+nonisolated public enum ScreenshotNaming {
+    /// Adın içinde geçmesi yeterli olan işaretler (aksan ve harf duyarsız).
+    public static let markers = [
+        "screenshot",      // Android emülatörü, iOS Simulator, çoğu üçüncü parti araç
+        "screen shot",     // eski macOS
+        "ekran resmi",     // macOS (tr)
+        "ekran goruntusu", // yaygın elle adlandırma
+    ]
+
+    /// Ad bir ekran görüntüsünü andırıyor mu?
+    public static func looksLikeScreenshot(_ name: String) -> Bool {
+        let folded = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .replacingOccurrences(of: "ı", with: "i")
+        return markers.contains { folded.contains($0) }
+    }
+
+    /// Dosya hem görsel hem de adı ekran görüntüsünü andırıyor mu?
+    ///
+    /// Tür denetimi şart: "screenshot-notlari.txt" ada uyar ama Raf'a görsel olarak
+    /// düşmemeli.
+    public static func looksLikeScreenshot(_ url: URL, fileManager: FileManager = .default) -> Bool {
+        guard looksLikeScreenshot(url.lastPathComponent) else { return false }
+        guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
+        return type.conforms(to: .image)
     }
 }
 
@@ -96,14 +141,22 @@ nonisolated public struct ScreenshotVerifier: Sendable {
     /// Öznitelik okunana dek ilk deneme + ``attributeRetries`` kez yeniden dener.
     /// Öznitelik hiç gelmezse ya da `false` ise ekran görüntüsü sayılmaz.
     public func isScreenCapture(_ url: URL) async -> Bool {
+        await resolvedAttribute(url) ?? false
+    }
+
+    /// Özniteliğin çözülmüş hâli. `nil`: öznitelik **hiç oluşmadı** — dosyayı
+    /// macOS yazmamış demektir (başka bir araç yazmış ya da Spotlight dosyayı hiç
+    /// indekslememiş). `false` ile karıştırılmamalı: `false`, macOS'un dosyaya
+    /// bakıp "ekran görüntüsü değil" demesidir ve ona güvenilir.
+    public func resolvedAttribute(_ url: URL) async -> Bool? {
         for attempt in 0...max(0, attributeRetries) {
             if attempt > 0 {
                 try? await Task.sleep(for: attributeRetryInterval)
-                if Task.isCancelled { return false }
+                if Task.isCancelled { return nil }
             }
             if let value = attributes.isScreenCapture(url) { return value }
         }
-        return false
+        return nil
     }
 
     /// Dosya boyutu ``stableInterval`` boyunca değişmeyene (ve sıfırdan büyük
@@ -121,10 +174,15 @@ nonisolated public struct ScreenshotVerifier: Sendable {
         return false
     }
 
-    /// Yazım bitince özniteliği denetler.
+    /// Yazım bitince kaynağı belirler.
+    ///
+    /// Sıra: önce Spotlight özniteliği (macOS'un kendi yakalaması), öznitelik hiç
+    /// oluşmadıysa ad + tür kalıbı. Öznitelik açıkça `false` ise ad kalıbına
+    /// bakılmaz — macOS dosyaya bakmış ve "değil" demiştir.
     public func verify(_ url: URL) async -> Bool {
         guard await waitUntilWritten(url) else { return false }
-        return await isScreenCapture(url)
+        if let attribute = await resolvedAttribute(url) { return attribute }
+        return ScreenshotNaming.looksLikeScreenshot(url)
     }
 
     static func fileSize(_ url: URL) -> Int64? {

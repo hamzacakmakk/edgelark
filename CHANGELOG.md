@@ -29,6 +29,13 @@ bu bölüm Sparkle appcast'ine sürüm notu olarak gömülür — kullanıcıya 
   iddiası izleyicinin gerçek durumuna bağlı — testlerle kilitli.
 
 ### Fixed
+- Android emülatörü, iOS Simulator ve üçüncü parti araçlarla alınan ekran
+  görüntüleri Raf'a düşmüyordu. Raf yalnız `kMDItemIsScreenCapture` özniteliğine
+  bakıyordu; o özniteliği macOS'un kendi `screencapture`'ı yazar, başka bir araç
+  PNG'yi kendi yazdığında hiç oluşmaz (dosya Spotlight'a bile girmeyebilir).
+  Öznitelik hiç oluşmadığında artık ad ve tür kalıbına düşülüyor. Öznitelik
+  açıkça `false` ise ad kalıbına bakılmıyor — macOS dosyaya bakmış ve "değil"
+  demiştir.
 - Menü çubuğundaki "Ayarlar…" hiçbir şey açmıyordu. Ayarlar penceresi artık
   uygulamanın kendi penceresi; SwiftUI'nin `Settings` sahnesine ve özel
   `showSettingsWindow:` seçicisine güvenilmiyor (accessory uygulamada yanıtlayıcı

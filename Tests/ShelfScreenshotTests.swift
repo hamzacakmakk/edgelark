@@ -106,6 +106,63 @@ struct ScreenshotVerifierTests {
         #expect(await verifier.waitUntilWritten(directory.url.appending(path: "yok.png")) == false)
     }
 
+    /// Android emülatörü, iOS Simulator ve üçüncü parti araçlar PNG'yi kendileri
+    /// yazar; `kMDItemIsScreenCapture` hiç oluşmaz, dosya Spotlight'a bile
+    /// girmeyebilir. Kullanıcı için bunlar da ekran görüntüsüdür.
+    @Test("Öznitelik hiç oluşmazsa ad ve tür kalıbına düşülür")
+    func fallsBackToNameWhenAttributeNeverAppears() async throws {
+        let directory = try ScreenshotTemporaryDirectory()
+        let file = directory.url.appending(path: "Screenshot_1790098214.png")
+        try Data("png".utf8).write(to: file)
+
+        let verifier = fastVerifier(FakeScreenCaptureAttribute([], then: nil))
+        #expect(await verifier.verify(file))
+    }
+
+    /// Öznitelik `false` ise macOS dosyaya bakmış ve "değil" demiştir; ad kalıbı
+    /// onu geçersiz kılmamalı.
+    @Test("Öznitelik açıkça false ise ad kalıbına bakılmaz")
+    func explicitFalseBeatsName() async throws {
+        let directory = try ScreenshotTemporaryDirectory()
+        let file = directory.url.appending(path: "Screenshot_1790098214.png")
+        try Data("png".utf8).write(to: file)
+
+        let verifier = fastVerifier(FakeScreenCaptureAttribute([false]))
+        #expect(await verifier.verify(file) == false)
+    }
+
+    @Test("Öznitelik yokken ada uymayan dosya alınmaz")
+    func unrelatedFileIsIgnored() async throws {
+        let directory = try ScreenshotTemporaryDirectory()
+        let file = directory.url.appending(path: "fatura-2026.png")
+        try Data("png".utf8).write(to: file)
+
+        let verifier = fastVerifier(FakeScreenCaptureAttribute([], then: nil))
+        #expect(await verifier.verify(file) == false)
+    }
+
+    @Test("Ada uyan ama görsel olmayan dosya alınmaz")
+    func nonImageWithMatchingNameIsIgnored() async throws {
+        let directory = try ScreenshotTemporaryDirectory()
+        let file = directory.url.appending(path: "screenshot-notlari.txt")
+        try Data("not".utf8).write(to: file)
+
+        let verifier = fastVerifier(FakeScreenCaptureAttribute([], then: nil))
+        #expect(await verifier.verify(file) == false)
+    }
+
+    @Test("Ad kalıbı: tanınan ve tanınmayan adlar")
+    func namePatterns() {
+        #expect(ScreenshotNaming.looksLikeScreenshot("Screenshot_1790098214.png"))
+        #expect(ScreenshotNaming.looksLikeScreenshot("Simulator Screenshot - iPhone 17 - 2026.png"))
+        #expect(ScreenshotNaming.looksLikeScreenshot("Screen Shot 2019-04-01.png"))
+        #expect(ScreenshotNaming.looksLikeScreenshot("Ekran Resmi 2026-09-22 20.30.14.png"))
+        #expect(ScreenshotNaming.looksLikeScreenshot("ekran görüntüsü 3.png"))
+        #expect(ScreenshotNaming.looksLikeScreenshot("SCREENSHOT.PNG"))
+        #expect(!ScreenshotNaming.looksLikeScreenshot("fatura-2026.png"))
+        #expect(!ScreenshotNaming.looksLikeScreenshot("kapak.jpg"))
+    }
+
     @Test("Boş dosya yazım bitmemiş sayılır")
     func emptyFileNeverStable() async throws {
         let directory = try ScreenshotTemporaryDirectory()
