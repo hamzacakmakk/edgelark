@@ -56,8 +56,16 @@ public struct PerchCommand: Identifiable {
         return 2
     }
 
+    /// Aramayı karşılaştırılabilir hâle getirir.
+    ///
+    /// `diacriticInsensitive` Türkçe'nin ş/ğ/ü/ö/ç'sini halleder ama **noktasız ı
+    /// aksanlı bir i değil, ayrı bir harftir** — katlama onu `i`'ye çevirmez ve
+    /// "kisayol" yazan biri "Kısayolları"nı bulamazdı. O yüzden elle eşleniyor.
+    /// Türkçe yerel ayarı bilerek kullanılmıyor: tr_TR'de `I` → `ı` katlanır ve
+    /// sorun tersine döner.
     private static func fold(_ text: String) -> String {
-        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "tr_TR"))
+        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .replacingOccurrences(of: "ı", with: "i")
     }
 }
 

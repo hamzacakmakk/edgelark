@@ -194,6 +194,19 @@ public final class ZoneManager {
         apply(state.open(zone, at: clock()))
     }
 
+    /// Zone açıksa kapatır, kapalıysa açar.
+    ///
+    /// Kısayolun beklenen davranışı budur: aynı tuşa ikinci kez basmak paneli
+    /// kaldırır. Komut paleti bunu kullanmaz — listeden bir şey seçmek onu
+    /// kapatmak anlamına gelmez, palet hep `open` çağırır.
+    public func toggle(_ zone: Zone) {
+        if phase(for: zone).isOpen {
+            dismiss(zone)
+        } else {
+            open(zone)
+        }
+    }
+
     /// Bir zone'u pinlemeden gösterir; imleç gelmezse `revealHoldDuration` sonra kapanır.
     public func reveal(_ zone: Zone) {
         apply(state.reveal(zone, at: clock(), holdFor: revealHoldDuration))
