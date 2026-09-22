@@ -2,7 +2,7 @@
 
 ## 2026-09-21 (gece) — Faz 4-5 main'de, ikinci dalga tamam
 
-**Build:** `make build` ✅ · `make test` ✅ **503 test** (283 XCTest + 220 Swift Testing) — ayrıntı aşağıda
+**Build:** `make build` ✅ · `make test` ✅ **571 test** (324 XCTest + 247 Swift Testing) — ayrıntı aşağıda
 **Çalışıyor:** menü çubuğunda 🐦; Agent HUD (üst), Notlar (sol), Oturum (üst-sol),
 Çalan (alt-sol), Raf (sağ) kayıtlı; Ayarlar ⌘, ile; ilk açılışta onboarding.
 Elle doğrulanacak (UI): kenar haritasında sürükle-bırak, `SMAppService` imzasız

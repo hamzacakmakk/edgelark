@@ -16,6 +16,17 @@ bu bölüm Sparkle appcast'ine sürüm notu olarak gömülür — kullanıcıya 
 - Agent HUD: Claude Code, Codex, Copilot, Cursor limitleri ve oturum durumu.
 - Sparkle ile otomatik güncelleme (kullanıcı onaylı, günde bir denetim).
 - Polar lisans anahtarı doğrulama iskeleti (Free: Agent HUD + Notlar; Pro: gerisi).
+- Global kısayollar (Carbon): ⌥Boşluk komut paleti, ⌃⌥+harf ile modüller.
+  Kısayola ikinci kez basmak paneli kapatır. Ayarlar › Kısayollar'dan
+  değiştirilir; sistem bir bileşimi vermezse çakışma olarak gösterilir.
+- Komut paleti: yazarak ara (harf atlayabilirsin, "pno" → Pano), ↑↓ seç,
+  ↩ aç. Modüller zone'ları ve kısayollarıyla, artı uygulama eylemleri.
+- Menü çubuğu simgesi canlı: süren oturumun kalan süresi işaretin yanında,
+  agent kotası kritikse işaret uyarı rengine döner, menünün başında tek
+  satırlık özet. Genel sekmesinden kapatılabilir.
+- Boş paneller ne beklediklerini söylüyor: modül gerçekten izliyorsa canlı
+  bir işaret, ne yapılacağını söyleyen tek cümle ve tuş ipucu. "İzliyor"
+  iddiası izleyicinin gerçek durumuna bağlı — testlerle kilitli.
 
 ### Fixed
 - Menü çubuğundaki "Ayarlar…" hiçbir şey açmıyordu. Ayarlar penceresi artık
@@ -29,6 +40,11 @@ bu bölüm Sparkle appcast'ine sürüm notu olarak gömülür — kullanıcıya 
   Menü çubuğuna elle kurtarma için "Kenar Panellerini Yenile" eklendi.
 - Pinli bir panel ekrandayken kenar yakınlığı yoklaması 30 Hz'de sonsuza dek
   dönüyor ve boşuna CPU yakıyordu.
+- Menü çubuğu menüsü her açılışta bir ayraç uzuyordu: izin satırı siliniyor
+  ama ayracı bırakılıyordu.
+- Panel gölgesi pratikte görünmüyordu: pencere tam panel boyunda olduğu için
+  dışarı düşen gölge pencere sınırında kırpılıyordu. Gölge artık ekranın
+  içine, panelin yaslandığı kenarın tersine doğru düşüyor.
 - Üst kenar panelleri (Oturum, Agent'lar, Takvim) imleci yukarı dayayınca
   açılmıyordu. İmleç ekranın en üst piksel sırasındayken `NSEvent.mouseLocation.y`
   tam olarak `frame.maxY` döner, `CGRect.contains` ise `maxY`'yi dışarıda bırakır:
