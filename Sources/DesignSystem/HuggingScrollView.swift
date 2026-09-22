@@ -19,6 +19,9 @@ public struct HuggingScrollView<Content: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollIndicators(.automatic)
+        // İçerik sığıyorken lastik gibi esnemesin: panel zaten içeriği kadar
+        // kalıyor, sığan bir listede kaydırma jesti paneli sallıyordu.
+        .scrollBounceBehavior(.basedOnSize)
         .frame(maxHeight: contentHeight > 0 ? contentHeight : nil)
     }
 }

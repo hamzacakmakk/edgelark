@@ -18,8 +18,8 @@ private struct PerchSurfaceGallery: View {
                     .padding(Metrics.gutter)
             }
 
-            PerchSurface(cornerRadius: Metrics.cornerInner) {
-                Text("İç yarıçap")
+            PerchSurface(cornerRadius: Metrics.cornerInner, elevation: .chip) {
+                Text("İç yarıçap · çip yükseltisi")
                     .font(.perchCaption)
                     .padding(Metrics.grid)
             }
@@ -30,12 +30,39 @@ private struct PerchSurfaceGallery: View {
     }
 }
 
+/// Gölge ekranın içine düşer; yön yaslanılan kenardan gelir. Dördü yan yana
+/// olunca yönün doğru döndüğü tek bakışta görülür.
+private struct PerchSurfaceEdgeGallery: View {
+    var body: some View {
+        HStack(spacing: Metrics.gutter * 2) {
+            ForEach(ScreenEdge.allCases, id: \.self) { edge in
+                PerchSurface {
+                    Text(edge.rawValue)
+                        .font(.perchCaption)
+                        .padding(Metrics.gutter)
+                }
+                .perchScreenEdge(edge)
+            }
+        }
+        .padding(Metrics.gutter * 2)
+    }
+}
+
 #Preview("Surface — varsayılan") {
     PerchSurfaceGallery()
+}
+
+#Preview("Surface — kenarlara göre gölge") {
+    PerchSurfaceEdgeGallery()
 }
 
 #Preview("Surface — Reduce Transparency") {
     PerchSurfaceGallery()
         .environment(\._accessibilityReduceTransparency, true)
+}
+
+#Preview("Surface — Increase Contrast") {
+    PerchSurfaceGallery()
+        .environment(\._colorSchemeContrast, .increased)
 }
 #endif

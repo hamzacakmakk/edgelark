@@ -2,11 +2,13 @@ import SwiftUI
 
 /// Küçük yuvarlak rozet: peek şeridindeki sayı, bölüm başlığındaki adet, kısa durum.
 ///
-/// Tek stil: `.caption2` mono rakam, `tint` renginde metin ve aynı rengin soluk
+/// Tek stil: `Font.perchBadge` ölçeği, `tint` renginde metin ve aynı rengin soluk
 /// dolgusu. Modüller kendi rozetini uydurmaz.
 public struct PerchBadge: View {
     private let text: String
     private let tint: Color
+
+    @Environment(\.colorSchemeContrast) private var contrast
 
     /// - Parameters:
     ///   - text: Çok kısa metin — sayı, kısaltma, tek kelime.
@@ -18,12 +20,37 @@ public struct PerchBadge: View {
 
     public var body: some View {
         Text(text)
-            .font(.caption2.weight(.medium).monospacedDigit())
+            .font(.perchBadge)
             .foregroundStyle(tint)
             .lineLimit(1)
-            .padding(.horizontal, Metrics.grid * 0.75)
-            .padding(.vertical, Metrics.grid / 8)
-            .background(Capsule(style: .continuous).fill(tint.opacity(0.14)))
+            .padding(.horizontal, Metrics.badgeInsetHorizontal)
+            .padding(.vertical, Metrics.badgeInsetVertical)
+            .background(Capsule(style: .continuous).fill(tint.opacity(fillOpacity)))
+            // Increase Contrast açıkken soluk dolgu kayboluyor; kapsülün sınırı
+            // kenarla belirtilir, dolgu da bir tık koyulaşır.
+            .overlay {
+                if contrast == .increased {
+                    Capsule(style: .continuous)
+                        .strokeBorder(tint.opacity(BadgeInk.border), lineWidth: Metrics.hairlineStrong)
+                }
+            }
             .accessibilityLabel(text)
     }
+
+    private var fillOpacity: Double {
+        contrast == .increased ? BadgeInk.fillContrast : BadgeInk.fill
+    }
+}
+
+/// Rozetin dolgu ve kenar opaklıkları.
+private enum BadgeInk {
+    /// Dolgu çok soluk kalır: metin zaten tam renkte, dolgu koyulaşınca rozet
+    /// satırın içinde tıklanabilir bir düğme gibi okunuyor.
+    static let fill: Double = 0.14
+
+    /// Increase Contrast açıkken dolgu bir tık koyulaşır.
+    static let fillContrast: Double = 0.22
+
+    /// Kontrast modunda kapsülün sınırını belirten kenar.
+    static let border: Double = 0.55
 }

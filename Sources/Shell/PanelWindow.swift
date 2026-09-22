@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 /// Kenar panelinin taşıyıcı penceresi.
@@ -12,6 +13,9 @@ import SwiftUI
 /// içerideki SwiftUI katmanının `offset`'iyle yapılır ve pencere sınırında —
 /// yani tam ekran kenarında — kırpılır. Böylece pencere çerçevesi hiç oynamaz,
 /// spring animasyonu SwiftUI tarafında kalır.
+///
+/// Açılış ölçeği (`perchPanelEntry`) buraya düşer: SwiftUI katmanı fazı biliyor
+/// ama "az önce açıldı" anını bilmiyor — paneli etkileşime açan taraf pencere.
 public final class PanelWindow: NSPanel {
     // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
     nonisolated deinit {}
@@ -21,13 +25,23 @@ public final class PanelWindow: NSPanel {
 
     private let host: NSHostingView<AnyView>
 
+    /// Açılış ölçeğinin tetikleyicisi; `setInteractive(_:)` besler.
+    private let entry: PanelEntryState
+
+    /// Panelin şu anki etkileşim durumu. Açılış animasyonu yalnız kapalıdan
+    /// açığa geçişte oynasın diye tutuluyor: Shell aynı fazı (ör. pinlenmiş
+    /// panel) art arda uygulayabiliyor, her seferinde yeniden büyümemeli.
+    private var interactive = false
+
     /// - Parameters:
     ///   - zone: Panelin yaslandığı zone.
     ///   - contentRect: Panelin açık hâldeki ekran çerçevesi.
     ///   - rootView: SwiftUI içeriği.
     public init(zone: Zone, contentRect: CGRect, rootView: AnyView) {
+        let entry = PanelEntryState()
         self.zone = zone
-        self.host = NSHostingView(rootView: rootView)
+        self.entry = entry
+        self.host = NSHostingView(rootView: Self.staged(rootView, zone: zone, entry: entry))
 
         super.init(
             contentRect: contentRect,
@@ -70,21 +84,38 @@ public final class PanelWindow: NSPanel {
 
     /// SwiftUI içeriğini değiştirir (modül ataması değişince).
     public func setRootView(_ view: AnyView) {
-        host.rootView = view
+        host.rootView = Self.staged(view, zone: zone, entry: entry)
     }
 
     /// Panelin açık hâldeki çerçevesini günceller. Ekran yapılandırması değişince
     /// veya modülün talep ettiği boyut değişince çağrılır.
     public func updateStageFrame(_ frame: CGRect) {
         guard self.frame != frame else { return }
+        // Çerçeve değişince CALayer örtük animasyonu içeriği bir kare boyunca
+        // gerip bırakıyordu (panel yer değiştirirken diyagonal bir kayma).
+        // Hareketin tamamı SwiftUI'da; katmanın kendi animasyonu kapatılıyor.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         setFrame(frame, display: true)
         host.frame = CGRect(origin: .zero, size: frame.size)
+        CATransaction.commit()
     }
 
     /// Paneli etkileşime açar veya kapatır. `.peek` şeridi asla etkileşimli
     /// değildir, dolayısıyla saydam gövde altındaki uygulamaya tıklamayı engellemez.
+    ///
+    /// Kapalıdan açığa geçiş aynı zamanda açılış ölçeğini tetikler; peek → tam
+    /// panel geçişinde kayma olmadığı için hareketi tek başına bu taşıyor.
     public func setInteractive(_ interactive: Bool) {
         ignoresMouseEvents = !interactive
+        if interactive, !self.interactive { entry.open() }
+        self.interactive = interactive
+    }
+
+    /// SwiftUI içeriğini açılış ölçeğiyle sarar. `init` içinde `self`'e
+    /// dokunulamadığı için statik.
+    private static func staged(_ view: AnyView, zone: Zone, entry: PanelEntryState) -> AnyView {
+        AnyView(view.perchPanelEntry(edge: zone.edge, state: entry))
     }
 
     /// Paneli odak çalmadan öne getirir.

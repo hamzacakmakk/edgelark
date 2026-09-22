@@ -39,7 +39,7 @@ public struct PerchRow<Trailing: View>: View {
                 Image(systemName: symbol)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(symbolTint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
-                    .frame(width: Metrics.grid * 2 + Metrics.grid / 2, alignment: .center)
+                    .frame(width: Metrics.symbolColumn, alignment: .center)
                     .accessibilityHidden(true)
             }
 
@@ -58,7 +58,7 @@ public struct PerchRow<Trailing: View>: View {
             Spacer(minLength: Metrics.grid)
 
             trailing
-                .font(.perchRowTitle.monospacedDigit())
+                .font(.perchValue)
                 .foregroundStyle(.secondary)
         }
         .frame(minHeight: Metrics.rowHeight)
