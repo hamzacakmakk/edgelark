@@ -216,21 +216,45 @@ struct SessionPanelView: View {
 
 // MARK: Boşta
 
-/// Oturum yokken: proje, süre seçici ve (gerekirse) kısayol ipucu.
+/// Oturum panelinin boşta metinleri.
+///
+/// Boşta panel "burada ne oluyor" sorusunu bir tık bekliyordu: sayaç durduğunda
+/// hiçbir şey yazılmadığını ve başlat deyince ne olacağını söylemek, sessiz bir
+/// proje satırından daha çok işe yarıyor.
+nonisolated public enum SessionEmptyState {
+    /// Süren ya da yeni bitmiş oturum yok.
+    /// - Parameters:
+    ///   - projectName: Aktif projenin adı; çözümlenmediyse `nil`.
+    ///   - hasFocusShortcut: Rahatsız Etmeyin kısayolu kurulu mu?
+    ///     (``SessionPreferences/isFocusShortcutConfigured``)
+    public static func idle(projectName: String?, hasFocusShortcut: Bool) -> PerchEmptyStateContent {
+        PerchEmptyStateContent(
+            title: String(localized: "Oturum yok"),
+            symbol: "timer",
+            description: projectName.map {
+                String(localized: "Başlayınca commit'lerin ve biten agent'ların \($0) oturumuna yazılır.")
+            } ?? String(localized: "Proje çözümlenmedi; oturum genel olarak kaydedilir."),
+            // Sayaç dönmüyorken hiçbir olay kaydedilmiyor: nokta sönük kalır.
+            status: PerchEmptyStateStatus(String(localized: "Sayaç durdu"), isLive: false),
+            hint: hasFocusShortcut
+                ? PerchEmptyStateHint(String(localized: "başlat: Rahatsız Etmeyin açılır, sayaç döner"), keys: "↩")
+                : PerchEmptyStateHint(String(localized: "başlat, sayaç dönsün"), keys: "↩")
+        )
+    }
+}
+
+/// Oturum yokken: durum, süre seçici ve (gerekirse) hata.
 private struct IdleContent: View {
     let engine: SessionEngine
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.grid) {
-            PerchRow(
-                engine.context.project?.name ?? "Proje çözümlenmedi",
-                symbol: "folder",
-                subtitle: engine.context.project == nil
-                    ? "Oturum genel olarak kaydedilir"
-                    : "Oturum bu projeye yazılır"
-            )
-
-            PlannedDurationPicker(engine: engine)
+            PerchEmptyState(SessionEmptyState.idle(
+                projectName: engine.context.project?.name,
+                hasFocusShortcut: engine.preferences.isFocusShortcutConfigured
+            )) {
+                PlannedDurationPicker(engine: engine)
+            }
 
             if let message = engine.errorMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
@@ -545,7 +569,9 @@ private struct FocusShortcutPopover: View {
                     .font(.perchCaption)
                     .foregroundStyle(.secondary)
             } else if engine.availableShortcuts.isEmpty {
-                Text(engine.isLoadingShortcuts ? "Kısayollar listeleniyor…" : "Henüz kısayol yok")
+                Text(engine.isLoadingShortcuts
+                    ? String(localized: "Kısayollar listeleniyor…")
+                    : String(localized: "Kısayollar'da hiç kısayol yok; yukarıdaki adımlarla bir tane kur."))
                     .font(.perchCaption)
                     .foregroundStyle(.secondary)
             } else {

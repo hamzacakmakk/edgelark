@@ -181,6 +181,43 @@ struct AgentHUDPeekView: View {
     }
 }
 
+// MARK: - Boş durum
+
+/// Agent HUD'ın boş panel metinleri.
+///
+/// "Sağlayıcı yok" iki ayrı durumu tek cümleye sıkıştırıyordu: hiç agent
+/// çalışmamış olabilir ya da kullanıcı hepsini kendi gizlemiş olabilir. İkincisinde
+/// yapılacak şey bellidir ve söylenmeli.
+nonisolated public enum AgentHUDEmptyState {
+    /// - Parameters:
+    ///   - explicitlyHiddenCount: Kullanıcının elle gizlediği sağlayıcı sayısı.
+    ///   - isWatching: ``AgentHUDModule/isWatching`` — yoklama ve dosya izleme ayakta mı?
+    public static func content(explicitlyHiddenCount: Int, isWatching: Bool) -> PerchEmptyStateContent {
+        let status = isWatching
+            ? PerchEmptyStateStatus(String(localized: "Sağlayıcıları yokluyor"), isLive: true)
+            : PerchEmptyStateStatus(String(localized: "Yoklama durdu"), isLive: false)
+
+        guard explicitlyHiddenCount == 0 else {
+            return PerchEmptyStateContent(
+                title: String(localized: "Sağlayıcıların hepsi gizli"),
+                symbol: "eye.slash",
+                description: String(localized: "Gizlediğin \(explicitlyHiddenCount) sağlayıcı var."),
+                status: status,
+                // Yön bildiren söz yok: eylem çubuğu panelin durduğu kenara göre
+                // yer değiştiriyor, "alttaki menü" her yerleşimde doğru değil.
+                hint: PerchEmptyStateHint(String(localized: "+ menüsünden geri aç"))
+            )
+        }
+        return PerchEmptyStateContent(
+            title: String(localized: "Çalışan agent yok"),
+            symbol: "circle.hexagongrid",
+            description: String(localized: "Claude Code, Codex ya da Copilot çalıştırınca kotan ve koşan oturumların burada görünür."),
+            status: status,
+            hint: PerchEmptyStateHint(String(localized: "sağlayıcıyı + menüsünden sabitleyebilirsin"))
+        )
+    }
+}
+
 // MARK: - Expanded
 
 /// Panel açıkken görünen tam arayüz.
@@ -200,11 +237,10 @@ struct AgentHUDPanelView: View {
         ) {
             let visible = module.visibleSnapshots
             if visible.isEmpty {
-                PerchEmptyState(
-                    "Sağlayıcı yok",
-                    symbol: "circle.hexagongrid",
-                    description: "Claude Code, Codex veya Copilot kullanıyorsan + ile ekle."
-                )
+                PerchEmptyState(AgentHUDEmptyState.content(
+                    explicitlyHiddenCount: module.explicitlyHiddenSnapshots.count,
+                    isWatching: module.isWatching
+                ))
             } else {
                 TimelineView(.periodic(from: .now, by: 1)) { timeline in
                     let now = timeline.date

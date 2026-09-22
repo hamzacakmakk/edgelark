@@ -42,6 +42,75 @@ struct CalendarPeekView: View {
     }
 }
 
+// MARK: - Boş durum
+
+/// Takvim panelinin boş gün metinleri.
+///
+/// "Bugün toplantı yok" tek başına kullanıcıya hiçbir şey söylemiyordu: gün
+/// bitti mi, yarın ne var, Perch hâlâ bakıyor mu? Üçünün cevabı da elimizdeki
+/// olaylarda duruyor — gündem yalnız *kalan* olayları taşıdığı için karar
+/// ham olay listesinden verilir.
+nonisolated public enum CalendarEmptyState {
+    /// Gündemde gösterilecek hiçbir şey kalmadı.
+    /// - Parameters:
+    ///   - events: Bugün 00:00 – yarından sonra 00:00 arası çekilmiş olaylar.
+    ///   - now: Şimdiki an.
+    ///   - calendar: Gün sınırlarını çizen takvim.
+    ///   - isWatching: ``CalendarModule/isWatching`` — zamanlayıcı ve değişiklik
+    ///     akışı ayakta mı?
+    public static func day(
+        events: [CalendarEvent],
+        now: Date,
+        calendar: Calendar = .current,
+        isWatching: Bool
+    ) -> PerchEmptyStateContent {
+        let startOfToday = calendar.startOfDay(for: now)
+        let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday)
+            ?? startOfToday.addingTimeInterval(86_400)
+        let endOfTomorrow = calendar.date(byAdding: .day, value: 2, to: startOfToday)
+            ?? startOfToday.addingTimeInterval(2 * 86_400)
+
+        let finishedToday = events.filter {
+            !$0.isAllDay && $0.start >= startOfToday && $0.start < startOfTomorrow && $0.end <= now
+        }
+        let tomorrow = events
+            .filter { $0.start >= startOfTomorrow && $0.start < endOfTomorrow }
+            .sorted { ($0.start, $0.title) < ($1.start, $1.title) }
+        let tomorrowTimed = tomorrow.filter { !$0.isAllDay }
+
+        return PerchEmptyStateContent(
+            title: finishedToday.isEmpty
+                ? String(localized: "Bugün toplantı yok")
+                : String(localized: "Bugünkü toplantılar bitti"),
+            symbol: "calendar",
+            description: tomorrowDescription(timed: tomorrowTimed, all: tomorrow, calendar: calendar),
+            status: isWatching
+                ? PerchEmptyStateStatus(String(localized: "Takvimi izliyor"), isLive: true)
+                : PerchEmptyStateStatus(String(localized: "Takvim izlenmiyor"), isLive: false)
+        )
+    }
+
+    /// Yarın satırı: saatli olay varsa ilkinin saati ve adı, yoksa tüm gün olayı,
+    /// o da yoksa dürüstçe "yarın da boş".
+    private static func tomorrowDescription(
+        timed: [CalendarEvent],
+        all: [CalendarEvent],
+        calendar: Calendar
+    ) -> String {
+        if let first = timed.first {
+            let time = CalendarFormatting.time(first.start, calendar: calendar)
+            guard timed.count > 1 else {
+                return String(localized: "Yarın tek toplantı: \(time) \(first.title).")
+            }
+            return String(localized: "Yarın \(timed.count) toplantı var; ilki \(time) \(first.title).")
+        }
+        if let allDay = all.first {
+            return String(localized: "Yarın tüm gün: \(allDay.title).")
+        }
+        return String(localized: "Yarın da boş.")
+    }
+}
+
 // MARK: - Panel
 
 /// Panel: izin durumuna göre gerekçe / reddedildi / boş / gündem.
@@ -63,7 +132,15 @@ struct CalendarPanelView: View {
                 case .granted:
                     let agenda = module.agenda
                     if agenda.isEmpty {
-                        PerchEmptyState("Bugün toplantı yok", symbol: "calendar")
+                        PerchEmptyState(CalendarEmptyState.day(
+                            events: module.events,
+                            now: module.now,
+                            calendar: module.calendar,
+                            isWatching: module.isWatching
+                        )) {
+                            Button("Takvim'i aç") { module.openCalendarApp() }
+                                .accessibilityLabel("Takvim uygulamasını aç")
+                        }
                     } else {
                         AgendaContent(module: module, agenda: agenda)
                     }

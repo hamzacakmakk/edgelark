@@ -70,6 +70,39 @@ public struct ShelfPeek: View {
     }
 }
 
+// MARK: - Boş durum
+
+/// Raf panelinin boş durum metinleri.
+///
+/// İki gerçek ayrı ayrı sorulur: izleyici kuruldu mu (``ShelfModule/isWatchingScreenshots``)
+/// ve tercih açık mı (``ShelfModule/capturesScreenshots``). İkisi birden doğru
+/// değilken ekran görüntüsü rafa düşmez — o hâlde "izliyor" yazmak yalan olur.
+nonisolated public enum ShelfEmptyState {
+    /// Raf boş.
+    /// - Parameters:
+    ///   - isWatchingScreenshots: Ekran görüntüsü klasörü izleniyor mu?
+    ///   - capturesScreenshots: `shelf.capturesScreenshots` tercihi.
+    public static func empty(isWatchingScreenshots: Bool, capturesScreenshots: Bool) -> PerchEmptyStateContent {
+        let isCatchingScreenshots = isWatchingScreenshots && capturesScreenshots
+        guard isCatchingScreenshots else {
+            return PerchEmptyStateContent(
+                title: String(localized: "Buraya sürükle"),
+                symbol: "tray",
+                description: String(localized: "Dosya, bağlantı, metin ya da görsel bırak; öğeler projeye göre ayrılır."),
+                status: PerchEmptyStateStatus(String(localized: "Ekran görüntüsü izleme kapalı"), isLive: false),
+                hint: PerchEmptyStateHint(String(localized: "panodakini rafa ekler"), keys: "⌘⇧V")
+            )
+        }
+        return PerchEmptyStateContent(
+            title: String(localized: "Buraya sürükle"),
+            symbol: "tray",
+            description: String(localized: "Dosya, bağlantı, metin ya da görsel bırak. Panodaki için ⌘⇧V."),
+            status: PerchEmptyStateStatus(String(localized: "Ekran görüntülerini izliyor"), isLive: true),
+            hint: PerchEmptyStateHint(String(localized: "aldığın ekran görüntüsü buraya düşer"), keys: "⌘⇧4")
+        )
+    }
+}
+
 // MARK: - Panel
 
 /// Raf panelinin tamamı: başlık, bölümlü liste (aktif proje / Genel), eylem çubuğu.
@@ -125,11 +158,10 @@ public struct ShelfPanel: View {
     }
 
     private var emptyState: some View {
-        PerchEmptyState(
-            "Buraya sürükle",
-            symbol: "tray",
-            description: "Dosya, bağlantı, metin veya görsel bırak. Panodakini eklemek için ⌘⇧V."
-        )
+        PerchEmptyState(ShelfEmptyState.empty(
+            isWatchingScreenshots: module.isWatchingScreenshots,
+            capturesScreenshots: module.capturesScreenshots
+        ))
     }
 
     private var list: some View {
@@ -183,10 +215,19 @@ public struct ShelfPanel: View {
             ProgressView()
                 .controlSize(.small)
         } else {
-            Text(module.items.isEmpty ? "Boş" : "\(module.items.count) öğe")
+            // Raf boşken "Boş" demek modülün çalışıp çalışmadığını gizliyordu;
+            // boş hâlde alt çubuk da ekran görüntüsü izlemesinin hâlini söyler.
+            Text(statusText)
                 .font(.perchCaption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private var statusText: String {
+        guard module.items.isEmpty else { return String(localized: "\(module.items.count) öğe") }
+        return module.isWatchingScreenshots && module.capturesScreenshots
+            ? String(localized: "Ekran görüntüleri izleniyor")
+            : String(localized: "Boş")
     }
 
     // MARK: Bırakma vurgusu

@@ -29,6 +29,46 @@ public struct ClipboardPeek: View {
     }
 }
 
+// MARK: - Boş durum
+
+/// Pano panelinin boş durum metinleri.
+///
+/// Görünümden ayrı ve saf: "izliyor" iddiası yalnız izleyici gerçekten
+/// çalışırken çıkmalı, bu da ancak karar çizimden ayrıldığında sınanabiliyor.
+nonisolated public enum ClipboardEmptyState {
+    /// Geçmiş hiç dolmamış.
+    /// - Parameter isWatching: ``ClipboardModule/isWatching`` — yoklama sürüyor mu?
+    public static func history(isWatching: Bool) -> PerchEmptyStateContent {
+        guard isWatching else {
+            // İzleyici durmuşken ne "bekliyor" denir ne de kopyala denir: kullanıcı
+            // kopyalar ve hiçbir şey olmaz.
+            return PerchEmptyStateContent(
+                title: String(localized: "Pano izlenmiyor"),
+                symbol: "doc.on.clipboard",
+                description: String(localized: "Şu an kopyaladıkların kaydedilmiyor. İzleme geri açılınca geçmiş birikmeye başlar."),
+                status: PerchEmptyStateStatus(String(localized: "İzleme kapalı"), isLive: false)
+            )
+        }
+        return PerchEmptyStateContent(
+            title: String(localized: "İlk kopyanı bekliyor"),
+            symbol: "doc.on.clipboard",
+            description: String(localized: "Tıkladığın satır panoya geri konur, ⌘V ile yapıştırırsın."),
+            status: PerchEmptyStateStatus(String(localized: "İzliyor"), isLive: true),
+            hint: PerchEmptyStateHint(String(localized: "bir şey kopyala, buraya düşsün"), keys: "⌘C")
+        )
+    }
+
+    /// Arama hiçbir şeyle eşleşmedi.
+    public static func noResults(query: String) -> PerchEmptyStateContent {
+        PerchEmptyStateContent(
+            title: String(localized: "Sonuç yok"),
+            symbol: "magnifyingglass",
+            description: String(localized: "“\(query)” ile eşleşen kopya yok."),
+            hint: PerchEmptyStateHint(String(localized: "aramayı temizler"), keys: "⎋")
+        )
+    }
+}
+
 // MARK: - Panel
 
 /// Pano panelinin tamamı: arama, bölümlü liste, eylem çubuğu.
@@ -71,20 +111,12 @@ public struct ClipboardPanel: View {
 
     @ViewBuilder private var content: some View {
         if module.items.isEmpty {
-            PerchEmptyState(
-                "Pano geçmişi boş",
-                symbol: "doc.on.clipboard",
-                description: "Kopyaladıkların burada, projeye göre birikir. Tıkla, panoya geri koy."
-            )
+            PerchEmptyState(ClipboardEmptyState.history(isWatching: module.isWatching))
         } else {
             VStack(alignment: .leading, spacing: Metrics.grid) {
                 searchField
                 if module.sections.isEmpty {
-                    PerchEmptyState(
-                        "Sonuç yok",
-                        symbol: "magnifyingglass",
-                        description: "“\(module.searchQuery)” ile eşleşen kopya bulunamadı."
-                    )
+                    PerchEmptyState(ClipboardEmptyState.noResults(query: module.searchQuery))
                 } else {
                     list
                 }
@@ -195,11 +227,9 @@ public struct ClipboardPanel: View {
             Text("\(module.items.count) öğe · ⌘1–9 geri koy")
                 .font(.perchCaption)
                 .foregroundStyle(.secondary)
-        } else {
-            Text(module.isWatching ? "Pano izleniyor" : "Boş")
-                .font(.perchCaption)
-                .foregroundStyle(.secondary)
         }
+        // Geriye kalan tek hâl geçmişin boş olması; izlemenin sürüp sürmediğini
+        // artık boş durumun kendisi söylüyor, alt çubukta tekrarlanmıyor.
     }
 
     /// İki adımlı temizleme: ilk tık "Temizle?" sorusuna döner, 3 sn içinde ikinci

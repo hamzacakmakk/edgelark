@@ -262,9 +262,11 @@ private struct PermissionSection: View {
 
     var body: some View {
         PerchEmptyState(
-            "\(player.displayName) için izin gerekiyor",
+            String(localized: "\(player.displayName) için izin gerekiyor"),
             symbol: "lock.shield",
-            description: "Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon altında Perch için \(player.displayName) seçeneğini aç."
+            description: String(localized: "Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon altında Perch için \(player.displayName) seçeneğini aç."),
+            // İzin yokken oynatıcıya tek bir komut bile gitmiyor; "izliyor" demek yalan olurdu.
+            status: PerchEmptyStateStatus(String(localized: "İzin olmadan okunamıyor"), isLive: false)
         ) {
             Button("Sistem Ayarları'nı aç") {
                 MediaCoordinator.openAutomationSettings()
@@ -276,23 +278,77 @@ private struct PermissionSection: View {
 
 // MARK: - Boş durum
 
+/// Çalan panelinin boş durum metinleri.
+///
+/// Dört hâl birbirinden ayrılır — "Spotify veya Müzik çalmıyor" hepsine aynı
+/// cevabı veriyordu: uygulama kurulu değilse kurmak, kapalıysa açmak, açık ama
+/// duruyorsa parça seçmek gerekiyor. Yapılacak şey her hâlde farklı.
+nonisolated public enum NowPlayingEmptyState {
+    /// - Parameters:
+    ///   - runningPlayers: Şu an çalışan oynatıcılar.
+    ///   - installedPlayers: Bu Mac'te kurulu oynatıcılar.
+    ///   - isWatching: ``NowPlayingModule/isWatching`` — koordinatör yokluyor mu?
+    ///   - lastError: Son yoklamanın geçici hatası.
+    public static func content(
+        runningPlayers: [MediaPlayerID],
+        installedPlayers: [MediaPlayerID],
+        isWatching: Bool,
+        lastError: MediaPlayerError? = nil
+    ) -> PerchEmptyStateContent {
+        // Yoklama yalnız panel açıkken sıklaşır; "izliyor" iddiası oraya dayanır.
+        let watching = isWatching
+            ? PerchEmptyStateStatus(String(localized: "Oynatıcıları izliyor"), isLive: true)
+            : PerchEmptyStateStatus(String(localized: "Oynatıcı izlenmiyor"), isLive: false)
+
+        guard !installedPlayers.isEmpty else {
+            return PerchEmptyStateContent(
+                title: String(localized: "Spotify ya da Müzik kurulu değil"),
+                symbol: "music.note",
+                description: String(localized: "İkisinden biri kurulunca çalan parça ve kontroller burada olur.")
+            )
+        }
+
+        guard let running = runningPlayers.first else {
+            // Yön bildiren söz yok: panel hangi kenarda durursa eylem çubuğu da
+            // oraya göre yer değiştiriyor, "aşağıdaki düğme" her zaman doğru olmaz.
+            let names = installedPlayers.map(\.displayName).joined(separator: " ya da ")
+            return PerchEmptyStateContent(
+                title: String(localized: "Oynatıcı açık değil"),
+                symbol: "music.note",
+                description: String(localized: "\(names) aç ve bir şey çal; parça, süre ve kontroller buraya gelir."),
+                status: watching
+            )
+        }
+
+        if lastError == .timeout {
+            return PerchEmptyStateContent(
+                title: String(localized: "\(running.displayName) yanıt vermiyor"),
+                symbol: "music.note",
+                description: String(localized: "Uygulama komutlara geç dönüyor. Yoklama sürüyor; yanıt verince parça burada görünür."),
+                status: watching
+            )
+        }
+
+        return PerchEmptyStateContent(
+            title: String(localized: "\(running.displayName) açık, parça yok"),
+            symbol: "music.note",
+            description: String(localized: "Bir parça çalmaya başla; başlık, ilerleme ve kontroller buraya düşer."),
+            status: watching
+        )
+    }
+}
+
 /// Oynatıcı yok ya da parça yüklü değil.
 private struct EmptySection: View {
     let module: NowPlayingModule
 
     var body: some View {
-        PerchEmptyState(message, symbol: "music.note", description: detail)
-    }
-
-    private var detail: String? {
-        if let error = module.coordinator.lastError, error == .timeout { return "Oynatıcı yanıt vermiyor" }
-        return nil
-    }
-
-    private var message: String {
-        module.coordinator.runningPlayers.isEmpty
-            ? "Spotify veya Müzik çalmıyor"
-            : "Parça yüklü değil"
+        PerchEmptyState(NowPlayingEmptyState.content(
+            runningPlayers: module.coordinator.runningPlayers,
+            installedPlayers: module.installedPlayers,
+            isWatching: module.isWatching,
+            lastError: module.coordinator.lastError
+        ))
     }
 }
 
