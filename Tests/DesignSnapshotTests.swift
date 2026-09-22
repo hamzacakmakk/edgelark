@@ -510,6 +510,89 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         try await SnapshotSupport.panel(module, name: "shelf-screenshot-ocr", edge: .trailing)
         try await SnapshotSupport.peek(module.peekView, name: "shelf-peek-new-screenshot", edge: .trailing)
     }
+
+    // MARK: DesignSystem
+
+    /// DesignSystem'in kendi parçaları: cam yüzey, satır dili, rozet, bölüm
+    /// başlığı ve dört kenarın ipucu şeridi. Modül verisi gerekmiyor — köşe
+    /// yarıçapı, boşluk ve tipografi kararları burada bakılır.
+    @MainActor
+    func testDesignSystemSnapshots() async throws {
+        for edge in ScreenEdge.allCases {
+            try await SnapshotSupport.peek(
+                PeekStrip(edge: edge, symbol: "sparkles", badge: "42"),
+                name: "designsystem-peek-\(edge.rawValue)",
+                edge: edge
+            )
+        }
+
+        try await SnapshotSupport.write(DesignSystemSample(), name: "designsystem-panel", edge: .top)
+        try await SnapshotSupport.write(DesignSystemSample(), name: "designsystem-panel-bottom", edge: .bottom)
+    }
+
+    /// Aynı parçalar Increase Contrast ile: kenar kalınlaşır, gradyanlar düşer,
+    /// rozet çerçeve kazanır. Kontrast yolu bozulursa burada görülür.
+    @MainActor
+    func testDesignSystemContrastSnapshots() async throws {
+        try await SnapshotSupport.write(
+            DesignSystemSample(), name: "designsystem-panel", edge: .top, contrast: .increased
+        )
+        try await SnapshotSupport.peek(
+            PeekStrip(edge: .leading, symbol: "note.text", badge: "3"),
+            name: "designsystem-peek-leading",
+            edge: .leading,
+            contrast: .increased
+        )
+    }
+}
+
+/// Satır dilinin tamamını tek panelde toplayan örnek: bölüm başlığı, rozet,
+/// halka değerli satır, alt başlıklı satır ve eylem çubuğu.
+private struct DesignSystemSample: View {
+    var body: some View {
+        PanelChrome(title: "Agent HUD", symbol: "bird", subtitle: "perch · main") {
+            VStack(alignment: .leading, spacing: Metrics.grid) {
+                PerchSectionHeader("Sağlayıcılar") { PerchBadge("2") }
+                PerchRow("Claude Code", symbol: "sparkles", subtitle: "3 sa 12 dk sonra sıfırlanır") {
+                    UsageRing(progress: 0.42, active: true)
+                }
+                PerchRow("Codex", symbol: "chevron.left.forwardslash.chevron.right") {
+                    Text("78%")
+                }
+                PerchRow("Cursor", symbol: "cursorarrow.rays", symbolTint: .orange, subtitle: "yetki gerekiyor")
+            }
+        } actions: {
+            Button("Yenile") {}
+            Button("Ayarlar…") {}.perchPrimaryAction()
+        }
+        .frame(width: PanelSize.compact.width)
+    }
+}
+
+/// Anlık görüntünün kontrast kipi.
+///
+/// İki taraf birden kurulur: `NSAppearance` sistem renklerini (ayırıcı, metin)
+/// kontrast sürümüne çevirir, ortam değeri de SwiftUI tarafındaki
+/// `colorSchemeContrast` dallarını açar. Yalnız appearance verilince SwiftUI'ın
+/// okuduğu değer değişmiyor ve iki anlık görüntü birebir aynı çıkıyordu.
+private enum SnapshotContrast {
+    case standard
+    case increased
+
+    func appearance(dark: Bool) -> NSAppearance.Name {
+        switch self {
+        case .standard: dark ? .darkAqua : .aqua
+        case .increased: dark ? .accessibilityHighContrastDarkAqua : .accessibilityHighContrastAqua
+        }
+    }
+
+    var value: ColorSchemeContrast {
+        self == .standard ? .standard : .increased
+    }
+
+    /// Dosya adına eklenen ek. Standart kipte boş: mevcut anlık görüntülerin
+    /// adları değişmesin.
+    var suffix: String { self == .standard ? "" : "-contrast" }
 }
 
 // MARK: - Çizim yardımcıları
@@ -562,8 +645,8 @@ private enum SnapshotSupport {
     }
 
     /// Peek şeridi kendi doğal boyutunda.
-    static func peek(_ view: some View, name: String, edge: ScreenEdge) async throws {
-        try await write(view.fixedSize(), name: name, edge: edge)
+    static func peek(_ view: some View, name: String, edge: ScreenEdge, contrast: SnapshotContrast = .standard) async throws {
+        try await write(view.fixedSize(), name: name, edge: edge, contrast: contrast)
     }
 
     /// Açık ve koyu görünümü ayrı dosyalara basar.
@@ -572,16 +655,27 @@ private enum SnapshotSupport {
     /// kontrolleri çizmez; panel gövdeleri boş çıkıyordu. Bunun yerine görünüm ekran
     /// dışı bir pencerede `NSHostingView` ile gerçekten yerleştirilir ve
     /// `cacheDisplay` ile 2× bitmap'e alınır.
-    static func write(_ view: some View, name: String, edge: ScreenEdge) async throws {
+    ///
+    /// Reduce Motion açık basılır: halkanın dönen yayı ve nabzı sonsuz döngüde,
+    /// kapatılmazsa her çalıştırmada başka bir karede yakalanıyor ve anlık
+    /// görüntüler karşılaştırılamaz hâle geliyordu.
+    static func write(
+        _ view: some View,
+        name: String,
+        edge: ScreenEdge,
+        contrast: SnapshotContrast = .standard
+    ) async throws {
         for dark in [false, true] {
             let root = view
                 .perchScreenEdge(edge)
                 .environment(\._accessibilityReduceTransparency, true)
+                .environment(\._accessibilityReduceMotion, true)
+                .environment(\._colorSchemeContrast, contrast.value)
                 .padding(Metrics.gutter * 2)
                 .background(dark ? Color(white: 0.16) : Color(white: 0.88))
             let hosting = NSHostingView(rootView: root)
             hosting.sizingOptions = [.intrinsicContentSize]
-            hosting.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            hosting.appearance = NSAppearance(named: contrast.appearance(dark: dark))
             let window = NSWindow(
                 contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
                 styleMask: [.borderless], backing: .buffered, defer: false
@@ -609,7 +703,7 @@ private enum SnapshotSupport {
             }
             rep.size = size
             hosting.cacheDisplay(in: hosting.bounds, to: rep)
-            let url = try directory.appending(path: "\(name)-\(dark ? "dark" : "light").png")
+            let url = try directory.appending(path: "\(name)\(contrast.suffix)-\(dark ? "dark" : "light").png")
             guard let png = rep.representation(using: .png, properties: [:]) else {
                 XCTFail("\(name): PNG üretilemedi")
                 return

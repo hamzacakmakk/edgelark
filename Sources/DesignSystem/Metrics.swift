@@ -11,6 +11,14 @@ public enum Metrics {
     /// Panel iç kenar boşluğu.
     public nonisolated static let gutter: CGFloat = 16
 
+    /// Panel içindeki dikey iç boşluk; yatay `gutter`ın altındadır.
+    ///
+    /// Yatayda 16, dikeyde 12: satırların kendi minimum yüksekliği zaten nefes
+    /// payı veriyor, dikeyde de 16 verilince başlık bandı içerikten kopuyor ve
+    /// panel gereksiz uzuyordu. Bölüm bandlarının (başlık, gövde, eylem çubuğu)
+    /// hepsi bu değeri kullanır, yoksa bandlar farklı yükseklikte oturuyor.
+    public nonisolated static let gutterVertical: CGFloat = 12
+
     /// Panel dış köşe yarıçapı.
     public nonisolated static let cornerOuter: CGFloat = 16
 
@@ -20,6 +28,30 @@ public enum Metrics {
 
     /// Panel içi satırların minimum yüksekliği.
     public nonisolated static let rowHeight: CGFloat = 28
+
+    /// Bölüm başlığının minimum yüksekliği. Satırdan (`rowHeight`) bilerek
+    /// alçaktır: aynı yükseklikte olunca başlık da bir satır gibi okunuyordu.
+    public nonisolated static let sectionHeight: CGFloat = 24
+
+    /// Satır başındaki sembol sütununun genişliği.
+    ///
+    /// Panel başlığındaki simge ile satırlardaki SF Symbol aynı sütuna oturmalı;
+    /// ikisi de bu genişliği kullanır, yoksa başlık satırlara göre kayıyor.
+    public nonisolated static let symbolColumn: CGFloat = 20
+
+    /// Rozetin yatay iç boşluğu — kapsülün metni sarmalaması için.
+    public nonisolated static let badgeInsetHorizontal: CGFloat = 6
+
+    /// Rozetin dikey iç boşluğu. Grid'in çeyreği: rozet satır yüksekliğini
+    /// büyütmeden kapsül hâlinde kalsın.
+    public nonisolated static let badgeInsetVertical: CGFloat = 2
+
+    /// Kullanım halkasının varsayılan dış çapı. Satır yüksekliğiyle aynıdır ki
+    /// halka taşıyan satır diğerlerinden uzun olmasın.
+    public nonisolated static let ringDiameter: CGFloat = 28
+
+    /// Halka kalınlığı. İçteki dönen yay bunun yarısıdır.
+    public nonisolated static let ringLine: CGFloat = 3
 
     /// Kapalı hâldeki ipucu şeridinin kalınlığı.
     public nonisolated static let peekThickness: CGFloat = 6
@@ -35,4 +67,18 @@ public enum Metrics {
 
     /// Retina ekranda saç teli çizgi. Ayırıcılar ve kenar vurguları bunu kullanır.
     public nonisolated static let hairline: CGFloat = 1 / 3
+
+    /// Increase Contrast açıkken kenar bu kalınlığa çıkar. Saç teli kontrast
+    /// modunda kayboluyordu; 1 pt sistemin kendi kontrast kenarıyla aynı.
+    public nonisolated static let hairlineStrong: CGFloat = 1
+
+    /// Yüzeyin ortam gölgesinin yarıçapı: geniş ve soluk, derinliği bu verir.
+    public nonisolated static let shadowAmbient: CGFloat = 18
+
+    /// Ortam gölgesinin ekranın içine doğru kaçışı.
+    public nonisolated static let shadowDepth: CGFloat = 6
+
+    /// Temas gölgesinin yarıçapı: dar ve yüzeyin hemen altında, kenarı arka
+    /// plandan ayırır. Tek katman gölge ya bulanık ya da sert görünüyordu.
+    public nonisolated static let shadowContact: CGFloat = 3
 }

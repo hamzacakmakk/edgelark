@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Kapalı hâldeki ipucu: kenara yaslanmış ince şerit, yanında modülün sembolü ve
@@ -51,6 +52,8 @@ public struct PeekStripLayout<Content: View>: View {
     private let tint: Color
     private let content: Content
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     /// - Parameters:
     ///   - edge: Şeridin yaslandığı ekran kenarı.
     ///   - tint: Kapsülün rengi.
@@ -77,21 +80,52 @@ public struct PeekStripLayout<Content: View>: View {
                 }
             }
         }
+        .perchScreenEdge(edge)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
+    /// Kenar boyunca uzanan çizgi.
+    ///
+    /// Uçları sönen bir gradyan kullanılıyor: şerit ekran kenarında sürekli
+    /// durduğu için kesik uçlarda göz takılıyor, sönünce kenara karışıp
+    /// "orada bir şey var" demekle yetiniyor. Ortadaki parlaklık da tam opak
+    /// değil — her zaman görünen bir eleman dikkat çalmamalı.
+    ///
+    /// Increase Contrast açıkken gradyan düşer, çizgi düz renge döner: orada
+    /// sönen uç okunurluğu düşürüyor.
     private var bar: some View {
         Capsule(style: .continuous)
-            .fill(tint)
+            .fill(barFill)
             .frame(
                 width: edge.isHorizontal ? Metrics.peekLength : Metrics.peekThickness,
                 height: edge.isHorizontal ? Metrics.peekThickness : Metrics.peekLength
             )
+            // Şeridin duvar kâğıdından ayrılması için minik bir temas gölgesi;
+            // açık duvar kâğıtlarında ikincil renk tek başına eriyordu.
+            .shadow(
+                color: Color(nsColor: .shadowColor).opacity(SurfaceInk.contactOpacity),
+                radius: Metrics.shadowContact * PerchElevation.chip.shadowScale
+            )
+    }
+
+    private var barFill: AnyShapeStyle {
+        guard contrast != .increased else { return AnyShapeStyle(tint) }
+        return AnyShapeStyle(
+            LinearGradient(
+                stops: [
+                    .init(color: tint.opacity(SurfaceInk.peekFade), location: 0),
+                    .init(color: tint.opacity(SurfaceInk.peekCore), location: 0.5),
+                    .init(color: tint.opacity(SurfaceInk.peekFade), location: 1),
+                ],
+                startPoint: edge.isHorizontal ? .leading : .top,
+                endPoint: edge.isHorizontal ? .trailing : .bottom
+            )
+        )
     }
 
     private var chip: some View {
-        PerchSurface(cornerRadius: Metrics.cornerInner) {
+        PerchSurface(cornerRadius: Metrics.cornerInner, elevation: .chip) {
             Group {
                 if edge.isHorizontal {
                     HStack(spacing: Metrics.grid / 2) { content }

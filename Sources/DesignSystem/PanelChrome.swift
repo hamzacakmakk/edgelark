@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Panel iskeleti: başlık, içerik ve alt eylem çubuğu. Her modülün `expandedView`'ı
@@ -99,17 +100,17 @@ public struct PanelChrome<Content: View, Actions: View>: View {
                 if isMirrored {
                     if hasActions {
                         actionRow
-                        Divider()
+                        PanelRule()
                     }
                     contentSection
-                    Divider()
+                    PanelRule()
                     header
                 } else {
                     header
-                    Divider()
+                    PanelRule()
                     contentSection
                     if hasActions {
-                        Divider()
+                        PanelRule()
                         actionRow
                     }
                 }
@@ -122,15 +123,18 @@ public struct PanelChrome<Content: View, Actions: View>: View {
 
     private var header: some View {
         HStack(spacing: Metrics.grid) {
+            // Başlık simgesi satırlardaki sembol sütunuyla aynı genişlikte:
+            // başlık ile satır metinleri aynı x'te başlasın.
             if let iconView {
                 iconView
-                    .frame(width: 20, height: 20)
+                    .frame(width: Metrics.symbolColumn, height: Metrics.symbolColumn)
                     .accessibilityHidden(true)
             } else {
                 Image(systemName: symbol)
                     .symbolRenderingMode(.hierarchical)
                     .font(.perchPanelTitle)
                     .foregroundStyle(.secondary)
+                    .frame(width: Metrics.symbolColumn, alignment: .center)
                     .accessibilityHidden(true)
             }
 
@@ -153,7 +157,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.vertical, Metrics.grid + Metrics.grid / 2)
+        .padding(.vertical, Metrics.gutterVertical)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityFocused($titleFocused)
@@ -163,7 +167,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Metrics.gutter)
-            .padding(.vertical, Metrics.grid + Metrics.grid / 2)
+            .padding(.vertical, Metrics.gutterVertical)
     }
 
     /// Eylem çubuğu: yalnız `.borderless` düğmeler; metin mesajları caption.
@@ -221,6 +225,22 @@ public extension View {
     /// süre dolmadan "Bitir").
     func perchPrimaryAction(_ enabled: Bool = true) -> some View {
         modifier(PerchPrimaryActionModifier(enabled: enabled))
+    }
+}
+
+/// Panelin bandlarını ayıran çizgi.
+///
+/// `Divider()` macOS'ta 1 pt çiziyor; cam yüzeyin saç teli kenarının yanında
+/// kalın bir çıta gibi duruyordu. Ayırıcı da kenarla aynı kalınlıkta olsun diye
+/// elle çizilir ve Increase Contrast açıkken kenarla birlikte kalınlaşır.
+private struct PanelRule: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        Rectangle()
+            .fill(Color(nsColor: .separatorColor))
+            .frame(height: contrast == .increased ? Metrics.hairlineStrong : Metrics.hairline)
+            .accessibilityHidden(true)
     }
 }
 

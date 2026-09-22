@@ -22,7 +22,8 @@ public struct UsageRing: View {
 
     /// - Parameters:
     ///   - progress: 0...1 tüketim oranı. Aralık dışı değerler kırpılır.
-    ///   - diameter: Halkanın dış çapı.
+    ///   - diameter: Halkanın dış çapı. Varsayılan `Metrics.ringDiameter`, yani
+    ///     satır yüksekliği: halka taşıyan satır diğerlerinden uzun olmasın.
     ///   - lineWidth: Halka kalınlığı. İçteki dönen yay bunun yarısı kadardır.
     ///   - active: `true` ise içeride sürekli dönen ince yay çizilir.
     ///   - waiting: `true` ise kehribar nabız eklenir (girdi bekleniyor).
@@ -30,8 +31,8 @@ public struct UsageRing: View {
     ///   - label: Halkanın ortasında gösterilen kısa metin; aynı zamanda VoiceOver etiketi.
     public init(
         progress: Double,
-        diameter: CGFloat = 28,
-        lineWidth: CGFloat = 3,
+        diameter: CGFloat = Metrics.ringDiameter,
+        lineWidth: CGFloat = Metrics.ringLine,
         active: Bool = false,
         waiting: Bool = false,
         tint: Color = .accentColor,
