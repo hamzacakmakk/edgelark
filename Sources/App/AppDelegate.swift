@@ -215,19 +215,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .commandPalette:
             commandPalette.toggle()
         case let .openModule(id):
-            openModule(id)
+            // Kısayol aç/kapa: aynı tuşa ikinci kez basmak paneli kaldırır.
+            openModule(id, toggling: true)
         }
     }
 
     /// Modülün zone'unu pinli açar. Modül kapalıysa ya da bir zone'a
     /// atanmamışsa sessizce Ayarlar'ın Kenarlar sekmesine götürür — kısayola
     /// basıp hiçbir şey olmaması en kötü sonuç.
-    private func openModule(_ id: ModuleID) {
+    /// - Parameter toggling: `true` ise zone açıksa kapatılır. Kısayol böyle
+    ///   davranır; komut paleti davranmaz — listeden bir şey seçmek onu kapatmak
+    ///   anlamına gelmez.
+    private func openModule(_ id: ModuleID, toggling: Bool = false) {
         guard PerchSettings.shared.isModuleEnabled(id), let zone = registry.zone(for: id) else {
             settingsWindow.show(pane: .edges)
             return
         }
-        zoneManager.open(zone)
+        if toggling {
+            zoneManager.toggle(zone)
+        } else {
+            zoneManager.open(zone)
+        }
     }
 
     /// Paletin her açılışta gösterdiği komutlar: açık modüller + uygulama eylemleri.
