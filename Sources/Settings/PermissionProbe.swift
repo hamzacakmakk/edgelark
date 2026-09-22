@@ -89,7 +89,11 @@ public protocol PermissionProbe: AnyObject {
     /// Bildirim izni ister; sistem diyaloğu bir kez görünür.
     func requestNotifications() async -> NotificationPermissionStatus
     /// Hedef uygulama için otomasyon izni. Sormaz.
-    func automationStatus(for target: AutomationTarget) -> AutomationPermissionStatus
+    ///
+    /// `async` olmak zorunda: gerçek okuma `AEDeterminePermissionToAutomateTarget`
+    /// ve bu çağrı **çağıran iş parçacığını uyutur**. Ana iş parçacığında
+    /// çağrılırsa Ayarlar penceresi renkli çarka döner.
+    func automationStatus(for target: AutomationTarget) async -> AutomationPermissionStatus
 }
 
 /// Gerçek sistem izinlerini okur.
@@ -97,8 +101,9 @@ public protocol PermissionProbe: AnyObject {
 /// - Erişilebilirlik: `AXIsProcessTrusted`.
 /// - Bildirim: `UNUserNotificationCenter` — paketlenmemiş ikilikte (test koşucusu)
 ///   tuzağa düştüğü için bundle kontrolüyle korunur.
-/// - Otomasyon: `AEDeterminePermissionToAutomateTarget`, `askUserIfNeeded: false` ile;
-///   hedef çalışmıyorsa macOS `procNotFound` döner ve durum bilinemez.
+/// - Otomasyon: `AEDeterminePermissionToAutomateTarget`, `askUserIfNeeded: false` ile.
+///   Bu çağrı **bloke eder**, o yüzden ayrı bir kuyrukta koşar; hedef uygulama
+///   kapalıyken hiç çağrılmaz (`NSRunningApplication` ile önden elenir).
 public final class LivePermissionProbe: PermissionProbe {
     public init() {}
 
@@ -126,8 +131,36 @@ public final class LivePermissionProbe: PermissionProbe {
         return Self.map(await center.notificationSettings().authorizationStatus)
     }
 
-    public func automationStatus(for target: AutomationTarget) -> AutomationPermissionStatus {
-        let descriptor = NSAppleEventDescriptor(bundleIdentifier: target.bundleID)
+    public func automationStatus(for target: AutomationTarget) async -> AutomationPermissionStatus {
+        // Hedef çalışmıyorsa macOS durumu zaten söyleyemez ("appNotRunning").
+        // Belgelenen davranış `errProcNotFound`'dur ama pratikte kapalı bir
+        // uygulama için AE hemen dönmüyor: saniyelerce bloke oluyor. Bu yüzden
+        // AE'ye hiç gidilmez — aynı sonuç, anında.
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: target.bundleID).isEmpty else {
+            return .appNotRunning
+        }
+        let bundleID = target.bundleID
+        return await withCheckedContinuation { continuation in
+            Self.probeQueue.async {
+                continuation.resume(returning: Self.determineAutomation(bundleID: bundleID))
+            }
+        }
+    }
+
+    /// Bloke eden AE çağrısının çalıştığı kuyruk.
+    ///
+    /// Ana iş parçacığında da, Swift'in kooperatif havuzunda da çalışmamalı:
+    /// ilki pencereyi dondurur, ikincisi havuzun iş parçacığını yer. `concurrent`,
+    /// takılan bir yoklama sıradakini bekletmesin diye.
+    private static let probeQueue = DispatchQueue(
+        label: "com.hamzacakmak.perch.permission-probe",
+        attributes: .concurrent
+    )
+
+    /// `AEDeterminePermissionToAutomateTarget` sarmalayıcısı. **Bloke eder**;
+    /// yalnız `probeQueue` üzerinden çağrılır.
+    nonisolated private static func determineAutomation(bundleID: String) -> AutomationPermissionStatus {
+        let descriptor = NSAppleEventDescriptor(bundleIdentifier: bundleID)
         guard let address = descriptor.aeDesc else { return .notDetermined }
         let status = AEDeterminePermissionToAutomateTarget(
             address,
@@ -146,7 +179,7 @@ public final class LivePermissionProbe: PermissionProbe {
             return .appNotRunning
         default:
             PerchLog.ui.notice(
-                "Otomasyon izni okunamadı (\(target.bundleID, privacy: .public)): \(status, privacy: .public)"
+                "Otomasyon izni okunamadı (\(bundleID, privacy: .public)): \(status, privacy: .public)"
             )
             return .notDetermined
         }
@@ -154,10 +187,11 @@ public final class LivePermissionProbe: PermissionProbe {
 
     // `'****'` — AEDataModel.h'daki `typeWildCard`. Sabit elle yazıldı; Swift 6'da
     // C enum'undan gelen global değişkene izolasyon dışından erişmek istemiyoruz.
-    private static let wildcardType: DescType = 0x2A2A_2A2A
-    private static let errEventNotPermitted: OSStatus = -1743
-    private static let errEventWouldRequireUserConsent: OSStatus = -1744
-    private static let errProcNotFound: OSStatus = -600
+    // `nonisolated`: yoklama ana iş parçacığında değil, `probeQueue` üzerinde okur.
+    nonisolated private static let wildcardType: DescType = 0x2A2A_2A2A
+    nonisolated private static let errEventNotPermitted: OSStatus = -1743
+    nonisolated private static let errEventWouldRequireUserConsent: OSStatus = -1744
+    nonisolated private static let errProcNotFound: OSStatus = -600
 
     private static var notificationsAvailable: Bool {
         Bundle.main.bundleIdentifier != nil && Bundle.main.bundleURL.pathExtension == "app"

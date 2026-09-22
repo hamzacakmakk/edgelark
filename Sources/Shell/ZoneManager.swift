@@ -50,22 +50,44 @@ public final class ZoneManager {
     private var cancelPermissionWatch: (() -> Void)?
     private var lastScreen: ScreenLayout?
 
+    // MARK: Monitör nabzı
+    //
+    // Uykudan dönüşte (dizüstü kapağını kapat-aç dâhil) global fare monitörleri
+    // sessizce ölebiliyor: uygulama ayakta kalır ama olay bir daha gelmez ve
+    // hiçbir panel açılmaz. Nabız, imlecin gerçek konumunu doğrudan okuyup
+    // monitörden olay gelip gelmediğiyle karşılaştırır; imleç kıpırdadığı hâlde
+    // monitör susuyorsa monitörler yeniden kurulur.
+    private let activity: SystemActivityObserver
+    private var activityToken: SystemActivityObserver.Token?
+    private var heartbeatTimer: Timer?
+    /// Monitörden en son olay geldiği an.
+    private var lastEventAt: TimeInterval = 0
+    /// Nabzın bir önceki imleç okuması.
+    private var lastHeartbeatPoint: CGPoint?
+    /// Nabız aralığı (s).
+    private let heartbeatInterval: TimeInterval = 2
+    /// İmleç kıpırdadığı hâlde monitör bu kadar süre susarsa ölmüş sayılır (s).
+    private let monitorSilenceTolerance: TimeInterval = 5
+
     /// - Parameters:
     ///   - topology: Ekran geometrisi kaynağı.
     ///   - presenter: Faz değişimlerini ekrana yansıtan katman.
     ///   - registry: Zone → modül eşleşmesi.
     ///   - tuning: Hover eşikleri.
+    ///   - activity: Uyku/uyanma kaynağı.
     ///   - clock: Monotonik saat; testlerde değiştirilebilir.
     public init(
         topology: ScreenTopology = .shared,
         presenter: PanelPresenter,
         registry: ModuleRegistry,
         tuning: ZoneHoverTuning = .default,
+        activity: SystemActivityObserver = .shared,
         clock: @escaping @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
         self.topology = topology
         self.presenter = presenter
         self.registry = registry
+        self.activity = activity
         self.clock = clock
         self.state = ZoneHoverState(tuning: tuning)
 
@@ -76,6 +98,10 @@ public final class ZoneManager {
             self?.assignmentDidChange(zone)
         }
         installModuleRequestObservers()
+        activityToken = activity.addObserver(
+            onWake: { [weak self] in self?.systemDidWake() },
+            onSleep: { [weak self] in self?.systemWillSleep() }
+        )
     }
 
     private var moduleObservers: [any NSObjectProtocol] = []
@@ -85,6 +111,7 @@ public final class ZoneManager {
             removeMonitors()
             tickTimer?.invalidate()
             cancelPermissionWatch?()
+            if let activityToken { activity.remove(activityToken) }
             moduleObservers.forEach(NotificationCenter.default.removeObserver)
         }
     }
@@ -128,6 +155,38 @@ public final class ZoneManager {
         apply(state.reset())
         isActive = false
         PerchLog.shell.info("Kenar izleme durdu")
+    }
+
+    /// Kenar izlemeyi sıfırdan kurar: monitörler yeniden takılır, ekran geometrisi
+    /// yeniden hesaplanır, açık paneller kapanır.
+    ///
+    /// Uyanışta kendiliğinden çağrılır; menü çubuğundaki "Kenar Panellerini Yenile"
+    /// de buraya iner. İzleme hiç başlamamışsa (izin yoktu) yeniden başlatmayı dener.
+    public func restart() {
+        guard isActive else {
+            start()
+            return
+        }
+        removeMonitors()
+        topology.rebuild()
+        apply(state.reset())
+        lastScreen = topology.activeLayout
+        installMonitors()
+        PerchLog.shell.info("Kenar izleme yeniden kuruldu")
+    }
+
+    /// Uyanış: monitörler ölmüş olabilir, ekran yapılandırması değişmiş olabilir.
+    /// İkisi de en baştan kurulur.
+    private func systemDidWake() {
+        restart()
+    }
+
+    /// Uykuya/kilide giderken ekranda panel bırakma; dönüşte hayalet panel olmasın.
+    private func systemWillSleep() {
+        guard isActive else { return }
+        apply(state.reset())
+        proximityTimer?.invalidate()
+        proximityTimer = nil
     }
 
     /// Bir zone'u imleçsiz açar (kısayol veya komut paleti).
@@ -195,6 +254,10 @@ public final class ZoneManager {
     // MARK: - Olay izleme
 
     private func installMonitors() {
+        lastEventAt = clock()
+        lastHeartbeatPoint = NSEvent.mouseLocation
+        startHeartbeat()
+
         globalMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.mouseMoved, .leftMouseDown]
         ) { event in
@@ -228,6 +291,37 @@ public final class ZoneManager {
         localMonitor = nil
         proximityTimer?.invalidate()
         proximityTimer = nil
+        heartbeatTimer?.invalidate()
+        heartbeatTimer = nil
+        lastHeartbeatPoint = nil
+    }
+
+    // MARK: - Monitör nabzı
+
+    private func startHeartbeat() {
+        heartbeatTimer?.invalidate()
+        let timer = Timer(timeInterval: heartbeatInterval, repeats: true) { _ in
+            MainActor.assumeIsolated { [weak self] in self?.heartbeat() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        heartbeatTimer = timer
+    }
+
+    /// İmleç oynadığı hâlde monitör susuyorsa monitörleri yeniden kurar.
+    ///
+    /// İmleç hiç kıpırdamadıysa monitörün sağ olup olmadığı hakkında bilgi yoktur;
+    /// o tur atlanır. Yanlış pozitif pahalı değil: yeniden kurmak iki `NSEvent`
+    /// çağrısıdır ve kullanıcıya hiçbir şey göstermez.
+    private func heartbeat() {
+        let point = NSEvent.mouseLocation
+        let previous = lastHeartbeatPoint
+        lastHeartbeatPoint = point
+        guard isActive, let previous, point != previous else { return }
+        guard clock() - lastEventAt > monitorSilenceTolerance else { return }
+
+        PerchLog.shell.notice("Fare monitörü sustu — kenar izleme yeniden kuruluyor")
+        removeMonitors()
+        installMonitors()
     }
 
     // MARK: - Kenar yakınlığı yoklaması
@@ -240,14 +334,22 @@ public final class ZoneManager {
             }
             RunLoop.main.add(timer, forMode: .common)
             proximityTimer = timer
-        } else if !near, let timer = proximityTimer, state.isQuiescent {
+        } else if !near, let timer = proximityTimer, state.currentZone == nil {
+            // `isQuiescent` yerine "imleç hiçbir zone'da değil": pinli bir panel
+            // varken durum hiç sakinleşmiyordu ve yoklama 30 Hz'de sonsuza dek
+            // dönüyordu. İmleç kenardan uzaklaştıysa zaten normal `mouseMoved`
+            // geliyor demektir; yoklamaya gerek yok.
             timer.invalidate()
             proximityTimer = nil
         }
     }
 
     private func isNearEdge(_ point: CGPoint) -> Bool {
-        guard let frame = topology.layout(containing: point)?.frame else { return false }
+        // Ekran çözümlenemezse imlecin ekranına düş: yoklama, kenara dayanmış
+        // imlecin altından kayıp gitmesin (menü çubuğunda tek gözümüz bu).
+        guard let frame = (topology.layout(containing: point) ?? topology.activeLayout)?.frame else {
+            return false
+        }
         return point.y >= frame.maxY - edgeProximity
             || point.y <= frame.minY + edgeProximity
             || point.x <= frame.minX + edgeProximity
@@ -255,6 +357,7 @@ public final class ZoneManager {
     }
 
     private func handle(_ event: NSEvent) {
+        lastEventAt = clock()
         switch event.type {
         case .leftMouseDown:
             handleClick(inOwnWindow: event.window != nil)

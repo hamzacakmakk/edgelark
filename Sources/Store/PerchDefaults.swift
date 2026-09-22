@@ -121,6 +121,10 @@ nonisolated public enum PerchDefaultsKeys {
     /// Yeni ekran görüntüsünde raf paneli kısa süre açılsın mı?
     public static let shelfRevealsOnScreenshot = PerchDefaultsKey<Bool>("shelf.revealsOnScreenshot", default: true)
 
+    /// Kısayol eylemi → tuş bileşimi (`PerchShortcut.storageString`). Burada yer
+    /// almayan eylem varsayılanını kullanır; boş dize "kapatıldı" demektir.
+    public static let shortcutBindings = PerchDefaultsKey<[String: String]>("shortcuts.bindings", default: [:])
+
     // MARK: Genel
 
     /// İlk çalıştırma akışı tamamlandı mı (ya da pencere kapatılarak geçildi mi)?
@@ -569,6 +573,27 @@ public final class PerchSettings {
             withMutation(keyPath: \.disabledModules) {
                 let raw = newValue.map(\.rawValue).sorted()
                 defaults.set(raw, forKey: PerchDefaultsKeys.disabledModules.name)
+            }
+        }
+    }
+
+    // MARK: Kısayollar
+
+    /// Kısayol eylemi → tuş bileşimi. Anahtar yoksa varsayılan geçerlidir; değer
+    /// boş dizeyse kullanıcı o kısayolu bilerek kapatmıştır.
+    public var shortcutBindings: [String: String] {
+        get {
+            access(keyPath: \.shortcutBindings)
+            return [String: String].perchRead(from: defaults, key: PerchDefaultsKeys.shortcutBindings.name)
+                ?? PerchDefaultsKeys.shortcutBindings.defaultValue
+        }
+        set {
+            withMutation(keyPath: \.shortcutBindings) {
+                if newValue.isEmpty {
+                    defaults.removeObject(forKey: PerchDefaultsKeys.shortcutBindings.name)
+                } else {
+                    newValue.perchWrite(to: defaults, key: PerchDefaultsKeys.shortcutBindings.name)
+                }
             }
         }
     }

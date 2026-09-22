@@ -1,24 +1,15 @@
 import AppKit
-import SwiftUI
 
-@main
-struct PerchApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-
-    var body: some Scene {
-        // Perch bir accessory uygulamadır: pencere sunmaz, Dock'ta görünmez.
-        // Tüm arayüz Shell'in yönettiği kenar panellerinde ve menü çubuğunda yaşar.
-        Settings {
-            SettingsRootView(model: delegate.settingsModel)
-        }
-        .windowResizability(.contentSize)
-    }
-}
-
+/// Uygulamanın kökü: menü çubuğu simgesi, Shell (kenar sistemi), modüller ve
+/// Ayarlar penceresi buradan kurulur ve birbirine bağlanır.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
     nonisolated deinit {}
+
+    /// `MainMenu`'nun bağladığı eylemler.
+    static let openSettingsAction = #selector(AppDelegate.openSettings)
+    static let checkForUpdatesAction = #selector(AppDelegate.checkForUpdates)
 
     private var statusItem: NSStatusItem?
 
@@ -40,16 +31,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Finder'dan kenara sürükleyince Raf'ı açar; AX izni gerekmez.
     private let dragReveal = DragReveal()
 
-    /// Ayarlar penceresinin modeli; `PerchApp`'in `Settings` sahnesi buradan okur.
+    /// Ayarlar penceresinin modeli.
     private(set) lazy var settingsModel = SettingsModel(
         registry: registry,
         settings: .shared,
-        modules: [agentHUD, notes, sessionModule, nowPlaying, shelf, clipboard, calendarModule]
+        modules: [agentHUD, notes, sessionModule, nowPlaying, shelf, clipboard, calendarModule],
+        shortcuts: shortcuts
     )
+    /// Ayarlar penceresi ilk istendiğinde kurulur, sonra hep aynısı gösterilir.
+    private lazy var settingsWindow = SettingsWindowController(model: settingsModel)
     private var onboarding: OnboardingController?
+
+    /// Global kısayollar ve komut paleti.
+    private let shortcuts = ShortcutManager()
+    private lazy var commandPalette = CommandPaletteController { [weak self] in
+        self?.paletteCommands() ?? []
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        MainMenu.install(target: self, showsUpdateCheck: UpdateController.shared.isEnabled)
         installStatusItem()
         registerModules()
         applySavedSettings()
@@ -70,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Yalnız izin durumunu okur; izin paneli ilk açılışta istenir.
         calendarModule.start()
         dragReveal.start()
+        startShortcuts()
         // Lisans: PerchPolarOrganizationID boşsa devre dışı, her şey free.
         LicenseManager.shared.start()
         // Sparkle: SUPublicEDKey boşsa veya DEBUG ise updater hiç başlamaz.
@@ -83,6 +85,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openSettings()
         return true
+    }
+
+    /// Ayarlar penceresi kapanınca uygulama kapanmaz: Perch menü çubuğunda yaşar.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
     }
 
     /// Kaydedilmiş ayarları Shell'e uygular ve Ayarlar penceresinden gelen
@@ -113,6 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        shortcuts.stop()
         dragReveal.stop()
         calendarModule.stop()
         clipboard.stop()
@@ -163,20 +171,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(
-            withTitle: "Ayarlar…",
-            action: #selector(openSettings),
+            withTitle: String(localized: "Ayarlar…"),
+            action: Self.openSettingsAction,
             keyEquivalent: ","
+        ).target = self
+        menu.addItem(
+            withTitle: String(localized: "Komut Paleti"),
+            action: #selector(showCommandPalette),
+            keyEquivalent: ""
+        ).target = self
+        menu.addItem(
+            withTitle: String(localized: "Kenar Panellerini Yenile"),
+            action: #selector(restartShell),
+            keyEquivalent: ""
         ).target = self
         if UpdateController.shared.isEnabled {
             menu.addItem(
-                withTitle: "Güncellemeleri Denetle…",
-                action: #selector(checkForUpdates),
+                withTitle: String(localized: "Güncellemeleri Denetle…"),
+                action: Self.checkForUpdatesAction,
                 keyEquivalent: ""
             ).target = self
         }
         menu.addItem(.separator())
         menu.addItem(
-            withTitle: "Perch'ten Çık",
+            withTitle: String(localized: "Perch'ten Çık"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
@@ -188,17 +206,121 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UpdateController.shared.checkForUpdates()
     }
 
+    // MARK: - Kısayollar ve komut paleti
+
+    /// Global kısayolları kurar. Kısayollar Erişilebilirlik izni gerektirmez
+    /// (Carbon), dolayısıyla izin verilmemiş olsa da çalışır — kenar panelleri
+    /// pasifken bile modüllere klavyeden ulaşılır.
+    private func startShortcuts() {
+        shortcuts.start(modules: settingsModel.modules) { [weak self] action in
+            self?.perform(action)
+        }
+    }
+
+    private func perform(_ action: ShortcutAction) {
+        switch action {
+        case .commandPalette:
+            commandPalette.toggle()
+        case let .openModule(id):
+            openModule(id)
+        }
+    }
+
+    /// Modülün zone'unu pinli açar. Modül kapalıysa ya da bir zone'a
+    /// atanmamışsa sessizce Ayarlar'ın Kenarlar sekmesine götürür — kısayola
+    /// basıp hiçbir şey olmaması en kötü sonuç.
+    private func openModule(_ id: ModuleID) {
+        guard PerchSettings.shared.isModuleEnabled(id), let zone = registry.zone(for: id) else {
+            settingsWindow.show(pane: .edges)
+            return
+        }
+        zoneManager.open(zone)
+    }
+
+    /// Paletin her açılışta gösterdiği komutlar: açık modüller + uygulama eylemleri.
+    private func paletteCommands() -> [PerchCommand] {
+        var commands: [PerchCommand] = settingsModel.modules.compactMap { descriptor in
+            guard PerchSettings.shared.isModuleEnabled(descriptor.id) else { return nil }
+            let zone = registry.zone(for: descriptor.id)
+            return PerchCommand(
+                id: "module.\(descriptor.id.rawValue)",
+                title: descriptor.title,
+                subtitle: zone.map(Self.zoneTitle) ?? String(localized: "atanmamış"),
+                symbolName: descriptor.symbolName,
+                shortcut: shortcuts.shortcut(for: .openModule(descriptor.id))
+            ) { [weak self] in
+                self?.openModule(descriptor.id)
+            }
+        }
+        commands.append(
+            PerchCommand(
+                id: "app.settings",
+                title: String(localized: "Ayarlar"),
+                symbolName: "gear"
+            ) { [weak self] in self?.openSettings() }
+        )
+        commands.append(
+            PerchCommand(
+                id: "app.refresh",
+                title: String(localized: "Kenar Panellerini Yenile"),
+                symbolName: "arrow.clockwise"
+            ) { [weak self] in self?.restartShell() }
+        )
+        commands.append(
+            PerchCommand(
+                id: "app.shortcuts",
+                title: String(localized: "Kısayolları Düzenle"),
+                symbolName: "keyboard"
+            ) { [weak self] in self?.settingsWindow.show(pane: .shortcuts) }
+        )
+        commands.append(
+            PerchCommand(
+                id: "app.quit",
+                title: String(localized: "Perch'ten Çık"),
+                symbolName: "power"
+            ) { NSApp.terminate(nil) }
+        )
+        return commands
+    }
+
+    /// "üst · orta" gibi okunur zone adı.
+    private static func zoneTitle(_ zone: Zone) -> String {
+        let edge: String = switch zone.edge {
+        case .top: String(localized: "üst")
+        case .bottom: String(localized: "alt")
+        case .leading: String(localized: "sol")
+        case .trailing: String(localized: "sağ")
+        }
+        let anchor: String = switch zone.anchor {
+        case .start: String(localized: "baş")
+        case .center: String(localized: "orta")
+        case .end: String(localized: "son")
+        }
+        return "\(edge) · \(anchor)"
+    }
+
+    /// Kenar sistemini elle yeniden kurar. `ZoneManager` uyanışta bunu kendiliğinden
+    /// yapar; bu satır, iş yine de tıkandıysa kullanıcının çıkıp yeniden açmak
+    /// zorunda kalmaması içindir.
+    @objc private func showCommandPalette() {
+        commandPalette.present()
+    }
+
+    @objc private func restartShell() {
+        zoneManager.restart()
+        dragReveal.restart()
+    }
+
     @objc private func openAccessibilitySettings() {
         // Önce sistem diyaloğu: Perch'i listeye ekler; sonra ilgili bölme açılır.
         AccessibilityPermission.check(prompt: true)
         AccessibilityPermission.openSystemSettings()
     }
 
+    /// Ayarlar penceresini açar. Pencerenin sahibi uygulamadır; SwiftUI'nin
+    /// `showSettingsWindow:` seçicisine güvenilmez (bkz. `main.swift`).
     @objc private func openSettings() {
-        NSApp.activate(ignoringOtherApps: true)
-        if #available(macOS 14.0, *) {
-            NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-        }
+        settingsWindow.show()
     }
 }
 
@@ -214,7 +336,7 @@ extension AppDelegate: NSMenuDelegate {
         guard !AccessibilityPermission.isTrusted else { return }
 
         let item = NSMenuItem(
-            title: "Erişilebilirlik izni gerekli…",
+            title: String(localized: "Erişilebilirlik izni gerekli…"),
             action: #selector(openAccessibilitySettings),
             keyEquivalent: ""
         )

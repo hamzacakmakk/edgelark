@@ -41,6 +41,7 @@ public struct SettingsRootView: View {
         case .general: GeneralSettingsView(model: model)
         case .edges: EdgesSettingsView(model: model)
         case .modules: ModulesSettingsView(model: model)
+        case .shortcuts: ShortcutsSettingsView(model: model)
         case .permissions: PermissionsSettingsView(model: model)
         case .about: AboutSettingsView()
         }
@@ -76,6 +77,7 @@ private struct SidebarRow: View {
         case .general: .gray
         case .edges: .indigo
         case .modules: .orange
+        case .shortcuts: .teal
         case .permissions: .blue
         case .about: .gray
         }

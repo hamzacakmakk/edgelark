@@ -85,7 +85,7 @@ private final class StubPermissionProbe: PermissionProbe {
         notifications = .authorized
         return notifications
     }
-    func automationStatus(for target: AutomationTarget) -> AutomationPermissionStatus {
+    func automationStatus(for target: AutomationTarget) async -> AutomationPermissionStatus {
         automation[target] ?? .notDetermined
     }
 }

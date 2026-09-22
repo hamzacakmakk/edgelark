@@ -19,6 +19,51 @@ nonisolated final class ScreenTopologyNotchTests: XCTestCase {
         }
     }
 
+    /// Asıl jest: imleci yukarı dayamak. O anda `NSEvent.mouseLocation.y` tam
+    /// olarak `frame.maxY` olur ve `CGRect.contains` yarı açık olduğu için hiçbir
+    /// şey tutmazdı — üst paneller bu yüzden açılmıyordu.
+    @MainActor
+    func testEnUstPikselSirasiZoneCozer() {
+        let topology = ScreenTopology.shared
+        topology.rebuild()
+        for layout in topology.layouts {
+            for zoneLayout in layout.zones where zoneLayout.zone.edge == .top {
+                let point = CGPoint(x: zoneLayout.triggerRect.midX, y: layout.frame.maxY)
+                XCTAssertEqual(
+                    layout.zone(at: point),
+                    zoneLayout.zone,
+                    "\(zoneLayout.zone.id): imleç en üste dayalıyken zone çözülmeli"
+                )
+            }
+        }
+    }
+
+    /// Aynı nokta için ekranın kendisi de bulunabilmeli; bulunamazsa `hitTest`
+    /// zone'a hiç bakmaz ve yakınlık yoklaması da kapanır.
+    @MainActor
+    func testEnUstPikselSirasindaEkranBulunur() {
+        let topology = ScreenTopology.shared
+        topology.rebuild()
+        for layout in topology.layouts {
+            let point = CGPoint(x: layout.frame.midX, y: layout.frame.maxY)
+            XCTAssertFalse(layout.frame.contains(point), "CGRect.contains hâlâ yarı açık olmalı")
+            XCTAssertEqual(topology.layout(containing: point)?.id, layout.id)
+            XCTAssertNotNil(topology.hitTest(point), "En üst sıra bir zone'a düşmeli")
+        }
+    }
+
+    /// İç bölgede kalan bir nokta hiçbir zone'a düşmemeli — kapalı aralık
+    /// gevşetmesi hit-test'i geneline yaymamalı.
+    @MainActor
+    func testIcBolgeHalaBosDoner() {
+        let topology = ScreenTopology.shared
+        topology.rebuild()
+        for layout in topology.layouts {
+            let point = CGPoint(x: layout.frame.midX, y: layout.frame.midY)
+            XCTAssertNil(layout.zone(at: point))
+        }
+    }
+
     @MainActor
     func testTopCornersTouchScreenTop() {
         let topology = ScreenTopology.shared

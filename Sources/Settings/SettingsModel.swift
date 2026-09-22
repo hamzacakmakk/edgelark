@@ -11,6 +11,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
     case edges
     case modules
+    case shortcuts
     case permissions
     case about
 
@@ -22,6 +23,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .general: String(localized: "Genel")
         case .edges: String(localized: "Kenarlar")
         case .modules: String(localized: "Modüller")
+        case .shortcuts: String(localized: "Kısayollar")
         case .permissions: String(localized: "İzinler")
         case .about: String(localized: "Hakkında")
         }
@@ -33,6 +35,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .general: "gear"
         case .edges: "rectangle.inset.filled"
         case .modules: "square.grid.2x2"
+        case .shortcuts: "keyboard"
         case .permissions: "hand.raised"
         case .about: "info.circle"
         }
@@ -153,6 +156,10 @@ public final class SettingsModel {
     /// Agent HUD'ın tercihleri; Modüller sekmesi doğrudan bağlar.
     @ObservationIgnored public let agentHUDPreferences: AgentHUDPreferences
 
+    /// Global kısayollar; Kısayollar sekmesi doğrudan bağlar. AppDelegate kendi
+    /// örneğini geçer ki Ayarlar'daki değişiklik canlı kayda yansısın.
+    @ObservationIgnored public let shortcuts: ShortcutManager
+
     // MARK: Shell'e köprüler
 
     /// Genel sekmesindeki süreler değiştiğinde çağrılır. Canlı `ZoneManager`'a uygulanır.
@@ -192,12 +199,14 @@ public final class SettingsModel {
     public convenience init(
         registry: ModuleRegistry,
         settings: PerchSettings,
-        modules: [any WorkspaceModule]
+        modules: [any WorkspaceModule],
+        shortcuts: ShortcutManager = ShortcutManager()
     ) {
         self.init(
             registry: registry,
             settings: settings,
-            moduleDescriptors: modules.map(ModuleDescriptor.init)
+            moduleDescriptors: modules.map(ModuleDescriptor.init),
+            shortcuts: shortcuts
         )
     }
 
@@ -206,6 +215,7 @@ public final class SettingsModel {
         registry: ModuleRegistry,
         settings: PerchSettings,
         moduleDescriptors: [ModuleDescriptor],
+        shortcuts: ShortcutManager = ShortcutManager(),
         agentHUDPreferences: AgentHUDPreferences = .shared,
         loginItem: any LoginItemController = SystemLoginItemController(),
         permissionProbe: any PermissionProbe = LivePermissionProbe()
@@ -213,6 +223,7 @@ public final class SettingsModel {
         self.registry = registry
         self.settings = settings
         self.modules = moduleDescriptors
+        self.shortcuts = shortcuts
         self.agentHUDPreferences = agentHUDPreferences
         self.loginItem = loginItem
         self.permissionProbe = permissionProbe
@@ -424,15 +435,17 @@ public final class SettingsModel {
     // MARK: - İzinler
 
     /// Üç izni de sistemden yeniden okur.
+    ///
+    /// Sonuçlar tek tek yayımlanır, hepsi birden değil: otomasyon yoklaması hedef
+    /// uygulamaya senkron bir round-trip yapar ve saniyeler sürebilir. Erişilebilirlik
+    /// rozeti onu beklemez.
     public func refreshPermissions() async {
-        var snapshot = permissions
-        snapshot.accessibility = permissionProbe.accessibilityGranted()
+        permissions.accessibility = permissionProbe.accessibilityGranted()
         for target in AutomationTarget.all {
-            snapshot.automation[target] = permissionProbe.automationStatus(for: target)
+            permissions.automation[target] = await permissionProbe.automationStatus(for: target)
         }
-        snapshot.notifications = await permissionProbe.notificationStatus()
-        snapshot.refreshedAt = .now
-        permissions = snapshot
+        permissions.notifications = await permissionProbe.notificationStatus()
+        permissions.refreshedAt = .now
     }
 
     /// Erişilebilirlik iznini ister ve verilene kadar yoklar.

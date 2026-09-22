@@ -47,7 +47,7 @@ final class PreviewPermissionProbe: PermissionProbe {
     func accessibilityGranted() -> Bool { true }
     func notificationStatus() async -> NotificationPermissionStatus { .notDetermined }
     func requestNotifications() async -> NotificationPermissionStatus { .authorized }
-    func automationStatus(for target: AutomationTarget) -> AutomationPermissionStatus {
+    func automationStatus(for target: AutomationTarget) async -> AutomationPermissionStatus {
         target == .spotify ? .appNotRunning : .granted
     }
 }

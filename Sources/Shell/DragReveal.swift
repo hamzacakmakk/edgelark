@@ -88,8 +88,10 @@ public final class DragReveal {
     private let settings: PerchSettings
     private let routes: [DragRoute]
     private let center: NotificationCenter
+    private let activity: SystemActivityObserver
     private let clock: @MainActor () -> TimeInterval
 
+    private var activityToken: SystemActivityObserver.Token?
     private var monitor: Any?
     private var lastChangeCount: Int = 0
     private var session: Session?
@@ -115,23 +117,27 @@ public final class DragReveal {
     ///   - settings: Modülün hangi zone'da oturduğu buradan okunur.
     ///   - routes: Tür → modül tablosu.
     ///   - center: Bildirim merkezi.
+    ///   - activity: Uyku/uyanma kaynağı.
     ///   - clock: Monotonik saat; testlerde değiştirilebilir.
     public init(
         topology: ScreenTopology = .shared,
         settings: PerchSettings = .shared,
         routes: [DragRoute] = DragReveal.defaultRoutes,
         center: NotificationCenter = .default,
+        activity: SystemActivityObserver = .shared,
         clock: @escaping @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) {
         self.topology = topology
         self.settings = settings
         self.routes = routes
         self.center = center
+        self.activity = activity
         self.clock = clock
     }
 
     deinit {
         MainActor.assumeIsolated {
+            if let activityToken { activity.remove(activityToken) }
             teardown()
         }
     }
@@ -151,7 +157,19 @@ public final class DragReveal {
             }
         }
         isActive = true
+        if activityToken == nil {
+            // Uyanışta global monitör ölmüş olabilir; yeniden kurulur.
+            activityToken = activity.addObserver(onWake: { [weak self] in self?.restart() })
+        }
         PerchLog.shell.info("Sürükleme izleme başladı")
+    }
+
+    /// Global monitörü sıfırdan kurar. Uykudan dönüşte kendiliğinden çağrılır.
+    public func restart() {
+        guard isActive else { return }
+        teardown()
+        isActive = false
+        start()
     }
 
     /// İzlemeyi durdurur; açık oturum varsa panel kapatma isteği gönderilmez.

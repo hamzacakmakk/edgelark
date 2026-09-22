@@ -90,6 +90,11 @@ public struct ScreenLayout: Equatable, Sendable, Identifiable {
         for layout in zones where layout.triggerRect.contains(point) {
             return layout.zone
         }
+        // Ekranın en üst piksel sırası — bkz. `containsInclusive`. Ayrı ve ikinci
+        // geçiş: kesin eşleşme varsa o kazansın, komşu şeritler karışmasın.
+        for layout in zones where layout.triggerRect.containsInclusive(point) {
+            return layout.zone
+        }
         return nil
     }
 
@@ -191,8 +196,13 @@ public final class ScreenTopology {
     }
 
     /// Noktanın bulunduğu ekranın yerleşimi.
+    ///
+    /// Önce kesin eşleşme aranır — çoklu monitörde bitişik iki ekranın paylaştığı
+    /// kenarda doğru ekran seçilsin. Bulunamazsa kapalı aralıkla bakılır:
+    /// imleç ekranın en üstüne dayandığında hiçbir ekran `contains` ile tutmaz.
     public func layout(containing point: CGPoint) -> ScreenLayout? {
         layouts.first { $0.frame.contains(point) }
+            ?? layouts.first { $0.frame.containsInclusive(point) }
     }
 
     /// Ekran kimliğine göre yerleşim.
@@ -424,6 +434,22 @@ public final class ScreenTopology {
 }
 
 private extension CGRect {
+    /// `contains` gibi, ama üst ve sağ kenarı da içeri sayar.
+    ///
+    /// `CGRect.contains` yarı açıktır: `maxX` ve `maxY` **dışarıdadır**. İmleç
+    /// ekranın en üst piksel sırasına dayandığında `NSEvent.mouseLocation.y` tam
+    /// olarak `frame.maxY` döner (Quartz'ta `y == 0` olan sıra), dolayısıyla ne
+    /// ekran çerçevesi ne de üst tetikleme şeridi onu tutar — imleci yukarı itmek,
+    /// yani üst panellerin asıl jesti, hiç çalışmıyordu. Üstelik aynı anda
+    /// `ZoneManager.isNearEdge` de `false` dönüp yakınlık yoklamasını kapatıyordu:
+    /// menü çubuğundayken `mouseMoved` gelmediği için Perch tamamen kör kalıyordu.
+    ///
+    /// Alt ve sol kenarda sorun yok (`minX`/`minY` zaten dahil), sağ kenarda da yok
+    /// (imleç `maxX`'e değil `maxX - 0.02`'ye konuyor).
+    func containsInclusive(_ point: CGPoint) -> Bool {
+        point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY
+    }
+
     /// Dikdörtgenden yatay bir aralığı çıkarır ve kalan en geniş parçayı döndürür.
     /// Kesişme yoksa dikdörtgen olduğu gibi döner; tamamen yutulmuşsa `nil`.
     func subtractingHorizontally(_ other: CGRect?) -> CGRect? {
