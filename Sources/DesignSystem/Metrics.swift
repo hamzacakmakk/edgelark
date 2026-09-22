@@ -62,6 +62,10 @@ public enum Metrics {
     /// Peek çipinin (sembol/rozet/halka kutusu) iç kalınlığı; her modülde aynıdır.
     public nonisolated static let peekChip: CGFloat = 24
 
+    /// Peek şeridinde gezinen parlaklığın uzunluğu (pt). Şerit uzunluğunun
+    /// yaklaşık üçte biri: daha kısası kıpırtı, daha uzunu şeridi komple yakar.
+    public nonisolated static let peekSweepLength: CGFloat = 26
+
     /// Panelin alt eylem çubuğunun yüksekliği.
     public nonisolated static let actionBar: CGFloat = 32
 

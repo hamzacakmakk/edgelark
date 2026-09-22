@@ -24,6 +24,10 @@ bu bölüm Sparkle appcast'ine sürüm notu olarak gömülür — kullanıcıya 
 - Menü çubuğu simgesi canlı: süren oturumun kalan süresi işaretin yanında,
   agent kotası kritikse işaret uyarı rengine döner, menünün başında tek
   satırlık özet. Genel sekmesinden kapatılabilir.
+- Bir agent koşarken kenar şeridi canlanıyor: şerit boyunca yavaş bir parlaklık
+  gezinir, iş bitince durur. Yüzde göstermez — agent'ın ne kadar süreceği
+  bilinmiyor, çubuk uydurma olurdu. Ayarlar › Modüller › Agent'lar altından
+  kapatılabilir; Reduce Motion ve Increase Contrast açıkken kendiliğinden düşer.
 - Boş paneller ne beklediklerini söylüyor: modül gerçekten izliyorsa canlı
   bir işaret, ne yapılacağını söyleyen tek cümle ve tuş ipucu. "İzliyor"
   iddiası izleyicinin gerçek durumuna bağlı — testlerle kilitli.

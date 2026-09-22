@@ -41,6 +41,18 @@ public struct PeekStrip: View {
     }
 }
 
+/// Peek şeridinin canlılık durumu.
+///
+/// Belirsiz olması bilinçli: bir agent'ın ne kadar süreceği bilinmiyor, yüzdeli
+/// bir çubuk uydurma olurdu. Şerit yalnız "bir iş sürüyor" der, ne kadar kaldığını
+/// iddia etmez.
+public enum PeekActivity: Equatable, Sendable {
+    /// Hareket yok.
+    case idle
+    /// Bir iş sürüyor; şerit boyunca bir parlaklık gezinir.
+    case running
+}
+
 /// Peek şeridinin iskeleti: kenar boyunca uzanan kapsül + ekranın içine bakan
 /// tarafta cam bir çip. Çipin içeriği kenara göre yatay ya da dikey dizilir.
 ///
@@ -50,17 +62,29 @@ public struct PeekStrip: View {
 public struct PeekStripLayout<Content: View>: View {
     private let edge: ScreenEdge
     private let tint: Color
+    private let activity: PeekActivity
     private let content: Content
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Gezinen parlaklığın konumu (0…1). Yalnız ``PeekActivity/running`` iken kurulur.
+    @State private var sweepPhase: CGFloat = 0
 
     /// - Parameters:
     ///   - edge: Şeridin yaslandığı ekran kenarı.
     ///   - tint: Kapsülün rengi.
+    ///   - activity: Şerit canlı mı? Varsayılan ``PeekActivity/idle`` — mevcut
+    ///     modüller değişmeden çalışsın diye.
     ///   - content: Çipin içeriği; birden fazla öğe kenara göre yan yana ya da alt alta dizilir.
-    public init(edge: ScreenEdge, tint: Color = .secondary, @ViewBuilder content: () -> Content) {
+    public init(
+        edge: ScreenEdge,
+        tint: Color = .secondary,
+        activity: PeekActivity = .idle,
+        @ViewBuilder content: () -> Content
+    ) {
         self.edge = edge
         self.tint = tint
+        self.activity = activity
         self.content = content()
     }
 
@@ -97,6 +121,9 @@ public struct PeekStripLayout<Content: View>: View {
     private var bar: some View {
         Capsule(style: .continuous)
             .fill(barFill)
+            .overlay { sweep }
+            // Parlaklık kapsülün dışına taşmasın; şeridin ucu keskinleşmemeli.
+            .clipShape(Capsule(style: .continuous))
             .frame(
                 width: edge.isHorizontal ? Metrics.peekLength : Metrics.peekThickness,
                 height: edge.isHorizontal ? Metrics.peekThickness : Metrics.peekLength
@@ -107,6 +134,47 @@ public struct PeekStripLayout<Content: View>: View {
                 color: Color(nsColor: .shadowColor).opacity(SurfaceInk.contactOpacity),
                 radius: Metrics.shadowContact * PerchElevation.chip.shadowScale
             )
+    }
+
+    /// Şerit boyunca gezinen parlaklık.
+    ///
+    /// Yalnız bir iş koşarken çizilir: her zaman ekranda duran bir elemanı sürekli
+    /// oynatmak dikkat çalar. Reduce Motion açıkken hiç oynamaz — o durumda
+    /// "koşuyor" bilgisini şeridin rengi taşır (`tint` zaten accent'a döner).
+    /// Increase Contrast'ta da düşer; orada gezinen gradyan okunurluğu bozuyor.
+    @ViewBuilder private var sweep: some View {
+        if activity == .running, !reduceMotion, contrast != .increased {
+            GeometryReader { proxy in
+                let span = edge.isHorizontal ? proxy.size.width : proxy.size.height
+                let travel = span + Metrics.peekSweepLength
+                Capsule(style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            stops: [
+                                .init(color: tint.opacity(0), location: 0),
+                                .init(color: tint.opacity(SurfaceInk.peekSweep), location: 0.5),
+                                .init(color: tint.opacity(0), location: 1),
+                            ],
+                            startPoint: edge.isHorizontal ? .leading : .top,
+                            endPoint: edge.isHorizontal ? .trailing : .bottom
+                        )
+                    )
+                    .frame(
+                        width: edge.isHorizontal ? Metrics.peekSweepLength : nil,
+                        height: edge.isHorizontal ? nil : Metrics.peekSweepLength
+                    )
+                    .offset(
+                        x: edge.isHorizontal ? -Metrics.peekSweepLength + travel * sweepPhase : 0,
+                        y: edge.isHorizontal ? 0 : -Metrics.peekSweepLength + travel * sweepPhase
+                    )
+            }
+            .onAppear {
+                sweepPhase = 0
+                withAnimation(.linear(duration: Motion.peekSweepDuration).repeatForever(autoreverses: false)) {
+                    sweepPhase = 1
+                }
+            }
+        }
     }
 
     private var barFill: AnyShapeStyle {

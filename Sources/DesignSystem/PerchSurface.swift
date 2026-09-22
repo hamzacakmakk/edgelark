@@ -188,6 +188,10 @@ enum SurfaceInk {
     /// için uçları kesik bitince göz takılıyordu; uçlar sönünce kenara karışıyor.
     static let peekFade: Double = 0.2
 
+    /// Koşan bir iş varken şerit boyunca gezinen parlaklığın tepe opaklığı.
+    /// Taban gradyanın üstünde okunur ama dikkat çalmaz.
+    static let peekSweep: Double = 0.9
+
     /// Şeridin ortasındaki en parlak nokta. Tam opak değil: her zaman ekranda
     /// duran bir çizgi dikkat çalmamalı.
     static let peekCore: Double = 0.85

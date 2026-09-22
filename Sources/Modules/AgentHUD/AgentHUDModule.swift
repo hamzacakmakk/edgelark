@@ -63,6 +63,7 @@ public final class AgentHUDPreferences {
             Keys.autoExpandOnSessionEnd: true,
             Keys.activateHostAppOnSessionEnd: false,
             Keys.playSound: false,
+            Keys.showsLivePeek: true,
             Keys.minimumRunSecondsForWaitingAlert: 45,
         ])
     }
@@ -84,6 +85,16 @@ public final class AgentHUDPreferences {
         public static let playSound = "perch.agentHUD.playSound"
         public static let hiddenProviders = "perch.agentHUD.hiddenProviders"
         public static let pinnedProviders = "perch.agentHUD.pinnedProviders"
+        public static let showsLivePeek = "perch.agentHUD.showsLivePeek"
+    }
+
+    /// Bir agent koşarken kenar şeridi canlansın mı?
+    ///
+    /// Şerit her zaman ekranda; oynayan bir eleman bazı kullanıcılar için dikkat
+    /// dağıtıcı. Kapalıyken "koşuyor" bilgisi yalnız şeridin renginden okunur.
+    public var showsLivePeek: Bool {
+        get { access(keyPath: \.showsLivePeek); return defaults.bool(forKey: Keys.showsLivePeek) }
+        set { withMutation(keyPath: \.showsLivePeek) { defaults.set(newValue, forKey: Keys.showsLivePeek) } }
     }
 
     /// Kullanıcının açıkça gizlediği sağlayıcılar (`ProviderID.rawValue`).
@@ -167,6 +178,12 @@ public final class AgentHUDModule: WorkspaceModule {
     public private(set) var isWatching = false
     /// Panelin yaslandığı kenar — peek şeridinin yönü için. Shell `panelWillAppear` ile verir.
     public var hostEdge: ScreenEdge = .top
+
+    /// Kenar şeridi bir agent koşarken canlansın mı? (Ayarlar › Modüller)
+    ///
+    /// `preferences` `@ObservationIgnored` ama kendisi `@Observable`: okuma onun
+    /// kendi izlemesine düşer, tercih değişince görünüm yeniden çizilir.
+    public var showsLivePeek: Bool { preferences.showsLivePeek }
 
     @ObservationIgnored private let preferences: AgentHUDPreferences
     @ObservationIgnored private let notifier: SessionNotifier

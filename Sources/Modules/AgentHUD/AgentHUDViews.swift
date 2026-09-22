@@ -155,7 +155,14 @@ struct AgentHUDPeekView: View {
             if snapshots.isEmpty {
                 PeekStrip(edge: module.hostEdge, symbol: module.symbolName)
             } else {
-                PeekStripLayout(edge: module.hostEdge, tint: tint(for: snapshots, waiting: waiting)) {
+                PeekStripLayout(
+                    edge: module.hostEdge,
+                    tint: tint(for: snapshots, waiting: waiting),
+                    activity: AgentHUDPeekActivity.resolve(
+                        hasRunningSession: snapshots.contains { $0.hasRunningSession },
+                        livePeekEnabled: module.showsLivePeek
+                    )
+                ) {
                     ForEach(snapshots, id: \.providerID) { snapshot in
                         ProviderGauge(
                             ratio: snapshot.consumptionRatio,
@@ -178,6 +185,26 @@ struct AgentHUDPeekView: View {
     private func tint(for snapshots: [ProviderSnapshot], waiting: Int) -> Color {
         if waiting > 0 { return .orange }
         return snapshots.contains { $0.hasRunningSession } ? .accentColor : .secondary
+    }
+}
+
+// MARK: - Şerit canlılığı
+
+/// Kenar şeridinin ne zaman canlanacağına karar verir.
+///
+/// Kural tek cümle: **en az bir agent koşuyorsa** şerit canlanır. Bekleme durumu
+/// bunu bastırmaz — ikisi ayrı sinyaldir ve ayrı kanaldan konuşur: *renk* dikkat
+/// ister ("seni bekliyor", turuncu), *hareket* iş sürdüğünü söyler. Aynı anda ikisi
+/// birden doğru olabilir.
+///
+/// Saf tutuluyor ki testlenebilsin; görünüm yalnız çiziyor.
+nonisolated public enum AgentHUDPeekActivity {
+    /// - Parameters:
+    ///   - hasRunningSession: Görünen sağlayıcılardan birinde koşan oturum var mı?
+    ///   - livePeekEnabled: Kullanıcı tercihi (Ayarlar › Modüller).
+    public static func resolve(hasRunningSession: Bool, livePeekEnabled: Bool) -> PeekActivity {
+        guard livePeekEnabled, hasRunningSession else { return .idle }
+        return .running
     }
 }
 

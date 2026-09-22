@@ -48,6 +48,10 @@ public enum Motion {
     /// Reduce Motion açıkken spring yerine kullanılan geçiş süresi.
     public nonisolated static let fadeDuration: TimeInterval = 0.15
 
+    /// Peek şeridinde gezinen parlaklığın bir uçtan diğerine geçme süresi (s).
+    /// Nabız gibi değil, akış gibi olsun diye yavaş.
+    public nonisolated static let peekSweepDuration: TimeInterval = 1.6
+
     /// Reduce Motion açıksa `base` yerine kısa ve düz bir fade döndürür.
     ///
     /// Düz `linear` burada bilinçli istisnadır: hareketi taklit etmeyen, yalnız

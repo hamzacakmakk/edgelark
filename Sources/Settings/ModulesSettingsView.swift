@@ -167,6 +167,10 @@ private struct AgentHUDOptions: View {
             Text(String(localized: "Uygulamayı Öne Al"))
             Text(String(localized: "Agent'ın koştuğu editör ya da terminal öne getirilir."))
         }
+        Toggle(isOn: $preferences.showsLivePeek) {
+            Text(String(localized: "Koşarken Kenar Şeridi Canlansın"))
+            Text(String(localized: "Bir agent çalışırken şerit boyunca bir parlaklık gezinir. Kapalıyken koşma bilgisi yalnız şeridin renginden okunur."))
+        }
         Toggle(isOn: $preferences.playSound) {
             Text(String(localized: "Ses Çal"))
             Text(String(localized: "Bildirimle birlikte sistem sesi. Varsayılan kapalı."))
