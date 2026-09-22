@@ -149,6 +149,10 @@ public final class NowPlayingModule: WorkspaceModule {
         MediaPlayerID.allCases.filter(\.isInstalled)
     }
 
+    /// Oynatıcılar şu an yoklanıyor mu? Koordinatör panel açıkken saniyede bir
+    /// yokluyor; boş durumun "izliyor" iddiası yalnız buna dayanır.
+    public var isWatching: Bool { coordinator.isPanelVisible }
+
     // MARK: Focus preset
 
     /// "Bu projede" satırındaki ▶: parçayı ilgili oynatıcıda çalar.

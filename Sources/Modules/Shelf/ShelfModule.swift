@@ -83,6 +83,9 @@ public final class ShelfModule: WorkspaceModule {
     public private(set) var freshScreenshotToken = 0
     /// Şu an metni okunan öğe.
     public private(set) var recognizingItemID: UUID?
+    /// Ekran görüntüsü klasörü izleniyor mu? Boş durum "izliyor" diyebilmek için
+    /// izleyicinin kurulmuş olmasına bakar; tercih ayrı bir sorudur.
+    public private(set) var isWatchingScreenshots = false
 
     // MARK: İç durum
 
@@ -183,13 +186,19 @@ public final class ShelfModule: WorkspaceModule {
         }
         watcher.start()
         screenshotWatcher = watcher
+        isWatchingScreenshots = true
     }
 
     /// İzlemeyi durdurur.
     public func stop() {
         screenshotWatcher?.stop()
         screenshotWatcher = nil
+        isWatchingScreenshots = false
     }
+
+    /// `shelf.capturesScreenshots` tercihi. Boş durum bunu izleyicinin hâliyle
+    /// birlikte okur: izleyici ayakta ama tercih kapalıysa hiçbir şey rafa düşmez.
+    public var capturesScreenshots: Bool { settings.shelfCapturesScreenshots }
 
     /// Doğrulanmış bir ekran görüntüsünü rafa alır: aktif projeye etiketler,
     /// peek'te "yeni" rozetini 5 sn gösterir, tercih açıksa paneli açtırır ve

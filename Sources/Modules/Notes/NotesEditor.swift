@@ -1,6 +1,37 @@
 import AppKit
 import SwiftUI
 
+// MARK: - Boş durum
+
+/// Notlar panelinin boş not metinleri.
+///
+/// Boş editör hiçbir şey söylemiyordu: yazılan kaydediliyor mu, ⌘↩ ne yapıyor?
+/// İkisinin de cevabı ilk harfe kadar ekranda durur.
+nonisolated public enum NotesEmptyState {
+    /// Not dosyası boş.
+    /// - Parameter hasFile: Yazılanın gideceği dosya açıldı mı? Notun hangi projeye
+    ///   ait olduğu panel başlığında, dosya adı alt çubukta zaten yazıyor; ikisi de
+    ///   burada tekrarlanmaz.
+    public static func emptyNote(hasFile: Bool) -> PerchEmptyStateContent {
+        guard hasFile else {
+            // Dosya yokken otomatik kaydetme hiç çalışmıyor; yazmaya çağırmak yazık olur.
+            return PerchEmptyStateContent(
+                title: String(localized: "Not dosyası açılamadı"),
+                symbol: "note.text",
+                description: String(localized: "Yazdıkların kaydedilemez. Ayarlar › Modüller altından not klasörünü seç."),
+                status: PerchEmptyStateStatus(String(localized: "Kaydetme kapalı"), isLive: false)
+            )
+        }
+        return PerchEmptyStateContent(
+            title: String(localized: "Bu not boş"),
+            symbol: "note.text",
+            description: String(localized: "Yazmaya başla; yazdıkların kendiliğinden diske yazılır."),
+            status: PerchEmptyStateStatus(String(localized: "Yazdıkça kaydediyor"), isLive: true),
+            hint: PerchEmptyStateHint(String(localized: "satırı onay kutusuna çevirir"), keys: "⌘↩")
+        )
+    }
+}
+
 // MARK: - Panel
 
 /// Notlar panelinin tamamı: başlık, editör, erişilebilir görev listesi, durum çubuğu.
@@ -10,6 +41,8 @@ public struct NotesPanel: View {
     /// Panel açıldığı an imleç metinde olsun diye. `focusToken` her arttığında
     /// odak yeniden istenir (bağlam değişimi, komut paleti, kısayol).
     @FocusState private var isEditorFocused: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(module: NotesModule) {
         self.module = module
@@ -32,6 +65,8 @@ public struct NotesPanel: View {
                 .focused($isEditorFocused)
                 .onAppear { isEditorFocused = true }
                 .onChange(of: module.focusToken) { isEditorFocused = true }
+                // Üstte duruyor, imleç altında: ilk harfte kaybolur, tıklamayı yutmaz.
+                .overlay { emptyHint }
 
                 if PerchSettings.shared.notesShowsTaskList, !module.tasks.isEmpty {
                     NotesTaskList(module: module)
@@ -39,6 +74,7 @@ public struct NotesPanel: View {
                 }
             }
             .animation(Motion.value, value: module.tasks.count)
+            .animation(Motion.adaptive(Motion.value, reduceMotion: reduceMotion), value: module.text.isEmpty)
         } actions: {
             statusLabel
             Spacer(minLength: Metrics.grid)
@@ -52,6 +88,15 @@ public struct NotesPanel: View {
             .disabled(module.noteURL == nil)
         }
         .onExitCommand { module.requestDismiss() }
+    }
+
+    @ViewBuilder
+    private var emptyHint: some View {
+        if module.text.isEmpty {
+            PerchEmptyState(NotesEmptyState.emptyNote(hasFile: module.noteURL != nil))
+                .allowsHitTesting(false)
+                .transition(.opacity)
+        }
     }
 
     @ViewBuilder

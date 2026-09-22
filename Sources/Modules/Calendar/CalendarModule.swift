@@ -50,6 +50,9 @@ public final class CalendarModule: WorkspaceModule {
     public private(set) var now: Date
     /// Context Engine'den gelen son bağlam — proje adı geçen olaylar vurgulanır.
     public private(set) var context: WorkContext = .unknown
+    /// Zamanlayıcı ve EventKit değişiklik akışı ayakta mı? Boş gün metni "izliyor"
+    /// diyebilmek için buna bakar; izin verilmiş olması izlemek demek değildir.
+    public private(set) var isWatching = false
     /// Panelin yaslandığı kenar — peek yönü için.
     public var hostEdge: ScreenEdge = .top
 
@@ -123,6 +126,7 @@ public final class CalendarModule: WorkspaceModule {
         statusTask = nil
         tickTask = nil
         changesTask = nil
+        isWatching = false
     }
 
     public func contextDidChange(_ context: WorkContext) {
@@ -201,6 +205,7 @@ public final class CalendarModule: WorkspaceModule {
                 }
             }
         }
+        isWatching = true
     }
 
     /// Saati ilerletir, yaklaşan uyarısını değerlendirir; 60 sn dolduysa yeniden sorgular.
@@ -272,9 +277,13 @@ public final class CalendarModule: WorkspaceModule {
            NSWorkspace.shared.open(url) {
             return
         }
-        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") {
-            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
-        }
+        openCalendarApp()
+    }
+
+    /// Takvim uygulamasını açar. Boş günde kullanıcının gidebileceği tek yer orası.
+    public func openCalendarApp() {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") else { return }
+        NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
     /// Gizlilik › Takvimler bölmesini açar.

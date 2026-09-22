@@ -163,6 +163,8 @@ public final class AgentHUDModule: WorkspaceModule {
     public private(set) var context: WorkContext = .unknown
     /// Panelde geçici olarak gösterilen kullanıcı mesajı (ör. "komut kopyalandı").
     public private(set) var transientMessage: String?
+    /// Yoklama ve dosya izleme ayakta mı? Boş panelin "yokluyor" iddiası buna dayanır.
+    public private(set) var isWatching = false
     /// Panelin yaslandığı kenar — peek şeridinin yönü için. Shell `panelWillAppear` ile verir.
     public var hostEdge: ScreenEdge = .top
 
@@ -189,11 +191,13 @@ public final class AgentHUDModule: WorkspaceModule {
     public func start() {
         notifier.prepare()
         store.start()
+        isWatching = true
     }
 
     /// Modülü durdurur.
     public func stop() {
         store.stop()
+        isWatching = false
     }
 
     public func contextDidChange(_ context: WorkContext) {
@@ -274,6 +278,12 @@ public final class AgentHUDModule: WorkspaceModule {
     /// "+" menüsünde listelenen, şu an gizli sağlayıcılar.
     public var hiddenSnapshots: [ProviderSnapshot] {
         store.snapshots.filter { !isVisible($0) }
+    }
+
+    /// Kullanıcının **elle** gizlediği sağlayıcılar. Boş panelde "hiç sağlayıcı yok"
+    /// ile "sen gizledin" ayrı cümleler; veri üretmediği için düşenler buraya girmez.
+    public var explicitlyHiddenSnapshots: [ProviderSnapshot] {
+        store.snapshots.filter { preferences.hiddenProviders.contains($0.providerID.rawValue) }
     }
 
     public func isVisible(_ snapshot: ProviderSnapshot) -> Bool {
