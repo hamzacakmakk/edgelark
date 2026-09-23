@@ -22,9 +22,13 @@ nonisolated public enum ProviderIO {
         try? handle.seek(toOffset: offset)
         guard let data = try? handle.readToEnd(), !data.isEmpty else { return [] }
 
-        var lines = String(decoding: data, as: UTF8.self)
-            .split(separator: "\n", omittingEmptySubsequences: true)
-            .map(String.init)
+        // Bölme **bayt** üzerinden yapılır, `String` üzerinden değil.
+        // `String.split(separator:)` grafem kümesi sınırlarını çözer; 1 MB'lık bir
+        // transcript kuyruğunda bu tek başına yoklamanın neredeyse tamamını yiyordu
+        // (örnekleme: sağlayıcı süresinin %95'i `Collection.split`'te). Satır sonu
+        // ASCII bir bayt; onu aramak için Unicode'a girmeye gerek yok.
+        var lines = data.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: true)
+            .map { String(decoding: $0, as: UTF8.self) }
         // Kuyruktan okuduysak ilk satır yarım kalmış olabilir.
         if offset > 0, !lines.isEmpty { lines.removeFirst() }
         return lines
@@ -35,8 +39,10 @@ nonisolated public enum ProviderIO {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         guard let data = try? handle.read(upToCount: maxBytes), !data.isEmpty else { return nil }
-        let text = String(decoding: data, as: UTF8.self)
-        return text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: true).first.map(String.init)
+        // Aynı sebeple bayt üzerinden: bkz. `tailLines`.
+        return data.split(separator: UInt8(ascii: "\n"), maxSplits: 1, omittingEmptySubsequences: true)
+            .first
+            .map { String(decoding: $0, as: UTF8.self) }
     }
 
     /// Dosyanın son değişiklik zamanı; okunamazsa `nil`.

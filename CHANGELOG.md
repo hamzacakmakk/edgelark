@@ -33,6 +33,31 @@ bu bölüm Sparkle appcast'ine sürüm notu olarak gömülür — kullanıcıya 
   iddiası izleyicinin gerçek durumuna bağlı — testlerle kilitli.
 
 ### Fixed
+- Perch sürekli ~%20 CPU yiyordu ve arayüz kasıyordu. Beş ayrı sebep vardı,
+  hepsi ölçümle bulundu:
+  - Sağlayıcı yoklaması (Claude Code, Codex, Copilot, Cursor) **ana iş
+    parçacığında** koşuyordu. İmza `nonisolated async`'ti ama Swift 6.2'de
+    nonisolated async fonksiyon çağıranın yürütücüsünde koşuyor; `@concurrent`
+    ile global havuza alındı.
+  - Bir panel bir kez açıldıktan sonra içeriği görünmez pencerede çizilmeye
+    devam ediyordu; içindeki sonsuz animasyonlar (kota halkası, canlılık
+    noktası, şerit parlaklığı) hiç durmuyordu. Kapanma animasyonu bitince panel
+    artık hiçbir şey çizmiyor.
+  - `tailLines` 1 MB'lık kuyruğu `String.split` ile satırlara ayırıyordu; bu
+    grafem kümesi sınırı çözer ve sağlayıcı süresinin neredeyse tamamını
+    yiyordu. Bölme artık bayt üzerinden.
+  - Transcript satırları genel amaçlı bir JSON ağacına (`JSONValue`)
+    çevriliyordu — mesaj içeriği ve araç çıktıları dâhil her değer. Yalnız
+    gereken alanları alan dar bir yapı kullanılıyor; bilinmeyen şemalı hız
+    sınırı satırında hâlâ tam ağaca düşülüyor.
+  - Her yoklamada 12 Claude transcript'i ve 8 Codex rollout'u baştan
+    ayrıştırılıyordu (bu makinede 580 MB + 1,7 GB). Dosya boyutu ve tarihi
+    aynıysa özet artık yeniden hesaplanmıyor.
+- Kapağı açtıktan sonra ilk birkaç saniye hiçbir panel gelmiyor, sonra
+  kendiliğinden düzeliyordu: uyanış bildirimi pencere sunucusu hazır olmadan
+  geliyor ve o anda kurulan monitör doğmadan ölüyor. Artık kısa bir gecikmeyle
+  bir kez daha kuruluyor ve uyanışın ardındaki 10 saniye boyunca nabız sıkı
+  davranıyor (5 sn yerine 1,5 sn).
 - Android emülatörü, iOS Simulator ve üçüncü parti araçlarla alınan ekran
   görüntüleri Raf'a düşmüyordu. Raf yalnız `kMDItemIsScreenCapture` özniteliğine
   bakıyordu; o özniteliği macOS'un kendi `screencapture`'ı yazar, başka bir araç

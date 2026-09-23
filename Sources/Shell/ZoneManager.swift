@@ -64,10 +64,19 @@ public final class ZoneManager {
     private var lastEventAt: TimeInterval = 0
     /// Nabzın bir önceki imleç okuması.
     private var lastHeartbeatPoint: CGPoint?
-    /// Nabız aralığı (s).
-    private let heartbeatInterval: TimeInterval = 2
+    /// Nabız aralığı (s). Tek iş bir imleç konumu okumak; sık atması bedava.
+    private let heartbeatInterval: TimeInterval = 1
     /// İmleç kıpırdadığı hâlde monitör bu kadar süre susarsa ölmüş sayılır (s).
     private let monitorSilenceTolerance: TimeInterval = 5
+    /// Uyanışın hemen ardından aynı eşik (s) — orada ölü monitör beklenen durum,
+    /// beş saniye beklemek "önce çalışmıyor, sonra geliyor" hissi veriyordu.
+    private let wakeSilenceTolerance: TimeInterval = 1.5
+    /// Uyanıştan sonra kaç saniye boyunca sıkı davranılır.
+    private let wakeSettleWindow: TimeInterval = 10
+    /// Sıkı davranışın bittiği an.
+    private var settlingUntil: TimeInterval = -.greatestFiniteMagnitude
+    /// Uyanışta ikinci kurulumu yapan görev.
+    private var wakeRetryTask: Task<Void, Never>?
 
     /// - Parameters:
     ///   - topology: Ekran geometrisi kaynağı.
@@ -111,6 +120,7 @@ public final class ZoneManager {
             removeMonitors()
             tickTimer?.invalidate()
             cancelPermissionWatch?()
+            wakeRetryTask?.cancel()
             if let activityToken { activity.remove(activityToken) }
             moduleObservers.forEach(NotificationCenter.default.removeObserver)
         }
@@ -148,6 +158,8 @@ public final class ZoneManager {
     /// İzlemeyi durdurur ve açık panelleri kapatır.
     public func stop() {
         removeMonitors()
+        wakeRetryTask?.cancel()
+        wakeRetryTask = nil
         tickTimer?.invalidate()
         tickTimer = nil
         cancelPermissionWatch?()
@@ -177,8 +189,27 @@ public final class ZoneManager {
 
     /// Uyanış: monitörler ölmüş olabilir, ekran yapılandırması değişmiş olabilir.
     /// İkisi de en baştan kurulur.
+    ///
+    /// Bir kez kurmak yetmiyor: uyanış bildirimi pencere sunucusu hazır olmadan
+    /// gelebiliyor ve o anda kurulan monitör doğmadan ölüyor. Eskiden bunu ancak
+    /// nabız fark ediyordu ve beş saniyelik eşik yüzünden kapağı açtıktan sonraki
+    /// ilk birkaç saniye hiçbir panel gelmiyordu. Artık kısa bir gecikmeyle bir
+    /// daha kuruluyor ve o pencerede nabız sıkı davranıyor.
     private func systemDidWake() {
+        settlingUntil = clock() + wakeSettleWindow
         restart()
+        wakeRetryTask?.cancel()
+        wakeRetryTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            self.restart()
+        }
+    }
+
+    /// Nabzın "monitör öldü" demesi için gereken sessizlik. Uyanışın hemen
+    /// ardından kısa, sonrasında normal.
+    private var silenceTolerance: TimeInterval {
+        clock() < settlingUntil ? wakeSilenceTolerance : monitorSilenceTolerance
     }
 
     /// Uykuya/kilide giderken ekranda panel bırakma; dönüşte hayalet panel olmasın.
@@ -330,7 +361,7 @@ public final class ZoneManager {
         let previous = lastHeartbeatPoint
         lastHeartbeatPoint = point
         guard isActive, let previous, point != previous else { return }
-        guard clock() - lastEventAt > monitorSilenceTolerance else { return }
+        guard clock() - lastEventAt > silenceTolerance else { return }
 
         PerchLog.shell.notice("Fare monitörü sustu — kenar izleme yeniden kuruluyor")
         removeMonitors()

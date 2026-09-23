@@ -13,6 +13,15 @@ final class PanelViewModel {
     var stageSize: CGSize
     var peekContent: AnyView
     var expandedContent: AnyView
+    /// Panel ekrandan tamamen kalktı mı?
+    ///
+    /// Kapanma animasyonu bittikten sonra `true` olur ve görünüm **hiçbir şey**
+    /// çizmez. Sebebi: pencereyi `orderOut` etmek SwiftUI'yi durdurmuyor —
+    /// içerideki sonsuz animasyonlar (kota halkası, canlılık noktası, şerit
+    /// parlaklığı) görünmez pencerede dönmeye devam ediyor ve AttributeGraph her
+    /// karede yeniden değerlendiriliyordu. Bir kez panel gezen kullanıcıda bu,
+    /// kalıcı ~%20 CPU demekti.
+    var isRetired = false
     /// Açık panel içeriğini sarar mı (bkz. `WorkspaceModule.hugsContent`).
     var hugsContent: Bool
 
@@ -36,6 +45,15 @@ struct PanelStageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        if model.isRetired {
+            // Ağaç boş: görünmez pencerede animasyon dönmesin.
+            Color.clear.frame(width: model.stageSize.width, height: model.stageSize.height)
+        } else {
+            stage
+        }
+    }
+
+    private var stage: some View {
         ZStack(alignment: stageAlignment) {
             Color.clear
             sizedLayer
@@ -161,6 +179,7 @@ public final class PanelPresenter {
             frame: topology.panelFrame(for: zone, on: layout, size: module?.intrinsicSize ?? .compact),
             screenID: layout.id
         )
+        if phase != .hidden { host.model.isRetired = false }
         host.model.phase = phase
         host.window.setInteractive(phase.isOpen)
 
@@ -267,6 +286,7 @@ public final class PanelPresenter {
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let host, host.model.phase == .hidden else { return }
             host.window.dismiss()
+            host.model.isRetired = true
         }
     }
 

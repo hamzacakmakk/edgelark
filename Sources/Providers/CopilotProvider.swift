@@ -188,6 +188,13 @@ nonisolated public struct CopilotProvider: UsageProvider {
         self.clock = clock
     }
 
+    /// `@concurrent`: bu iş global havuzda koşmalı.
+    ///
+    /// İmza `nonisolated async`'ti ama Swift 6.2'de nonisolated async fonksiyon
+    /// **çağıranın** yürütücüsünde koşuyor; `UsageStore` MainActor olduğu için
+    /// transcript okuma ve ayrıştırma ana iş parçacığında yapılıyordu ve arayüz
+    /// kasıyordu (örnekleme: `JSONValue.init(from:)` ana iş parçacığında baskın).
+    @concurrent
     public func fetch() async throws -> ProviderSnapshot {
         let now = clock()
         guard let executable = executableOverride ?? ProviderIO.locateExecutable("gh") else {

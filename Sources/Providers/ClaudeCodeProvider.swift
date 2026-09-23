@@ -175,6 +175,24 @@ nonisolated public struct ClaudePolicyLimits: Hashable, Codable, Sendable {
 ///
 /// Hepsi `static` ve yan etkisizdir; `Tests/ProviderParsingTests.swift` doğrudan
 /// bunları çağırır. Bozuk girdi **asla** çökmez, sayaç olarak raporlanır.
+/// Beklenmedik türde gelen bir alanı yutan okuma yardımcıları.
+///
+/// Transcript ve rollout şemaları satıcının; bir alanın türü değişirse Perch'in
+/// o satırı komple atmaması gerekir. `JSONValue` bunu doğası gereği yapıyordu,
+/// dar yapılar için elle sağlanır.
+nonisolated private extension KeyedDecodingContainer {
+    func lenient<T: Decodable>(_ type: T.Type, _ key: Key) -> T? {
+        (try? decodeIfPresent(type, forKey: key)) ?? nil
+    }
+
+    /// Sayı; metin ya da kesirli gelse de elden geldiğince okunur.
+    func lenientInt(_ key: Key) -> Int? {
+        if let value = (try? decodeIfPresent(Int.self, forKey: key)) ?? nil { return value }
+        if let value = (try? decodeIfPresent(Double.self, forKey: key)) ?? nil { return Int(value) }
+        return nil
+    }
+}
+
 nonisolated public enum ClaudeCodeParsing {
 
     /// Claude Code'un hesap genelindeki oturum penceresi: 5 saat.
@@ -235,6 +253,81 @@ nonisolated public enum ClaudeCodeParsing {
         }
     }
 
+    /// Transcript satırının Perch'in ilgilendiği alanları.
+    ///
+    /// Neden `JSONValue` değil: `JSONValue` satırdaki **her** değeri Swift
+    /// nesnesine çevirir — mesaj içeriği, araç girdi/çıktıları, kilobaytlarca
+    /// metin dâhil — ve her değer için Bool → Double → String → Array → Object
+    /// sırayla deneyip hata fırlatır. Uzun bir Claude Code oturumunda bu, yoklama
+    /// başına saniyelerce CPU demekti (örnekleme: `JSONValue.init(from:)` tüm
+    /// süreçte baskın semboldü). Bu yapı yalnız gereken alanları nesneye çevirir;
+    /// gerisi ayrıştırılır ama bellekte inşa edilmez.
+    ///
+    /// Şeması bilinen alanlar burada; hız sınırı satırının şeması bilinmediği için
+    /// o **tek** satır türünde hâlâ `JSONValue`'ya düşülür (bkz. `digest`).
+    fileprivate struct TranscriptLine: Decodable {
+        struct Message: Decodable {
+            struct Usage: Decodable {
+                let inputTokens: Int?
+                let outputTokens: Int?
+                let cacheCreationInputTokens: Int?
+                let cacheReadInputTokens: Int?
+
+                enum CodingKeys: String, CodingKey {
+                    case inputTokens = "input_tokens"
+                    case outputTokens = "output_tokens"
+                    case cacheCreationInputTokens = "cache_creation_input_tokens"
+                    case cacheReadInputTokens = "cache_read_input_tokens"
+                }
+
+                init(from decoder: any Decoder) throws {
+                    let container = try decoder.container(keyedBy: CodingKeys.self)
+                    inputTokens = container.lenientInt(.inputTokens)
+                    outputTokens = container.lenientInt(.outputTokens)
+                    cacheCreationInputTokens = container.lenientInt(.cacheCreationInputTokens)
+                    cacheReadInputTokens = container.lenientInt(.cacheReadInputTokens)
+                }
+            }
+
+            enum CodingKeys: String, CodingKey { case usage }
+
+            let usage: Usage?
+
+            init(from decoder: any Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                usage = container.lenient(Usage.self, .usage)
+            }
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case type, subtype, cwd, gitBranch, timestamp, aiTitle, message
+        }
+
+        let type: String?
+        let subtype: String?
+        let cwd: String?
+        let gitBranch: String?
+        let timestamp: String?
+        let aiTitle: String?
+        let message: Message?
+
+        /// Alan alan hoşgörülü: beklenmedik türde gelen **bir** alan satırın
+        /// tamamını düşürmemeli. Transcript şeması Perch'in denetiminde değil ve
+        /// eski davranış da böyleydi (`JSONValue` okunamayan alanı sessizce
+        /// yutuyordu). Kök nesne değilse yine bozuk sayılır — `container(keyedBy:)`
+        /// orada fırlatır.
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            type = container.lenient(String.self, .type)
+            subtype = container.lenient(String.self, .subtype)
+            cwd = container.lenient(String.self, .cwd)
+            gitBranch = container.lenient(String.self, .gitBranch)
+            timestamp = container.lenient(String.self, .timestamp)
+            aiTitle = container.lenient(String.self, .aiTitle)
+            message = container.lenient(Message.self, .message)
+        }
+    }
+
     /// Oturum kaydı satırlarını (JSONL) özetler.
     ///
     /// Tanınan satır türleri: `assistant` (token sayaçları), `ai-title`,
@@ -247,37 +340,39 @@ nonisolated public enum ClaudeCodeParsing {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { continue }
             guard let data = trimmed.data(using: .utf8),
-                  let root = try? decoder.decode(JSONValue.self, from: data),
-                  case .object = root
+                  let parsed = try? decoder.decode(TranscriptLine.self, from: data)
             else {
                 digest.malformedLineCount += 1
                 continue
             }
 
-            if let cwd = root["cwd"]?.stringValue, digest.cwd == nil { digest.cwd = cwd }
-            if let branch = root["gitBranch"]?.stringValue, digest.gitBranch == nil {
+            if let cwd = parsed.cwd, digest.cwd == nil { digest.cwd = cwd }
+            if let branch = parsed.gitBranch, digest.gitBranch == nil {
                 digest.gitBranch = branch
             }
 
-            let timestamp = root["timestamp"]?.stringValue.flatMap(ProviderIO.parseISO8601(_:))
+            let timestamp = parsed.timestamp.flatMap(ProviderIO.parseISO8601(_:))
             if let timestamp {
                 digest.lastActivityAt = max(digest.lastActivityAt ?? timestamp, timestamp)
             }
 
-            switch root["type"]?.stringValue {
+            switch parsed.type {
             case "assistant":
-                guard let timestamp, let usage = root["message"]?["usage"] else { continue }
+                guard let timestamp, let usage = parsed.message?.usage else { continue }
                 digest.entries.append(
                     TranscriptEntry(timestamp: timestamp, tokens: tokenTotals(from: usage))
                 )
 
             case "ai-title":
-                if let title = root["aiTitle"]?.stringValue, !title.isEmpty {
+                if let title = parsed.aiTitle, !title.isEmpty {
                     digest.aiTitle = title
                 }
 
             case "system":
-                guard root["subtype"]?.stringValue == "api_error",
+                // Hız sınırı satırının şeması bilinmiyor; yalnız burada, yani
+                // binde bir gelen satırda, tam ağaca düşülür.
+                guard parsed.subtype == "api_error",
+                      let root = try? decoder.decode(JSONValue.self, from: data),
                       let error = root["error"],
                       let rateLimits = error["rateLimits"],
                       !rateLimits.isNull
@@ -306,7 +401,17 @@ nonisolated public enum ClaudeCodeParsing {
         return digest
     }
 
-    /// `message.usage` nesnesinden token sayaçlarını okur.
+    /// Ayrıştırılmış `message.usage`'dan token sayaçlarını okur.
+    fileprivate static func tokenTotals(from usage: TranscriptLine.Message.Usage) -> TokenTotals {
+        TokenTotals(
+            input: usage.inputTokens ?? 0,
+            output: usage.outputTokens ?? 0,
+            cacheCreation: usage.cacheCreationInputTokens ?? 0,
+            cacheRead: usage.cacheReadInputTokens ?? 0
+        )
+    }
+
+    /// `message.usage` nesnesinden token sayaçlarını okur (genel JSON yolu).
     public static func tokenTotals(from usage: JSONValue) -> TokenTotals {
         TokenTotals(
             input: Int(usage["input_tokens"]?.doubleValue ?? 0),
@@ -423,6 +528,74 @@ nonisolated public enum ClaudeCodeParsing {
 ///
 /// Ağ yokken son resmî okuma `stale(since:)` ile korunur. `PLAN.md` bölüm 7:
 /// uydurma sayı asla.
+/// Dosya başına özet önbelleği.
+///
+/// Transcript dosyalarına yalnız sonuna yazılır. Boyut ve değişiklik tarihi
+/// aynıysa içerik de aynıdır, dolayısıyla özeti yeniden hesaplamak boşa iştir.
+/// Önbelleksiz her yoklamada **on iki dosya** baştan okunup ayrıştırılıyordu;
+/// oysa yoklamalar arasında yalnız aktif oturumun dosyası büyüyor.
+///
+/// Hesap kilidin dışında yapılır: iki iş parçacığı aynı dosyayı aynı anda
+/// hesaplarsa sonuç aynı olur, kilidi ayrıştırma boyunca tutmaya değmez.
+nonisolated public final class FileDigestCache<Digest>: @unchecked Sendable {
+    public init() {}
+
+    private struct Stamp: Equatable {
+        let size: Int
+        let modified: Date
+    }
+
+    private let lock = NSLock()
+    private var entries: [String: (stamp: Stamp, digest: Digest)] = [:]
+
+    /// Dosya değişmediyse saklanan özeti verir, değiştiyse `compute` ile yeniler.
+    public func digest(
+        for url: URL,
+        size: Int,
+        modified: Date,
+        compute: () -> Digest
+    ) -> Digest {
+        let stamp = Stamp(size: size, modified: modified)
+        let path = url.path
+        lock.lock()
+        let cached = entries[path]
+        lock.unlock()
+        if let cached, cached.stamp == stamp { return cached.digest }
+
+        let fresh = compute()
+        lock.lock()
+        entries[path] = (stamp, fresh)
+        lock.unlock()
+        return fresh
+    }
+
+    /// Artık aday olmayan dosyaların kaydını düşürür; önbellek eski oturumlarla şişmesin.
+    public func prune(keeping paths: Set<String>) {
+        lock.lock()
+        entries = entries.filter { paths.contains($0.key) }
+        lock.unlock()
+    }
+
+    /// Testler için: her şeyi unut.
+    public func removeAll() {
+        lock.lock()
+        entries.removeAll()
+        lock.unlock()
+    }
+}
+
+/// Claude transcript özetlerinin önbelleği.
+public typealias TranscriptDigestCache = FileDigestCache<TranscriptDigest>
+
+// Jenerik bir tipte `static let` saklanamıyor; paylaşılan örnekler dosya
+// kapsamında durur, `.shared` yalnız onların üstündeki okunur bir kılıf.
+nonisolated(unsafe) private let sharedTranscriptDigestCache = FileDigestCache<TranscriptDigest>()
+
+nonisolated public extension FileDigestCache where Digest == TranscriptDigest {
+    /// Uygulama genelinde paylaşılan örnek.
+    static var shared: FileDigestCache<TranscriptDigest> { sharedTranscriptDigestCache }
+}
+
 nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGranting {
     public static let id = ProviderID.claudeCode
     public let displayName = "Claude Code"
@@ -442,19 +615,24 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
     public let official: ClaudeOfficialQuota?
     /// Test edilebilirlik için referans an sağlayıcısı.
     private let clock: @Sendable () -> Date
+    /// Dosya başına özet önbelleği. Sınıf olduğu için struct kopyaları aynı
+    /// önbelleği paylaşır; anahtar yol + boyut + tarih olduğundan paylaşmak güvenli.
+    public let digestCache: TranscriptDigestCache
 
     public init(
         root: URL = PerchPaths.home.appendingPathComponent(".claude", isDirectory: true),
         tokenBudget: Int? = ProviderDefaults.claudeTokenBudget,
         finishedRetention: TimeInterval = 30 * 60,
         official: ClaudeOfficialQuota? = nil,
-        clock: @escaping @Sendable () -> Date = { .now }
+        clock: @escaping @Sendable () -> Date = { .now },
+        digestCache: TranscriptDigestCache = .shared
     ) {
         self.root = root
         self.tokenBudget = tokenBudget
         self.finishedRetention = finishedRetention
         self.official = official
         self.clock = clock
+        self.digestCache = digestCache
     }
 
     public func allowKeychainPrompt() {
@@ -465,6 +643,13 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
         official?.credentials.isPromptPending ?? false
     }
 
+    /// `@concurrent`: bu iş global havuzda koşmalı.
+    ///
+    /// İmza `nonisolated async`'ti ama Swift 6.2'de nonisolated async fonksiyon
+    /// **çağıranın** yürütücüsünde koşuyor; `UsageStore` MainActor olduğu için
+    /// transcript okuma ve ayrıştırma ana iş parçacığında yapılıyordu ve arayüz
+    /// kasıyordu (örnekleme: `JSONValue.init(from:)` ana iş parçacığında baskın).
+    @concurrent
     public func fetch() async throws -> ProviderSnapshot {
         let now = clock()
         guard FileManager.default.fileExists(atPath: root.path) else {
@@ -653,9 +838,14 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
         candidates.sort { $0.modified > $1.modified }
 
         var merged = TranscriptDigest()
-        for candidate in candidates.prefix(12) {
-            let lines = ProviderIO.tailLines(of: candidate.url, maxBytes: 1024 * 1024)
-            let digest = ClaudeCodeParsing.digest(transcriptLines: lines)
+        let selected = Array(candidates.prefix(12))
+        for candidate in selected {
+            let size = (try? candidate.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            let digest = digestCache.digest(for: candidate.url, size: size, modified: candidate.modified) {
+                ClaudeCodeParsing.digest(
+                    transcriptLines: ProviderIO.tailLines(of: candidate.url, maxBytes: 1024 * 1024)
+                )
+            }
             merged.entries += digest.entries
             merged.malformedLineCount += digest.malformedLineCount
             if merged.cwd == nil { merged.cwd = digest.cwd }
@@ -668,6 +858,7 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
                 merged.rateLimitHit = hit
             }
         }
+        digestCache.prune(keeping: Set(selected.map(\.url.path)))
         return merged
     }
 

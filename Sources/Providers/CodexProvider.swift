@@ -242,6 +242,16 @@ nonisolated public enum CodexParsing {
 /// - `official` yoksa, API anahtarı modundaysa ya da uca ulaşılamıyorsa rollout
 ///   kayıtlarındaki `rate_limits` bloğu okunur → `.derived`. Yüzdeler yine
 ///   OpenAI'ındır ama diske düşmüş bir kopyadır; eskiyse **eski** işaretlenir.
+/// Codex rollout özetlerinin önbelleği.
+public typealias CodexDigestCache = FileDigestCache<CodexRolloutDigest>
+
+nonisolated(unsafe) private let sharedCodexDigestCache = FileDigestCache<CodexRolloutDigest>()
+
+nonisolated public extension FileDigestCache where Digest == CodexRolloutDigest {
+    /// Uygulama genelinde paylaşılan örnek.
+    static var shared: FileDigestCache<CodexRolloutDigest> { sharedCodexDigestCache }
+}
+
 nonisolated public struct CodexProvider: UsageProvider {
     public static let id = ProviderID.codex
     public let displayName = "Codex"
@@ -256,21 +266,34 @@ nonisolated public struct CodexProvider: UsageProvider {
     /// Resmî kota kaynağı; `nil` ise yalnız rollout (testlerin varsayılanı).
     public let official: CodexOfficialQuota?
     private let clock: @Sendable () -> Date
+    /// Rollout başına özet önbelleği. Rollout dosyaları yüz megabaytları bulabiliyor
+    /// ve Codex kullanılmadığı sürece hiç değişmiyor; her yoklamada yeniden
+    /// ayrıştırmak boşa CPU demekti.
+    public let digestCache: CodexDigestCache
 
     public init(
         root: URL = PerchPaths.home.appendingPathComponent(".codex", isDirectory: true),
         stalenessHorizon: TimeInterval = 30 * 60,
         finishedRetention: TimeInterval = 30 * 60,
         official: CodexOfficialQuota? = nil,
-        clock: @escaping @Sendable () -> Date = { .now }
+        clock: @escaping @Sendable () -> Date = { .now },
+        digestCache: CodexDigestCache = .shared
     ) {
         self.root = root
         self.stalenessHorizon = stalenessHorizon
         self.finishedRetention = finishedRetention
         self.official = official
         self.clock = clock
+        self.digestCache = digestCache
     }
 
+    /// `@concurrent`: bu iş global havuzda koşmalı.
+    ///
+    /// İmza `nonisolated async`'ti ama Swift 6.2'de nonisolated async fonksiyon
+    /// **çağıranın** yürütücüsünde koşuyor; `UsageStore` MainActor olduğu için
+    /// transcript okuma ve ayrıştırma ana iş parçacığında yapılıyordu ve arayüz
+    /// kasıyordu (örnekleme: `JSONValue.init(from:)` ana iş parçacığında baskın).
+    @concurrent
     public func fetch() async throws -> ProviderSnapshot {
         let now = clock()
         guard FileManager.default.fileExists(atPath: root.path) else {
@@ -309,16 +332,20 @@ nonisolated public struct CodexProvider: UsageProvider {
 
         for rollout in rollouts {
             try Task.checkCancellation()
-            let lines = ProviderIO.tailLines(of: rollout.url, maxBytes: 512 * 1024)
-            var digest = CodexParsing.digest(rolloutLines: lines)
-            // `session_meta` ilk satırdadır; kuyruk okumasında görünmeyebilir.
-            if digest.cwd == nil, let head = ProviderIO.firstLine(of: rollout.url) {
-                let headDigest = CodexParsing.digest(rolloutLines: [head])
-                digest.cwd = headDigest.cwd
-                digest.sessionID = digest.sessionID ?? headDigest.sessionID
-                digest.threadID = digest.threadID ?? headDigest.threadID
-                digest.originator = digest.originator ?? headDigest.originator
-                digest.startedAt = digest.startedAt ?? headDigest.startedAt
+            let size = (try? rollout.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            let digest = digestCache.digest(for: rollout.url, size: size, modified: rollout.modified) {
+                let lines = ProviderIO.tailLines(of: rollout.url, maxBytes: 512 * 1024)
+                var digest = CodexParsing.digest(rolloutLines: lines)
+                // `session_meta` ilk satırdadır; kuyruk okumasında görünmeyebilir.
+                if digest.cwd == nil, let head = ProviderIO.firstLine(of: rollout.url) {
+                    let headDigest = CodexParsing.digest(rolloutLines: [head])
+                    digest.cwd = headDigest.cwd
+                    digest.sessionID = digest.sessionID ?? headDigest.sessionID
+                    digest.threadID = digest.threadID ?? headDigest.threadID
+                    digest.originator = digest.originator ?? headDigest.originator
+                    digest.startedAt = digest.startedAt ?? headDigest.startedAt
+                }
+                return digest
             }
 
             if let limits = digest.rateLimits,
