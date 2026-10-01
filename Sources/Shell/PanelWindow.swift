@@ -119,8 +119,12 @@ public final class PanelWindow: NSPanel {
     }
 
     /// Paneli odak çalmadan öne getirir.
+    ///
+    /// `isVisible` koşulu yok: ekran uyuyup döndüğünde veya bağlı ekran değiştiğinde
+    /// AppKit pencereyi hâlâ "görünür" sayarken pencere sunucusu onu ekrandan
+    /// düşürmüş olabiliyor; o koşul paneli bir daha hiç öne getirmiyordu. Yalnız
+    /// faz değişiminde çağrılır, tekrar öne almak zararsız.
     public func present() {
-        guard !isVisible else { return }
         orderFrontRegardless()
     }
 

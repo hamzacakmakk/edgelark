@@ -46,7 +46,23 @@ public final class ZoneManager {
     /// olay menü çubuğunun hemen altında kalır ve zone'a giriş hiç duyulmaz. İmleç
     /// bir kenara yaklaşınca konum kısa aralıkla doğrudan okunur.
     private var proximityTimer: Timer?
+    /// Yoklamanın son okuduğu konum; imleç kıpırdamadıysa tur boş geçer.
+    private var lastPolledPoint: CGPoint?
+    /// Yan ve alt kenarlarda yoklamayı açan yakınlık (pt).
     private let edgeProximity: CGFloat = 48
+    /// Üst kenarda menü çubuğunun ALTINDA kalan ek pay (pt). Menü çubuğuna
+    /// girildiği an olay kesildiği için yoklama ondan önce açılmalı: hızlı bir
+    /// fırlatmada iki olay arası 30–50 pt; notch'lu ekranda 37 pt'lik menü çubuğu
+    /// + 48 pt'lik eski bant son olayı kaçırabiliyordu.
+    private let topEdgeLeadIn: CGFloat = 72
+    /// Kullanıcı kenarla uğraşırken App Nap'i kapatan etkinlik.
+    ///
+    /// Perch penceresiz bir accessory uygulama; macOS onu kısa sürede App Nap'e
+    /// alıyor ve zamanlayıcıları saniyelerce geciktirebiliyor. İmleç kenara
+    /// dayandığında yeni olay gelmez, açılış tamamen zamanlayıcıya kalır —
+    /// "bazen açılmıyor / geç açılıyor" bunun sonucuydu. Etkinlik yalnız imleç
+    /// kenara yakınken veya ekranda panel varken tutulur; boşta enerji harcanmaz.
+    private var engagementActivity: (any NSObjectProtocol)?
     private var cancelPermissionWatch: (() -> Void)?
     private var lastScreen: ScreenLayout?
 
@@ -118,6 +134,7 @@ public final class ZoneManager {
     deinit {
         MainActor.assumeIsolated {
             removeMonitors()
+            if let engagementActivity { ProcessInfo.processInfo.endActivity(engagementActivity) }
             tickTimer?.invalidate()
             cancelPermissionWatch?()
             wakeRetryTask?.cancel()
@@ -166,6 +183,7 @@ public final class ZoneManager {
         cancelPermissionWatch = nil
         apply(state.reset())
         isActive = false
+        updateEngagementActivity()
         PerchLog.shell.info("Kenar izleme durdu")
     }
 
@@ -215,9 +233,8 @@ public final class ZoneManager {
     /// Uykuya/kilide giderken ekranda panel bırakma; dönüşte hayalet panel olmasın.
     private func systemWillSleep() {
         guard isActive else { return }
+        stopProximityPolling()
         apply(state.reset())
-        proximityTimer?.invalidate()
-        proximityTimer = nil
     }
 
     /// Bir zone'u imleçsiz açar (kısayol veya komut paleti).
@@ -298,10 +315,16 @@ public final class ZoneManager {
     // MARK: - Olay izleme
 
     private func installMonitors() {
-        lastEventAt = clock()
         lastHeartbeatPoint = NSEvent.mouseLocation
         startHeartbeat()
+        installEventMonitors()
+        // Kurulum anında imleç zaten kenardaysa (uyanış, menüden yenileme) ilk
+        // olayı beklemeden yoklama başlasın.
+        updateProximityPolling(for: NSEvent.mouseLocation)
+    }
 
+    private func installEventMonitors() {
+        lastEventAt = clock()
         globalMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.mouseMoved, .leftMouseDown]
         ) { event in
@@ -328,13 +351,16 @@ public final class ZoneManager {
         }
     }
 
-    private func removeMonitors() {
+    private func removeEventMonitors() {
         if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
         globalMonitor = nil
         localMonitor = nil
-        proximityTimer?.invalidate()
-        proximityTimer = nil
+    }
+
+    private func removeMonitors() {
+        removeEventMonitors()
+        stopProximityPolling()
         heartbeatTimer?.invalidate()
         heartbeatTimer = nil
         lastHeartbeatPoint = nil
@@ -347,25 +373,71 @@ public final class ZoneManager {
         let timer = Timer(timeInterval: heartbeatInterval, repeats: true) { _ in
             MainActor.assumeIsolated { [weak self] in self?.heartbeat() }
         }
+        // Nabız gecikmeye dayanıklı; sistemin uyanışları birleştirmesine izin ver.
+        timer.tolerance = heartbeatInterval / 4
         RunLoop.main.add(timer, forMode: .common)
         heartbeatTimer = timer
     }
 
-    /// İmleç oynadığı hâlde monitör susuyorsa monitörleri yeniden kurar.
+    /// Kenar izlemenin kendi kendini onaran bekçisi. Saniyede bir imleci okur ve:
+    /// - ekran geometrisi bayatsa (uyanışta ekran geç geldi, bildirim kaçtı)
+    ///   zone'ları yeniden kurar;
+    /// - imleç kenara vardığı hâlde yoklama kapalıysa açar — monitör ölü ya da
+    ///   son olay kenardan uzakta kalmış olsa da panel açılır;
+    /// - imleç oynadığı hâlde monitör susuyorsa monitörleri yeniden kurar.
     ///
     /// İmleç hiç kıpırdamadıysa monitörün sağ olup olmadığı hakkında bilgi yoktur;
     /// o tur atlanır. Yanlış pozitif pahalı değil: yeniden kurmak iki `NSEvent`
-    /// çağrısıdır ve kullanıcıya hiçbir şey göstermez.
+    /// çağrısıdır ve kullanıcıya hiçbir şey göstermez; yoklamaya dokunmaz.
     private func heartbeat() {
+        guard isActive else { return }
         let point = NSEvent.mouseLocation
         let previous = lastHeartbeatPoint
         lastHeartbeatPoint = point
-        guard isActive, let previous, point != previous else { return }
-        guard clock() - lastEventAt > silenceTolerance else { return }
 
+        if topologyIsStale() {
+            PerchLog.shell.notice("Ekran geometrisi bayat — zone'lar yeniden kuruluyor")
+            topology.rebuild()
+            screensDidChange()
+        }
+
+        guard let previous, point != previous else { return }
+        // Kilit ekranında olay zaten gelmez; orada ne yoklama açılsın ne de
+        // monitörler boşuna sökülüp takılsın. Kilit açılınca uyanış akışı kurar.
+        guard !Self.isScreenLocked else { return }
+        updateProximityPolling(for: point)
+
+        guard clock() - lastEventAt > silenceTolerance, !isEventBlindSpot(point) else { return }
         PerchLog.shell.notice("Fare monitörü sustu — kenar izleme yeniden kuruluyor")
-        removeMonitors()
-        installMonitors()
+        removeEventMonitors()
+        installEventMonitors()
+    }
+
+    /// Oturum kilit ekranında mı? Pencere sunucusuna tek bir sorgu; yalnız nabız
+    /// imleç kıpırdadığında okur.
+    private static var isScreenLocked: Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+        return session["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
+
+    /// Hesaplı yerleşim gerçek ekranlarla uyuşmuyor mu? Ekran çerçeveleri
+    /// değiştiyse (uyanışta ekran geç geldi, bildirim kaçtı) bayattır — o zaman
+    /// imleç bilinen hiçbir ekranda görünmez ve hiçbir zone tetiklenmez.
+    /// Saniyede bir çalışır; birkaç dikdörtgen karşılaştırması.
+    private func topologyIsStale() -> Bool {
+        let screens = NSScreen.screens
+        guard !screens.isEmpty else { return false }
+        return screens.map(\.frame) != topology.layouts.map(\.frame)
+    }
+
+    /// Monitörün sağken de olay iletmediği yerler: menü çubuğu / notch ve
+    /// Perch'in kendi pencereleri (panel, Ayarlar). Buradaki sessizlik ölüm değil.
+    private func isEventBlindSpot(_ point: CGPoint) -> Bool {
+        if let layout = topology.layout(containing: point),
+           point.y >= layout.frame.maxY - layout.topInset {
+            return true
+        }
+        return NSApp.windows.contains { $0.isVisible && $0.frame.contains(point) }
     }
 
     // MARK: - Kenar yakınlığı yoklaması
@@ -373,31 +445,66 @@ public final class ZoneManager {
     private func updateProximityPolling(for point: CGPoint) {
         let near = isNearEdge(point)
         if near, proximityTimer == nil {
+            // İlk tur konumu her hâlükârda işlesin: yoklamayı nabız açtıysa imleç
+            // kenarda duruyor olabilir ve bir daha kıpırdamayabilir.
+            lastPolledPoint = nil
             let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { _ in
-                MainActor.assumeIsolated { [weak self] in self?.handleMove() }
+                MainActor.assumeIsolated { [weak self] in self?.pollPointer() }
             }
             RunLoop.main.add(timer, forMode: .common)
             proximityTimer = timer
-        } else if !near, let timer = proximityTimer, state.currentZone == nil {
+            updateEngagementActivity()
+        } else if !near, proximityTimer != nil, state.currentZone == nil {
             // `isQuiescent` yerine "imleç hiçbir zone'da değil": pinli bir panel
             // varken durum hiç sakinleşmiyordu ve yoklama 30 Hz'de sonsuza dek
             // dönüyordu. İmleç kenardan uzaklaştıysa zaten normal `mouseMoved`
             // geliyor demektir; yoklamaya gerek yok.
-            timer.invalidate()
-            proximityTimer = nil
+            stopProximityPolling()
         }
+    }
+
+    private func stopProximityPolling() {
+        proximityTimer?.invalidate()
+        proximityTimer = nil
+        lastPolledPoint = nil
+        updateEngagementActivity()
+    }
+
+    /// Yoklama turu. İmleç kıpırdamadıysa iş yok: fare olayı da yalnız hareket
+    /// olunca gelir, hareketsizliği durum makinesinin zamanlayıcısı karşılar.
+    private func pollPointer() {
+        let point = NSEvent.mouseLocation
+        guard point != lastPolledPoint else { return }
+        lastPolledPoint = point
+        handleMove(at: point)
     }
 
     private func isNearEdge(_ point: CGPoint) -> Bool {
         // Ekran çözümlenemezse imlecin ekranına düş: yoklama, kenara dayanmış
         // imlecin altından kayıp gitmesin (menü çubuğunda tek gözümüz bu).
-        guard let frame = (topology.layout(containing: point) ?? topology.activeLayout)?.frame else {
+        guard let layout = topology.layout(containing: point) ?? topology.activeLayout else {
             return false
         }
-        return point.y >= frame.maxY - edgeProximity
+        let frame = layout.frame
+        return point.y >= frame.maxY - (layout.topInset + topEdgeLeadIn)
             || point.y <= frame.minY + edgeProximity
             || point.x <= frame.minX + edgeProximity
             || point.x >= frame.maxX - edgeProximity
+    }
+
+    /// App Nap'i yalnız kullanıcı kenarla uğraşırken kapatır (bkz.
+    /// `engagementActivity`).
+    private func updateEngagementActivity() {
+        let engaged = isActive && (proximityTimer != nil || !state.isQuiescent)
+        if engaged, engagementActivity == nil {
+            engagementActivity = ProcessInfo.processInfo.beginActivity(
+                options: .userInitiatedAllowingIdleSystemSleep,
+                reason: "Kenar paneli etkileşimi"
+            )
+        } else if !engaged, let activity = engagementActivity {
+            ProcessInfo.processInfo.endActivity(activity)
+            engagementActivity = nil
+        }
     }
 
     private func handle(_ event: NSEvent) {
@@ -406,7 +513,7 @@ public final class ZoneManager {
         case .leftMouseDown:
             handleClick(inOwnWindow: event.window != nil)
         default:
-            handleMove()
+            handleMove(at: NSEvent.mouseLocation)
         }
     }
 
@@ -427,8 +534,7 @@ public final class ZoneManager {
 
     /// Fare hareketinin sıcak yolu. Ağır iş yok: en fazla bir ekran araması,
     /// bir iç bölge testi ve 8 dikdörtgen karşılaştırması.
-    private func handleMove() {
-        let point = NSEvent.mouseLocation
+    private func handleMove(at point: CGPoint) {
         let now = clock()
         updateProximityPolling(for: point)
 
@@ -494,6 +600,7 @@ public final class ZoneManager {
             phases = state.phases
         }
         schedule(outcome.nextDeadline)
+        updateEngagementActivity()
     }
 
     /// Panellerin açılacağı ekran: imlecin en son değdiği ekranın güncel hâli.
