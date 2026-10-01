@@ -28,23 +28,31 @@ public actor ArtworkCache {
 
     private var memory: [String: Data] = [:]
     private var recency: [String] = []
+    /// Bellekteki görsellerin toplam baytı.
+    private var memoryBytes = 0
     private var directoryPrepared = false
 
     private let memoryLimit: Int
+    private let memoryByteLimit: Int
     private let directory: URL?
     private let session: URLSession
 
     /// - Parameters:
     ///   - directory: Disk klasörü; `nil` ise yalnız bellek.
     ///   - memoryLimit: Bellekte tutulacak görsel sayısı.
+    ///   - memoryByteLimit: Bellekteki görsellerin toplam bayt sınırı. Sayı sınırı
+    ///     tek başına yetmiyor: Müzik kapağı tam çözünürlükte gelir (görsel başına
+    ///     5 MB'a kadar), 24 tanesi 120 MB eder. En yeni görsel her zaman kalır.
     ///   - session: İndirme oturumu; testler sahte bir oturum verebilir.
     public init(
         directory: URL? = ArtworkCache.defaultDirectory,
         memoryLimit: Int = 24,
+        memoryByteLimit: Int = 12 * 1024 * 1024,
         session: URLSession? = nil
     ) {
         self.directory = directory
         self.memoryLimit = max(1, memoryLimit)
+        self.memoryByteLimit = max(1, memoryByteLimit)
         if let session {
             self.session = session
         } else {
@@ -102,6 +110,7 @@ public actor ArtworkCache {
     public func purgeMemory() {
         memory.removeAll()
         recency.removeAll()
+        memoryBytes = 0
     }
 
     // MARK: Yardımcılar
@@ -124,11 +133,12 @@ public actor ArtworkCache {
     }
 
     private func remember(_ data: Data, forKey key: String) {
-        memory[key] = data
+        memoryBytes += data.count - (memory.updateValue(data, forKey: key)?.count ?? 0)
         touch(key)
-        while recency.count > memoryLimit, let oldest = recency.first {
+        while recency.count > 1, recency.count > memoryLimit || memoryBytes > memoryByteLimit,
+              let oldest = recency.first {
             recency.removeFirst()
-            memory[oldest] = nil
+            memoryBytes -= memory.removeValue(forKey: oldest)?.count ?? 0
         }
     }
 

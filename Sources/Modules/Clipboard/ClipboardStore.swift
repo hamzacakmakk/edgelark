@@ -152,7 +152,7 @@ public actor ClipboardStore {
         }
 
         var current = try items()
-        let item: ClipboardItem
+        var item: ClipboardItem
         if let index = current.firstIndex(where: { $0.content.isSameCopy(as: content) }) {
             var existing = current.remove(at: index)
             existing.copiedAt = copiedAt
@@ -168,6 +168,11 @@ public actor ClipboardStore {
             )
             if case let .image(data) = content {
                 try writeBlob(data, for: item.id)
+                // Panodan gelen kopya yığında durmasın: geçmişte blob'un eşlenmiş
+                // hâli tutulur (bkz. ``mappedBlob(at:)``).
+                if let mapped = Self.mappedBlob(at: blobURL(for: item.id)) {
+                    item.content = .image(mapped)
+                }
             }
         }
         current.append(item)
@@ -302,7 +307,7 @@ public actor ClipboardStore {
                 content = .link(url)
             case .image:
                 let blobURL = blobsDirectory.appending(path: id.uuidString, directoryHint: .notDirectory)
-                guard let data = try? Data(contentsOf: blobURL) else { return nil }
+                guard let data = ClipboardStore.mappedBlob(at: blobURL) else { return nil }
                 content = .image(data)
             case .file:
                 guard let url else { return nil }
@@ -363,6 +368,18 @@ public actor ClipboardStore {
         } catch {
             throw ClipboardStoreError.writeFailed(error.localizedDescription)
         }
+    }
+
+    /// Blob'u belleğe kopyalamadan, dosyaya eşlenmiş (mmap) olarak okur.
+    ///
+    /// Geçmiş her görselin baytını taşır (öğe başına 1 MB'a kadar, yüzlerce öğe).
+    /// Okunarak açılsaydı hepsi yığına kopyalanır ve uygulama yaşadıkça bellek
+    /// büyürdü. Eşlenmiş sayfalar temizdir: yalnız dokunulunca (geri koyma,
+    /// sürükleme) diskten gelir, çekirdek gerektiğinde bırakır ve uygulamanın bellek
+    /// ayak izine yazılmaz. Blob'lar hiç yerinde değiştirilmez (yazma atomik, silme
+    /// bağlantıyı koparır), eşleme bu yüzden güvenlidir.
+    nonisolated static func mappedBlob(at url: URL) -> Data? {
+        try? Data(contentsOf: url, options: .alwaysMapped)
     }
 
     /// Blob silme hatası yayılmaz: dizin zaten güncellendi.

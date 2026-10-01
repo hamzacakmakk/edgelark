@@ -376,6 +376,9 @@ nonisolated public struct CodexProvider: UsageProvider {
                 )
             )
         }
+        // Claude tarafındaki gibi: listeden düşen rollout'ların özeti tutulmasın.
+        // Budanmadan her yeni Codex oturumu önbellekte bir kayıt daha bırakıyordu.
+        digestCache.prune(keeping: Set(rollouts.map(\.url.path)))
 
         let ordered = sessions.sorted { $0.updatedAt > $1.updatedAt }
 

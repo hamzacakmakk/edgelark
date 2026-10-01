@@ -131,6 +131,18 @@ struct ClipboardStoreTests {
         #expect(!FileManager.default.fileExists(atPath: blob.path))
     }
 
+    @Test("Diskten okunan görsel aynı kopyayla eşleşir, yeni öğe açılmaz")
+    func imageDedupeAfterReload() async throws {
+        let store = try makeStore()
+        let data = Data([0x89, 0x50, 0x4E, 0x47, 4, 5, 6])
+        let first = try await store.record(.image(data), projectID: nil, sourceBundleID: nil)
+        await store.invalidate()
+        let again = try await store.record(.image(data), projectID: nil, sourceBundleID: nil)
+        #expect(again.id == first.id)
+        #expect(try await store.items().count == 1)
+        #expect(try await store.items().first?.content == .image(data))
+    }
+
     @Test("Temizle sabitlenenleri korur")
     func clearKeepsPinned() async throws {
         let store = try makeStore()

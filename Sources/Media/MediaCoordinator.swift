@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ImageIO
 import Observation
 
 // MARK: - İzin durumu
@@ -368,9 +369,31 @@ public final class MediaCoordinator {
         snapshot = next
         let nextHadArtwork = next?.artwork != nil
         if next?.artworkCacheKey != previousKey || previousHadArtwork != nextHadArtwork {
-            artworkImage = next?.artwork.flatMap(NSImage.init(data:))
+            artworkImage = next?.artwork.flatMap(Self.displayImage(fromArtwork:))
         }
         onSnapshotChange?(next)
+    }
+
+    /// Kapağın çözülürken aşmayacağı en uzun kenar (piksel). En büyük gösterim
+    /// paneldeki 56 pt'lik kare; 2x ekranda 112 px. Pay bırakılmış hâli.
+    nonisolated static let artworkMaxPixelSize = 256
+
+    /// Kapak verisini gösterim boyutunda çözer.
+    ///
+    /// `NSImage(data:)` görseli tam çözünürlükte açar: Spotify kapağı 640 px
+    /// (~1,6 MB), Müzik'in `raw data`'sı ise çoğu zaman 1400–3000 px (~8–36 MB)
+    /// geliyordu — 56 pt'lik bir kare için. ImageIO küçük resmi doğrudan hedef
+    /// boyutta üretir; çözülemezse eski yola düşülür.
+    nonisolated static func displayImage(fromArtwork data: Data) -> NSImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: artworkMaxPixelSize,
+        ]
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        else { return NSImage(data: data) }
+        return NSImage(cgImage: image, size: .zero)
     }
 
     private func fetchArtworkIfNeeded(for target: NowPlayingSnapshot, using player: any MediaPlayer) {

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 
@@ -381,6 +382,38 @@ struct ArtworkCacheTests {
         #expect(await cache.cached(forKey: "b") == nil)
         #expect(await cache.cached(forKey: "a") == Data([1]))
         #expect(await cache.cached(forKey: "c") == Data([3]))
+    }
+
+    @Test("Bellek önbelleği bayt sınırını aşınca en eskiyi düşürür, en yeniyi tutar")
+    func memoryByteLimit() async {
+        let cache = ArtworkCache(directory: nil, memoryLimit: 24, memoryByteLimit: 10)
+        await cache.store(Data(repeating: 1, count: 4), forKey: "a")
+        await cache.store(Data(repeating: 2, count: 4), forKey: "b")
+        await cache.store(Data(repeating: 3, count: 4), forKey: "c")
+        #expect(await cache.cached(forKey: "a") == nil)
+        #expect(await cache.cached(forKey: "b") != nil)
+        #expect(await cache.cached(forKey: "c") != nil)
+        // Sınırdan büyük tek görsel de kalır: kapak hiç gösterilmemezlik etmesin.
+        await cache.store(Data(repeating: 4, count: 16), forKey: "big")
+        #expect(await cache.cached(forKey: "big") != nil)
+        #expect(await cache.cached(forKey: "c") == nil)
+    }
+
+    @Test("Kapak gösterim boyutunda çözülür")
+    func artworkDecodedAtDisplaySize() throws {
+        let side = 1_024
+        let context = try #require(CGContext(
+            data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+        let source = try #require(context.makeImage())
+        let png = try #require(ShelfImageCodec.pngData(from: source))
+
+        let image = try #require(MediaCoordinator.displayImage(fromArtwork: png))
+        let pixels = try #require(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #expect(max(pixels.width, pixels.height) == MediaCoordinator.artworkMaxPixelSize)
     }
 
     @Test("Boş veri yazılmaz")

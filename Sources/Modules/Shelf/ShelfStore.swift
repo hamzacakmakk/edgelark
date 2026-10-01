@@ -190,6 +190,12 @@ public actor ShelfStore {
 
         if case let .image(data) = item.content {
             try writeBlob(data, for: item.id)
+            // Bırakılan görsel yığında durmasın: rafta blob'un eşlenmiş hâli
+            // tutulur (bkz. ``mappedBlob(at:)``).
+            if let mapped = Self.mappedBlob(at: blobURL(for: item.id)),
+               let index = current.firstIndex(where: { $0.id == item.id }) {
+                current[index].content = .image(mapped)
+            }
         }
         try persist(current)
         deleteBlobs(for: removed.filter { $0.id != item.id })
@@ -299,7 +305,7 @@ public actor ShelfStore {
             case .image:
                 let name = blob ?? id.uuidString
                 let blobURL = blobsDirectory.appending(path: name, directoryHint: .notDirectory)
-                guard let data = try? Data(contentsOf: blobURL) else { return nil }
+                guard let data = ShelfStore.mappedBlob(at: blobURL) else { return nil }
                 content = .image(data)
             }
             return ShelfItem(
@@ -359,6 +365,18 @@ public actor ShelfStore {
         } catch {
             throw ShelfStoreError.writeFailed(error.localizedDescription)
         }
+    }
+
+    /// Blob'u belleğe kopyalamadan, dosyaya eşlenmiş (mmap) olarak okur.
+    ///
+    /// Raftaki görsellerin boyut sınırı yok ve iki yüz öğeye kadar birikebiliyor;
+    /// okunarak açılsaydı hepsi yığına kopyalanırdı. Eşlenmiş sayfalar temizdir:
+    /// yalnız dokunulunca (küçük resim, OCR, sürükleme) diskten gelir, çekirdek
+    /// gerektiğinde bırakır ve uygulamanın bellek ayak izine yazılmaz. Blob'lar hiç
+    /// yerinde değiştirilmez (yazma atomik, silme bağlantıyı koparır), eşleme bu
+    /// yüzden güvenlidir.
+    nonisolated static func mappedBlob(at url: URL) -> Data? {
+        try? Data(contentsOf: url, options: .alwaysMapped)
     }
 
     /// Blob silme hatası yayılmaz: dizin zaten güncellendi, artık dosya bir sonraki

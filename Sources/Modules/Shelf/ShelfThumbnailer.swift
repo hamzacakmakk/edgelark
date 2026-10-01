@@ -53,15 +53,23 @@ nonisolated public enum ShelfImageCodec {
 /// satır tür simgesini gösterir.
 ///
 /// Üretim MainActor dışında yürür; sonuç kimliğe göre önbelleklenir, başarısız
-/// denemeler tekrarlanmaz.
+/// denemeler tekrarlanmaz. Önbellek `cacheLimit` küçük resimle sınırlıdır: raftan
+/// toplu silinen ya da sınırdan düşen öğelerin kaydı tek tek unutulmaz, sınır
+/// olmasa uygulama açık kaldıkça birikirdi.
 public actor ShelfThumbnailer {
     /// Uygulama genelinde paylaşılan örnek.
     public static let shared = ShelfThumbnailer()
 
     private var cache: [UUID: CGImage] = [:]
+    /// Önbelleğe giriş sırası; sınır aşılınca en eski düşer.
+    private var order: [UUID] = []
     private var failures: Set<UUID> = []
+    private let cacheLimit: Int
 
-    public init() {}
+    /// - Parameter cacheLimit: Bellekte tutulacak küçük resim sayısı.
+    public init(cacheLimit: Int = 256) {
+        self.cacheLimit = max(1, cacheLimit)
+    }
 
     /// Öğenin küçük resmi; üretilemiyorsa `nil`.
     /// - Parameters:
@@ -84,7 +92,7 @@ public actor ShelfThumbnailer {
         }
 
         if let image {
-            cache[item.id] = image
+            remember(image, for: item.id)
         } else {
             failures.insert(item.id)
         }
@@ -94,7 +102,15 @@ public actor ShelfThumbnailer {
     /// Öğenin önbellek kaydını düşürür (silme sonrası).
     public func forget(_ id: UUID) {
         cache[id] = nil
+        order.removeAll { $0 == id }
         failures.remove(id)
+    }
+
+    private func remember(_ image: CGImage, for id: UUID) {
+        if cache.updateValue(image, forKey: id) == nil { order.append(id) }
+        while order.count > cacheLimit {
+            cache[order.removeFirst()] = nil
+        }
     }
 
     /// Quick Look: önce gerçek küçük resim, yoksa dosya simgesi.
