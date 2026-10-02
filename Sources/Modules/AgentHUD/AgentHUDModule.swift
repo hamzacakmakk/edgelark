@@ -65,7 +65,7 @@ public final class AgentHUDPreferences {
             Keys.playSound: false,
             Keys.showsLivePeek: true,
             Keys.minimumRunSecondsForWaitingAlert: 45,
-            Keys.approvalsStayInFrontmostTerminal: true,
+            Keys.approvalsStayInFrontmostTerminal: false,
         ])
     }
 
@@ -91,7 +91,8 @@ public final class AgentHUDPreferences {
     }
 
     /// Agent'ın terminali öndeyse izin sorusu terminalde kalsın mı? Varsayılan
-    /// açık: kullanıcı zaten oraya bakıyor, iki yerden birden sorulmasın.
+    /// kapalı: soru her zaman çentikten iner. Açıkken terminale bakan kullanıcı
+    /// soruyu orada görür; ilk sürümde açıktı ve "panel hiç gelmiyor" sanıldı.
     public var approvalsStayInFrontmostTerminal: Bool {
         get { access(keyPath: \.approvalsStayInFrontmostTerminal); return defaults.bool(forKey: Keys.approvalsStayInFrontmostTerminal) }
         set { withMutation(keyPath: \.approvalsStayInFrontmostTerminal) { defaults.set(newValue, forKey: Keys.approvalsStayInFrontmostTerminal) } }

@@ -176,11 +176,13 @@ struct AllowScopeTests {
 @MainActor
 @Suite("Onay: kuyruk")
 struct ApprovalCenterTests {
-    private func makeCenter() -> ApprovalCenter {
+    private func makeCenter(stayInTerminal: Bool? = nil) -> ApprovalCenter {
         let defaults = UserDefaults(suiteName: "perch-approval-tests-\(UUID().uuidString)")!
+        let preferences = AgentHUDPreferences(defaults: defaults)
+        if let stayInTerminal { preferences.approvalsStayInFrontmostTerminal = stayInTerminal }
         let center = ApprovalCenter(
             server: ApprovalServer(socketURL: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("unused.sock")),
-            preferences: AgentHUDPreferences(defaults: defaults),
+            preferences: preferences,
             notificationCenter: NotificationCenter()
         )
         center.frontmostBundleID = { "com.apple.Safari" }
@@ -226,9 +228,20 @@ struct ApprovalCenterTests {
         #expect(answer == nil)
     }
 
-    @Test("Agent'ın terminali öndeyse soru terminalde kalır")
-    func staysInFrontmostTerminal() {
+    @Test("Varsayılan: terminal öndeyken de soru çentikten iner")
+    func defaultsToPanel() {
         let center = makeCenter()
+        center.hostBundleID = { _ in "com.apple.Terminal" }
+        center.frontmostBundleID = { "com.apple.Terminal" }
+        var answer: ApprovalDecision?
+        center.receive(bash("npm test"), id: UUID()) { answer = $0 }
+        #expect(answer == nil)
+        #expect(center.pending.count == 1)
+    }
+
+    @Test("Tercih açıkken agent'ın terminali öndeyse soru terminalde kalır")
+    func staysInFrontmostTerminal() {
+        let center = makeCenter(stayInTerminal: true)
         center.hostBundleID = { _ in "com.apple.Terminal" }
         center.frontmostBundleID = { "com.apple.Terminal" }
         var answer: ApprovalDecision?
