@@ -151,8 +151,15 @@ struct AgentHUDPeekView: View {
     var body: some View {
         let snapshots = module.visibleSnapshots
         let waiting = module.waitingSessions.count
+        let approvals = module.approvals.pending.count
         Group {
-            if snapshots.isEmpty {
+            if approvals > 0 {
+                PeekStripLayout(edge: module.hostEdge, tint: .orange, activity: .idle) {
+                    Image(systemName: "hand.raised.fill")
+                        .foregroundStyle(.orange)
+                    PerchBadge("\(approvals)", tint: .orange)
+                }
+            } else if snapshots.isEmpty {
                 PeekStrip(edge: module.hostEdge, symbol: module.symbolName)
             } else {
                 PeekStripLayout(
@@ -263,6 +270,11 @@ struct AgentHUDPanelView: View {
             subtitle: module.context.project?.name
         ) {
             let visible = module.visibleSnapshots
+            if !module.approvals.pending.isEmpty {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    ApprovalSection(center: module.approvals, now: timeline.date)
+                }
+            }
             if visible.isEmpty {
                 PerchEmptyState(AgentHUDEmptyState.content(
                     explicitlyHiddenCount: module.explicitlyHiddenSnapshots.count,

@@ -23,7 +23,7 @@ public final class PanelWindow: NSPanel {
     /// Bu pencerenin bağlı olduğu zone.
     public let zone: Zone
 
-    private let host: NSHostingView<AnyView>
+    private let host: FirstMouseHostingView
 
     /// Açılış ölçeğinin tetikleyicisi; `setInteractive(_:)` besler.
     private let entry: PanelEntryState
@@ -41,7 +41,7 @@ public final class PanelWindow: NSPanel {
         let entry = PanelEntryState()
         self.zone = zone
         self.entry = entry
-        self.host = NSHostingView(rootView: Self.staged(rootView, zone: zone, entry: entry))
+        self.host = FirstMouseHostingView(rootView: Self.staged(rootView, zone: zone, entry: entry))
 
         super.init(
             contentRect: contentRect,
@@ -69,6 +69,10 @@ public final class PanelWindow: NSPanel {
         animationBehavior = .none
         // Kapalıyken içeriğin altındaki uygulamaya tıklanabilsin.
         ignoresMouseEvents = true
+        // İmleç panelin üstündeyken hareket olayları yerel monitöre düşsün:
+        // Shell paneli "imleç burada" diye bundan öğrenir (grace, sessiz açılan
+        // panele odak verme).
+        acceptsMouseMovedEvents = true
 
         host.autoresizingMask = [.width, .height]
         host.frame = CGRect(origin: .zero, size: contentRect.size)
@@ -133,4 +137,11 @@ public final class PanelWindow: NSPanel {
         guard isVisible else { return }
         orderOut(nil)
     }
+}
+
+/// Panelin içeriği. Pencere key değilken de (ör. izin paneli odak almadan açıldı)
+/// ilk tıklama doğrudan düğmeye gider; önce pencereyi seçip ikinci tıklama
+/// beklenmez.
+final class FirstMouseHostingView: NSHostingView<AnyView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

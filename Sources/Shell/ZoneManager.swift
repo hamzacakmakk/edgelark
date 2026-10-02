@@ -281,6 +281,21 @@ public final class ZoneManager {
         apply(state.open(zone, at: clock()))
     }
 
+    /// Zone'u pinli açar ama panel klavye odağını almaz. Modül kendiliğinden
+    /// bir şey gösterirken (izin isteği) kullanıcının yazdığı yerden tuş çalınmaz.
+    public func openQuietly(_ zone: Zone) {
+        quietZones.insert(zone)
+        apply(state.open(zone, at: clock()))
+        quietZones.remove(zone)
+        awaitingFocus.insert(zone)
+    }
+
+    /// `openQuietly` sürerken uygulanan değişimlerde panel key yapılmaz.
+    private var quietZones: Set<Zone> = []
+    /// Sessiz açılmış, henüz odak almamış paneller. İmleç panelin üstüne gelince
+    /// (kullanıcı ilgileniyor) odak verilir; kısayollar (⌘↩) o andan itibaren çalışır.
+    private var awaitingFocus: Set<Zone> = []
+
     /// Zone açıksa kapatır, kapalıysa açar.
     ///
     /// Kısayolun beklenen davranışı budur: aynı tuşa ikinci kez basmak paneli
@@ -328,6 +343,15 @@ public final class ZoneManager {
             MainActor.assumeIsolated {
                 guard let self, let zone = self.zone(forModuleRawID: raw) else { return }
                 self.dismiss(zone)
+            }
+        })
+        moduleObservers.append(center.addObserver(
+            forName: .perchModuleRequestsOpen, object: nil, queue: .main
+        ) { [weak self] note in
+            let raw = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+            MainActor.assumeIsolated {
+                guard let self, let zone = self.zone(forModuleRawID: raw) else { return }
+                self.openQuietly(zone)
             }
         })
         moduleObservers.append(center.addObserver(
@@ -594,6 +618,9 @@ public final class ZoneManager {
         } else {
             // Açık bir panelin üstündeyken zone'dan çıkmış sayılmayız.
             zone = presenter.zone(containing: point)
+            if let zone, awaitingFocus.remove(zone) != nil {
+                presenter.focus(zone)
+            }
         }
 
         // Erken çıkış: imleç hiçbir zone'a değmiyor ve ekranda iş yok.
@@ -641,13 +668,14 @@ public final class ZoneManager {
             // Yaşam döngüsü kancaları: modül açılmadan önce hazırlanır (odak, disk),
             // kapanmadan önce bekleyen işini bitirir (kaydet).
             if phases[change.zone] == nil, change.phase != .hidden { wake?.opens += 1 }
+            if change.phase == .hidden { awaitingFocus.remove(change.zone) }
             if !wasOpen && willBeOpen {
                 module?.panelWillAppear(on: change.zone.edge)
             } else if wasOpen && !willBeOpen {
                 module?.panelWillDisappear()
             }
 
-            presenter.apply(change.phase, to: change.zone, module: module, on: currentScreen)
+            presenter.apply(change.phase, to: change.zone, module: module, on: currentScreen, takesFocus: !quietZones.contains(change.zone))
             PerchLog.shell.debug("Faz: \(change.zone.id, privacy: .public) → \(String(describing: change.phase), privacy: .public)")
         }
         if !outcome.changes.isEmpty {

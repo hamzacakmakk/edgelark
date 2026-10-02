@@ -10,6 +10,11 @@ public extension Notification.Name {
     /// Bir modül panelinin açılmasını istiyor (ör. agent oturumu bitti).
     /// `userInfo[PerchModuleNotification.moduleIDKey]` = `ModuleID.rawValue`.
     static let perchModuleRequestsExpand = Notification.Name("com.hamzacakmak.perch.module.requestsExpand")
+
+    /// Bir modül panelinin **karar verilene kadar** açık kalmasını istiyor (ör.
+    /// agent izin bekliyor). Panel pinlenmiş açılır ama klavye odağını almaz;
+    /// kapatmak modülün `perchModuleRequestsDismiss`'idir.
+    static let perchModuleRequestsOpen = Notification.Name("com.hamzacakmak.perch.module.requestsOpen")
 }
 
 /// Modül → Shell bildirimlerinin `userInfo` anahtarları.

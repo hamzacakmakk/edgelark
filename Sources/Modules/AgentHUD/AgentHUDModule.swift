@@ -65,6 +65,7 @@ public final class AgentHUDPreferences {
             Keys.playSound: false,
             Keys.showsLivePeek: true,
             Keys.minimumRunSecondsForWaitingAlert: 45,
+            Keys.approvalsStayInFrontmostTerminal: true,
         ])
     }
 
@@ -86,6 +87,14 @@ public final class AgentHUDPreferences {
         public static let hiddenProviders = "perch.agentHUD.hiddenProviders"
         public static let pinnedProviders = "perch.agentHUD.pinnedProviders"
         public static let showsLivePeek = "perch.agentHUD.showsLivePeek"
+        public static let approvalsStayInFrontmostTerminal = "perch.agentHUD.approvalsStayInFrontmostTerminal"
+    }
+
+    /// Agent'ın terminali öndeyse izin sorusu terminalde kalsın mı? Varsayılan
+    /// açık: kullanıcı zaten oraya bakıyor, iki yerden birden sorulmasın.
+    public var approvalsStayInFrontmostTerminal: Bool {
+        get { access(keyPath: \.approvalsStayInFrontmostTerminal); return defaults.bool(forKey: Keys.approvalsStayInFrontmostTerminal) }
+        set { withMutation(keyPath: \.approvalsStayInFrontmostTerminal) { defaults.set(newValue, forKey: Keys.approvalsStayInFrontmostTerminal) } }
     }
 
     /// Bir agent koşarken kenar şeridi canlansın mı?
@@ -170,6 +179,8 @@ public final class AgentHUDModule: WorkspaceModule {
 
     /// Kullanım verisinin tek kaynağı.
     public let store: UsageStore
+    /// Claude Code izin istekleri.
+    public let approvals: ApprovalCenter
     /// Context Engine'den gelen son bağlam.
     public private(set) var context: WorkContext = .unknown
     /// Panelde geçici olarak gösterilen kullanıcı mesajı (ör. "komut kopyalandı").
@@ -191,16 +202,21 @@ public final class AgentHUDModule: WorkspaceModule {
 
     public init(
         store: UsageStore = UsageStore(),
+        approvals: ApprovalCenter = ApprovalCenter(),
         preferences: AgentHUDPreferences = .shared,
         notifier: SessionNotifier = .shared,
         notificationCenter: NotificationCenter = .default
     ) {
         self.store = store
+        self.approvals = approvals
         self.preferences = preferences
         self.notifier = notifier
         self.center = notificationCenter
         store.onSessionTransition = { [weak self] transition in
             self?.handle(transition)
+        }
+        approvals.hostBundleID = { [weak self] sessionID in
+            self?.store.snapshots.lazy.flatMap(\.sessions).first { $0.id == sessionID }?.hostBundleID
         }
     }
 
@@ -208,11 +224,13 @@ public final class AgentHUDModule: WorkspaceModule {
     public func start() {
         notifier.prepare()
         store.start()
+        approvals.start()
         isWatching = true
     }
 
     /// Modülü durdurur.
     public func stop() {
+        approvals.stop()
         store.stop()
         isWatching = false
     }
@@ -438,6 +456,9 @@ public final class AgentHUDModule: WorkspaceModule {
     /// Bir oturum koşmayı bıraktığında: bildirim + panel genişletme isteği +
     /// (istenirse) uygulamayı öne alma.
     private func handle(_ transition: SessionTransition) {
+        if transition.newState == .finished {
+            approvals.forgetSession(transition.session.id)
+        }
         guard transition.isCompletion else { return }
         guard shouldAlert(for: transition) else { return }
         PerchLog.ui.info(

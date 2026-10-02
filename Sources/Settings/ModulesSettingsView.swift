@@ -175,6 +175,7 @@ private struct AgentHUDOptions: View {
             Text(String(localized: "Ses Çal"))
             Text(String(localized: "Bildirimle birlikte sistem sesi. Varsayılan kapalı."))
         }
+        ApprovalSettingsRows(preferences: preferences)
     }
 }
 

@@ -165,7 +165,8 @@ public final class PanelPresenter {
         _ phase: PanelPhase,
         to zone: Zone,
         module: (any WorkspaceModule)?,
-        on screen: ScreenLayout?
+        on screen: ScreenLayout?,
+        takesFocus: Bool = true
     ) {
         guard let layout = screen ?? topology.activeLayout else {
             PerchLog.shell.error("Panel açılacak ekran bulunamadı: \(zone.id, privacy: .public)")
@@ -189,10 +190,16 @@ public final class PanelPresenter {
             host.window.present()
             // Nonactivating panel key olmadan içindeki metin alanı yazı alamaz.
             // Uygulama aktive edilmez — yalnız bu panel klavye odağını alır.
-            if phase.isOpen, !host.window.isKeyWindow {
+            if phase.isOpen, takesFocus, !host.window.isKeyWindow {
                 host.window.makeKey()
             }
         }
+    }
+
+    /// Açık panele klavye odağını verir (uygulamayı öne getirmeden).
+    public func focus(_ zone: Zone) {
+        guard let host = panels[zone], host.model.phase.isOpen, !host.window.isKeyWindow else { return }
+        host.window.makeKey()
     }
 
     /// Bir pencerenin ait olduğu zone (Escape gibi klavye olayları için).
