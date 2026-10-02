@@ -55,13 +55,15 @@ public final class ZoneManager {
     /// fırlatmada iki olay arası 30–50 pt; notch'lu ekranda 37 pt'lik menü çubuğu
     /// + 48 pt'lik eski bant son olayı kaçırabiliyordu.
     private let topEdgeLeadIn: CGFloat = 72
-    /// Kullanıcı kenarla uğraşırken App Nap'i kapatan etkinlik.
+    /// Kenar izleme açık olduğu sürece App Nap'i kapatan etkinlik.
     ///
-    /// Perch penceresiz bir accessory uygulama; macOS onu kısa sürede App Nap'e
-    /// alıyor ve zamanlayıcıları saniyelerce geciktirebiliyor. İmleç kenara
-    /// dayandığında yeni olay gelmez, açılış tamamen zamanlayıcıya kalır —
-    /// "bazen açılmıyor / geç açılıyor" bunun sonucuydu. Etkinlik yalnız imleç
-    /// kenara yakınken veya ekranda panel varken tutulur; boşta enerji harcanmaz.
+    /// Perch penceresiz bir accessory uygulama; macOS onu boşta kaldığı anda
+    /// App Nap'e alıyor ve zamanlayıcıları saniyelerce, uzun kilitten sonra
+    /// dakikalarca erteleyebiliyor. Önce yalnız imleç kenardayken tutuluyordu;
+    /// ama uyanıştan sonra fare monitörü de ölmüşse uygulamayı uyandıracak tek
+    /// şey nabız zamanlayıcısıydı ve o da uyuyordu: kenarlar ancak başka bir şey
+    /// (bağlam değişimi, kota yoklaması) uygulamayı dürtünce dirilebiliyordu.
+    /// Bu etkinlik CPU harcamaz; yalnız zamanlayıcıların zamanında atmasını sağlar.
     private var engagementActivity: (any NSObjectProtocol)?
     private var cancelPermissionWatch: (() -> Void)?
     private var lastScreen: ScreenLayout?
@@ -78,15 +80,18 @@ public final class ZoneManager {
     private var heartbeatTimer: Timer?
     /// Monitörden en son olay geldiği an.
     private var lastEventAt: TimeInterval = 0
+    /// Olay monitörlerinin en son kurulduğu an (teşhis).
+    private var monitorsInstalledAt: TimeInterval = 0
     /// Nabzın bir önceki imleç okuması.
     private var lastHeartbeatPoint: CGPoint?
     /// Nabız aralığı (s). Tek iş bir imleç konumu okumak; sık atması bedava.
-    private let heartbeatInterval: TimeInterval = 1
+    /// Monitör ölüyken kenara varan imleç en geç bu kadar sonra fark edilir.
+    private let heartbeatInterval: TimeInterval = 0.5
     /// İmleç kıpırdadığı hâlde monitör bu kadar süre susarsa ölmüş sayılır (s).
-    private let monitorSilenceTolerance: TimeInterval = 5
-    /// Uyanışın hemen ardından aynı eşik (s) — orada ölü monitör beklenen durum,
-    /// beş saniye beklemek "önce çalışmıyor, sonra geliyor" hissi veriyordu.
-    private let wakeSilenceTolerance: TimeInterval = 1.5
+    /// Yanlış alarm ucuz (iki `NSEvent` çağrısı); geç kalmak pahalı.
+    private let monitorSilenceTolerance: TimeInterval = 2
+    /// Uyanışın hemen ardından aynı eşik (s); orada ölü monitör beklenen durum.
+    private let wakeSilenceTolerance: TimeInterval = 1
     /// Uyanıştan sonra kaç saniye boyunca sıkı davranılır.
     private let wakeSettleWindow: TimeInterval = 10
     /// Sıkı davranışın bittiği an.
@@ -169,6 +174,7 @@ public final class ZoneManager {
         cancelPermissionWatch = nil
         installMonitors()
         isActive = true
+        updateEngagementActivity()
         PerchLog.shell.info("Kenar izleme başladı: \(Zone.all.count, privacy: .public) zone")
     }
 
@@ -215,13 +221,46 @@ public final class ZoneManager {
     /// daha kuruluyor ve o pencerede nabız sıkı davranıyor.
     private func systemDidWake() {
         settlingUntil = clock() + wakeSettleWindow
+        // Uyku boyunca pencere sunucusu panel pencerelerini düşürmüş olabilir;
+        // AppKit onları hâlâ geçerli sanıyor. Gizli olanlar bırakılır, ilk
+        // açılışta tertemiz yeniden kurulur.
+        presenter.recycleHiddenWindows()
         restart()
+        wake = WakeReport(at: clock())
         wakeRetryTask?.cancel()
         wakeRetryTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled, let self else { return }
             self.restart()
+            try? await Task.sleep(for: .seconds(28))
+            guard !Task.isCancelled else { return }
+            self.reportWake()
         }
+    }
+
+    // MARK: Uyanış raporu
+    //
+    // "Ekranı kapatıp açınca çalışmıyor" kısa testlerde üretilemiyor; uzun kilit
+    // ve parola gerektiriyor. Her uyanıştan 30 sn sonra kalıcı (notice) bir satır
+    // yazılır: o sürede kaç fare olayı geldi, monitör kaç kez yeniden kuruldu,
+    // nabız kenar yoklamasını kaç kez açtı, kaç panel açıldı.
+    // `log show --predicate 'subsystem == "com.hamzacakmak.perch"' --last 1d`
+    private struct WakeReport {
+        let at: TimeInterval
+        var events = 0
+        var firstEventMs: Int?
+        var reinstalls = 0
+        var heartbeatPolls = 0
+        var opens = 0
+    }
+    private var wake: WakeReport?
+
+    private func reportWake() {
+        guard let wake else { return }
+        let first = wake.firstEventMs.map { "\($0) ms" } ?? "hiç gelmedi"
+        let nap = engagementActivity == nil ? "AÇIK" : "kapalı"
+        PerchLog.shell.notice("Uyanış raporu (30 sn): \(wake.events, privacy: .public) fare olayı, ilk olay \(first, privacy: .public), \(wake.reinstalls, privacy: .public) monitör yeniden kurulumu, \(wake.heartbeatPolls, privacy: .public) nabız yoklaması, \(wake.opens, privacy: .public) kez şerit/panel gösterildi, App Nap \(nap, privacy: .public)")
+        self.wake = nil
     }
 
     /// Nabzın "monitör öldü" demesi için gereken sessizlik. Uyanışın hemen
@@ -325,6 +364,7 @@ public final class ZoneManager {
 
     private func installEventMonitors() {
         lastEventAt = clock()
+        monitorsInstalledAt = lastEventAt
         globalMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.mouseMoved, .leftMouseDown]
         ) { event in
@@ -373,8 +413,8 @@ public final class ZoneManager {
         let timer = Timer(timeInterval: heartbeatInterval, repeats: true) { _ in
             MainActor.assumeIsolated { [weak self] in self?.heartbeat() }
         }
-        // Nabız gecikmeye dayanıklı; sistemin uyanışları birleştirmesine izin ver.
-        timer.tolerance = heartbeatInterval / 4
+        // Nabız küçük gecikmeye dayanıklı; sistemin uyanışları birleştirmesine izin ver.
+        timer.tolerance = heartbeatInterval / 5
         RunLoop.main.add(timer, forMode: .common)
         heartbeatTimer = timer
     }
@@ -405,10 +445,12 @@ public final class ZoneManager {
         // Kilit ekranında olay zaten gelmez; orada ne yoklama açılsın ne de
         // monitörler boşuna sökülüp takılsın. Kilit açılınca uyanış akışı kurar.
         guard !Self.isScreenLocked else { return }
+        if proximityTimer == nil, isNearEdge(point) { wake?.heartbeatPolls += 1 }
         updateProximityPolling(for: point)
 
         guard clock() - lastEventAt > silenceTolerance, !isEventBlindSpot(point) else { return }
         PerchLog.shell.notice("Fare monitörü sustu — kenar izleme yeniden kuruluyor")
+        wake?.reinstalls += 1
         removeEventMonitors()
         installEventMonitors()
     }
@@ -492,10 +534,9 @@ public final class ZoneManager {
             || point.x >= frame.maxX - edgeProximity
     }
 
-    /// App Nap'i yalnız kullanıcı kenarla uğraşırken kapatır (bkz.
-    /// `engagementActivity`).
+    /// İzleme açıkken App Nap'i kapalı tutar (bkz. `engagementActivity`).
     private func updateEngagementActivity() {
-        let engaged = isActive && (proximityTimer != nil || !state.isQuiescent)
+        let engaged = isActive
         if engaged, engagementActivity == nil {
             engagementActivity = ProcessInfo.processInfo.beginActivity(
                 options: .userInitiatedAllowingIdleSystemSleep,
@@ -508,6 +549,14 @@ public final class ZoneManager {
     }
 
     private func handle(_ event: NSEvent) {
+        if lastEventAt <= monitorsInstalledAt {
+            let ms = Int((clock() - monitorsInstalledAt) * 1000)
+            PerchLog.shell.debug("Kurulumdan sonraki ilk fare olayı: \(ms, privacy: .public) ms")
+        }
+        if let at = wake?.at {
+            wake?.events += 1
+            if wake?.firstEventMs == nil { wake?.firstEventMs = Int((clock() - at) * 1000) }
+        }
         lastEventAt = clock()
         switch event.type {
         case .leftMouseDown:
@@ -553,6 +602,9 @@ public final class ZoneManager {
             return
         }
 
+        if zone != state.currentZone {
+            PerchLog.shell.debug("Zone: \(zone?.id ?? "yok", privacy: .public) (\(Int(point.x), privacy: .public),\(Int(point.y), privacy: .public))")
+        }
         apply(state.pointerMoved(to: point, zone: zone, at: now))
     }
 
@@ -588,6 +640,7 @@ public final class ZoneManager {
 
             // Yaşam döngüsü kancaları: modül açılmadan önce hazırlanır (odak, disk),
             // kapanmadan önce bekleyen işini bitirir (kaydet).
+            if phases[change.zone] == nil, change.phase != .hidden { wake?.opens += 1 }
             if !wasOpen && willBeOpen {
                 module?.panelWillAppear(on: change.zone.edge)
             } else if wasOpen && !willBeOpen {
@@ -595,6 +648,7 @@ public final class ZoneManager {
             }
 
             presenter.apply(change.phase, to: change.zone, module: module, on: currentScreen)
+            PerchLog.shell.debug("Faz: \(change.zone.id, privacy: .public) → \(String(describing: change.phase), privacy: .public)")
         }
         if !outcome.changes.isEmpty {
             phases = state.phases
@@ -616,6 +670,8 @@ public final class ZoneManager {
         let timer = Timer(timeInterval: delay, repeats: false) { _ in
             MainActor.assumeIsolated { [weak self] in
                 guard let self else { return }
+                let late = Int((self.clock() - deadline) * 1000)
+                if late > 50 { PerchLog.shell.debug("Zamanlayıcı \(late, privacy: .public) ms geç attı") }
                 self.apply(self.state.advance(to: self.clock()))
             }
         }

@@ -247,6 +247,18 @@ public final class PanelPresenter {
         }
     }
 
+    /// Ekranda olmayan panellerin pencerelerini bırakır; bir sonraki açılışta
+    /// yeniden kurulurlar. Uyanışta çağrılır: uyku boyunca pencere sunucusu
+    /// pencereleri düşürmüş olabilir ama AppKit onları geçerli sanmaya devam eder.
+    public func recycleHiddenWindows() {
+        for (zone, host) in panels where host.model.phase == .hidden {
+            host.hideWork?.cancel()
+            host.window.dismiss()
+            host.window.close()
+            panels[zone] = nil
+        }
+    }
+
     /// Tüm panelleri kapatır ve pencereleri bırakır.
     public func teardown() {
         for host in panels.values {
