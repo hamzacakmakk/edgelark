@@ -201,17 +201,25 @@ nonisolated public enum ProviderIO {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CommandResult, any Error>) in
                 let resumed = ResumeGate()
+                let out = PipeDrain()
+                let err = PipeDrain()
                 process.terminationHandler = { finished in
-                    guard resumed.claim() else { return }
-                    let out = (try? outPipe.fileHandleForReading.readToEnd()) ?? Data()
-                    let err = (try? errPipe.fileHandleForReading.readToEnd()) ?? Data()
-                    continuation.resume(
-                        returning: CommandResult(
-                            status: finished.terminationStatus,
-                            standardOutput: out,
-                            standardError: err
+                    // Borular süreç koşarken boşaltılıyor; burada yalnız EOF beklenir.
+                    // Boruyu devralan bir torun süreç EOF'u geciktirebilir: en çok
+                    // 1 sn beklenir, o ana kadar okunan döner.
+                    let status = finished.terminationStatus
+                    DispatchQueue.global(qos: .utility).async {
+                        _ = out.group.wait(timeout: .now() + 1)
+                        _ = err.group.wait(timeout: .now() + 1)
+                        guard resumed.claim() else { return }
+                        continuation.resume(
+                            returning: CommandResult(
+                                status: status,
+                                standardOutput: out.data,
+                                standardError: err.data
+                            )
                         )
-                    )
+                    }
                 }
                 do {
                     try process.run()
@@ -219,10 +227,13 @@ nonisolated public enum ProviderIO {
                     if resumed.claim() { continuation.resume(throwing: error) }
                     return
                 }
+                // Borular yalnız sonlanmada okunursa 64 KB'ı aşan çıktıda süreç
+                // yazamaz, çıkamaz; zaman aşımına kadar kilitlenirdi.
+                out.start(outPipe.fileHandleForReading)
+                err.start(errPipe.fileHandleForReading)
                 // Zaman aşımı gözcüsü — süreç asılı kalırsa öldürür.
                 Task.detached {
                     try? await Task.sleep(for: .seconds(timeout))
-                    guard box.isRunning else { return }
                     box.terminate()
                     if resumed.claim() {
                         continuation.resume(throwing: ProviderError.timedOut(seconds: Int(timeout)))
@@ -231,6 +242,40 @@ nonisolated public enum ProviderIO {
             }
         } onCancel: {
             box.terminate()
+        }
+    }
+
+    /// Bir görevin sonucunu en çok `seconds` kadar bekler.
+    ///
+    /// Görev süresi içinde bitmezse iptal edilir ve `ProviderError.timedOut`
+    /// fırlatılır — ama görevin bitmesi **beklenmez**: senkron bir çağrıda
+    /// (keychain, `security`) asılı kalmış bir yoklama iptali duymaz; onu
+    /// beklemek çağıranı da sonsuza dek dondururdu. Çağıran iptal edilirse
+    /// görev de iptal edilir ve hemen `CancellationError` fırlatılır.
+    public static func awaitResult<T: Sendable>(
+        of task: Task<T, any Error>,
+        deadline seconds: TimeInterval
+    ) async throws -> T {
+        let race = DeadlineRace<T>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, any Error>) in
+                race.install(continuation)
+                let timer = Task.detached {
+                    try? await Task.sleep(for: .seconds(seconds))
+                    guard !Task.isCancelled else { return }
+                    if race.finish(.failure(ProviderError.timedOut(seconds: Int(seconds.rounded())))) {
+                        task.cancel()
+                    }
+                }
+                Task.detached {
+                    let outcome = await task.result
+                    timer.cancel()
+                    race.finish(outcome)
+                }
+            }
+        } onCancel: {
+            task.cancel()
+            race.finish(.failure(CancellationError()))
         }
     }
 
@@ -349,14 +394,82 @@ nonisolated private final class ProcessBox: @unchecked Sendable {
 
     init(_ process: Process) { self.process = process }
 
-    var isRunning: Bool {
-        lock.lock(); defer { lock.unlock() }
-        return process.isRunning
-    }
-
     func terminate() {
         lock.lock(); defer { lock.unlock() }
         if process.isRunning { process.terminate() }
+    }
+}
+
+/// Bir borunun çıktısını süreç koşarken arka planda toplar.
+nonisolated private final class PipeDrain: @unchecked Sendable {
+    let group = DispatchGroup()
+    private let lock = NSLock()
+    private var collected = Data()
+
+    var data: Data {
+        lock.lock(); defer { lock.unlock() }
+        return collected
+    }
+
+    func start(_ handle: FileHandle) {
+        group.enter()
+        DispatchQueue.global(qos: .utility).async { [self] in
+            // Parça parça: EOF gelmeden de o ana kadarki çıktı okunabilsin.
+            let descriptor = handle.fileDescriptor
+            var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+            while true {
+                let count = buffer.withUnsafeMutableBytes { read(descriptor, $0.baseAddress, $0.count) }
+                if count > 0 {
+                    lock.lock()
+                    collected.append(contentsOf: buffer[0..<count])
+                    lock.unlock()
+                } else if count < 0, errno == EINTR {
+                    continue
+                } else {
+                    break
+                }
+            }
+            group.leave()
+        }
+    }
+}
+
+/// ``ProviderIO/awaitResult(of:deadline:)`` yarışının durumu: ilk biten
+/// (görev, zaman aşımı ya da iptal) continuation'ı sonlandırır.
+nonisolated private final class DeadlineRace<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, any Error>?
+    /// Continuation kurulmadan gelen sonuç (ör. çok erken iptal).
+    private var early: Result<T, any Error>?
+    private var done = false
+
+    func install(_ continuation: CheckedContinuation<T, any Error>) {
+        lock.lock()
+        if let early {
+            self.early = nil
+            lock.unlock()
+            continuation.resume(with: early)
+            return
+        }
+        self.continuation = continuation
+        lock.unlock()
+    }
+
+    /// Yarışı kazanan buysa `true`.
+    @discardableResult
+    func finish(_ outcome: Result<T, any Error>) -> Bool {
+        lock.lock()
+        guard !done else { lock.unlock(); return false }
+        done = true
+        guard let continuation else {
+            early = outcome
+            lock.unlock()
+            return true
+        }
+        self.continuation = nil
+        lock.unlock()
+        continuation.resume(with: outcome)
+        return true
     }
 }
 

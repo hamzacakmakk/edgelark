@@ -45,6 +45,16 @@ public final class ContextEngine {
     @ObservationIgnored private var gitRefreshTask: Task<Void, Never>?
     @ObservationIgnored private var isRunning = false
 
+    /// Git tazeleme seyreltmesi: değişmeyen turlar arka arkaya sayılır.
+    @ObservationIgnored private var gitUnchangedStreak = 0
+    @ObservationIgnored private var lastGitRefreshAt = ContinuousClock.now
+    @ObservationIgnored private var lastGitRoot: URL?
+    @ObservationIgnored private var lastGitFingerprint: [Date?]?
+
+    /// Hiçbir şey değişmezken git durumu en geç bu kadar turda bir sorulur
+    /// (5 → 10 → 15 sn). Git dizini değişirse (commit, checkout, fetch) beklenmez.
+    private static let maximumGitBackoffMultiplier = 3
+
     /// - Parameters:
     ///   - debounceMilliseconds: Uygulama/pencere değişimi debounce süresi.
     ///   - gitRefreshSeconds: Açık projenin git durumunun tazelenme aralığı.
@@ -130,6 +140,7 @@ public final class ContextEngine {
     /// Git durumunu hemen tazeler (örneğin bir commit sonrası).
     public func refreshGitNow() async {
         await git.invalidate(current.project?.root)
+        gitUnchangedStreak = 0
         await refreshGit()
     }
 
@@ -218,20 +229,51 @@ public final class ContextEngine {
                 guard let interval = self?.gitRefreshInterval else { return }
                 try? await Task.sleep(for: interval)
                 guard !Task.isCancelled, let self else { return }
-                await self.refreshGit()
+                await self.refreshGitIfNeeded()
             }
         }
     }
 
-    private func refreshGit() async {
-        guard var project = current.project else { return }
+    /// Döngünün bir turu. `git status` her turda çalıştırılmaz: git dizini
+    /// değişmediyse ve son turlar aynı sonucu verdiyse aralık 5 sn'den 15 sn'ye
+    /// kadar seyreltilir. Proje değişince, git dizini değişince ya da sonuç
+    /// değişince yeniden 5 sn'ye dönülür. Çalışma ağacındaki düzenlemeler git
+    /// dizinine yansımaz; onlar en geç seyreltilmiş aralıkta görünür.
+    private func refreshGitIfNeeded() async {
+        guard let root = current.project?.root else { return }
+        if root != lastGitRoot {
+            lastGitRoot = root
+            lastGitFingerprint = nil
+            gitUnchangedStreak = 0
+        }
+
+        let fingerprint = await git.fingerprint(for: root)
+        let multiplier = min(gitUnchangedStreak + 1, Self.maximumGitBackoffMultiplier)
+        let due = ContinuousClock.now - lastGitRefreshAt >= gitRefreshInterval * multiplier
+        let gitDirectoryChanged = fingerprint == nil || fingerprint != lastGitFingerprint
+        guard due || gitDirectoryChanged else { return }
+        lastGitFingerprint = fingerprint
+
+        let changed = await refreshGit()
+        gitUnchangedStreak = changed || gitDirectoryChanged ? 0 : gitUnchangedStreak + 1
+    }
+
+    /// - Returns: Git durumu bir öncekinden farklı mı?
+    @discardableResult
+    private func refreshGit() async -> Bool {
+        lastGitRefreshAt = .now
+        guard var project = current.project else { return false }
+        let previous = project.git
         let status = await git.snapshot(for: project.root)
         project.git = status.map(Self.gitStatus(from:))
+        // Beklerken proje değiştiyse eski deponun sonucu yayımlanmaz.
+        guard current.project?.root == project.root else { return false }
 
         var updated = current
         updated.project = project
         updated.resolvedAt = .now
         publish(updated, source: nil)
+        return project.git != previous
     }
 
     // MARK: - Yayın

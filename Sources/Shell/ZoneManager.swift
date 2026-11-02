@@ -198,15 +198,22 @@ public final class ZoneManager {
     ///
     /// Uyanışta kendiliğinden çağrılır; menü çubuğundaki "Kenar Panellerini Yenile"
     /// de buraya iner. İzleme hiç başlamamışsa (izin yoktu) yeniden başlatmayı dener.
-    public func restart() {
+    /// - Parameter closingPanels: `false` ise açık paneller yerinde kalır. Uyanış
+    ///   böyle çağırır: uykuya girerken her şey zaten kapatıldı; uyanıştan sonra
+    ///   (kilit açılışı ayrı bir uyanış sayılır, 2 sn'lik ikinci kurulum da var)
+    ///   kapatmak, kullanıcının o arada açtığı paneli elinden alıyordu.
+    public func restart(closingPanels: Bool = true) {
         guard isActive else {
             start()
             return
         }
         removeMonitors()
+        let before = topology.layouts
         topology.rebuild()
-        apply(state.reset())
-        lastScreen = topology.activeLayout
+        if closingPanels || topology.layouts != before {
+            apply(state.reset())
+            lastScreen = topology.activeLayout
+        }
         installMonitors()
         PerchLog.shell.info("Kenar izleme yeniden kuruldu")
     }
@@ -225,13 +232,13 @@ public final class ZoneManager {
         // AppKit onları hâlâ geçerli sanıyor. Gizli olanlar bırakılır, ilk
         // açılışta tertemiz yeniden kurulur.
         presenter.recycleHiddenWindows()
-        restart()
+        restart(closingPanels: false)
         wake = WakeReport(at: clock())
         wakeRetryTask?.cancel()
         wakeRetryTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled, let self else { return }
-            self.restart()
+            self.restart(closingPanels: false)
             try? await Task.sleep(for: .seconds(28))
             guard !Task.isCancelled else { return }
             self.reportWake()
@@ -278,22 +285,22 @@ public final class ZoneManager {
 
     /// Bir zone'u imleçsiz açar (kısayol veya komut paleti).
     public func open(_ zone: Zone) {
+        followPointerScreen()
         apply(state.open(zone, at: clock()))
     }
 
     /// Zone'u pinli açar ama panel klavye odağını almaz. Modül kendiliğinden
     /// bir şey gösterirken (izin isteği) kullanıcının yazdığı yerden tuş çalınmaz.
     public func openQuietly(_ zone: Zone) {
-        quietZones.insert(zone)
-        apply(state.open(zone, at: clock()))
-        quietZones.remove(zone)
-        awaitingFocus.insert(zone)
+        followPointerScreen()
+        apply(state.open(zone, at: clock()), takesFocus: false)
     }
 
-    /// `openQuietly` sürerken uygulanan değişimlerde panel key yapılmaz.
-    private var quietZones: Set<Zone> = []
-    /// Sessiz açılmış, henüz odak almamış paneller. İmleç panelin üstüne gelince
-    /// (kullanıcı ilgileniyor) odak verilir; kısayollar (⌘↩) o andan itibaren çalışır.
+    /// Odak almadan açılmış paneller (hover, modül isteği). İmleç panelin üstüne
+    /// gelince (kullanıcı ilgileniyor) odak verilir; kısayollar (⌘↩) ve metin
+    /// alanları o andan itibaren çalışır. Hover'la açılan panel önceden hemen key
+    /// oluyordu: menü çubuğunun köşesinde bir an duran imleç, kullanıcının
+    /// editörüne yazdığı tuşları panele çekiyordu.
     private var awaitingFocus: Set<Zone> = []
 
     /// Zone açıksa kapatır, kapalıysa açar.
@@ -311,7 +318,8 @@ public final class ZoneManager {
 
     /// Bir zone'u pinlemeden gösterir; imleç gelmezse `revealHoldDuration` sonra kapanır.
     public func reveal(_ zone: Zone) {
-        apply(state.reveal(zone, at: clock(), holdFor: revealHoldDuration))
+        followPointerScreen()
+        apply(state.reveal(zone, at: clock(), holdFor: revealHoldDuration), takesFocus: false)
     }
 
     /// Tek bir zone'u kapatır (modülün kapatma isteği).
@@ -472,6 +480,8 @@ public final class ZoneManager {
         if proximityTimer == nil, isNearEdge(point) { wake?.heartbeatPolls += 1 }
         updateProximityPolling(for: point)
 
+        // Sürüklerken monitörün dinlediği olaylar (`mouseMoved`) gelmez; sessizlik ölüm değil.
+        guard NSEvent.pressedMouseButtons == 0 else { return }
         guard clock() - lastEventAt > silenceTolerance, !isEventBlindSpot(point) else { return }
         PerchLog.shell.notice("Fare monitörü sustu — kenar izleme yeniden kuruluyor")
         wake?.reinstalls += 1
@@ -596,7 +606,10 @@ public final class ZoneManager {
     /// - Returns: `true` ise olay yutulur.
     private func handleKeyDown(_ event: NSEvent) -> Bool {
         guard event.keyCode == 53 else { return false }
-        if let window = event.window, let zone = presenter.zone(of: window) {
+        if let window = event.window {
+            // Panel değilse (komut paleti, Ayarlar) Escape o pencerenindir; yutulursa
+            // palet bir panel açıkken kapanamıyordu.
+            guard let zone = presenter.zone(of: window) else { return false }
             dismiss(zone)
             return true
         }
@@ -612,12 +625,21 @@ public final class ZoneManager {
         updateProximityPolling(for: point)
 
         var zone: Zone?
-        if let hit = topology.hitTest(point) {
+        if let over = presenter.zone(containing: point), phase(for: over).isOpen,
+           topology.hitTest(point)?.zone != over {
+            // Açık panelin üstündeki imleç o paneldedir; panelin altında kalan
+            // başka bir zone'un tetik şeridi (köşe paneli kenar ortasına uzanır)
+            // ikinci bir paneli açmasın.
+            zone = over
+            if let awaiting = awaitingFocus.remove(over) { presenter.focus(awaiting) }
+        } else if let hit = topology.hitTest(point) {
             zone = hit.zone
             lastScreen = hit.screen
         } else {
-            // Açık bir panelin üstündeyken zone'dan çıkmış sayılmayız.
-            zone = presenter.zone(containing: point)
+            // Açık bir panelin (ya da peek şeridinin) üstündeyken zone'dan çıkmış
+            // sayılmayız. Şerit sayılmazken, peek görününce ona doğru 6 pt'den
+            // fazla kayan imleç zone'dan düşüyor ve panel hiç açılmıyordu.
+            zone = presenter.zone(containing: point, includingPeek: true)
             if let zone, awaitingFocus.remove(zone) != nil {
                 presenter.focus(zone)
             }
@@ -629,10 +651,11 @@ public final class ZoneManager {
             return
         }
 
+        presenter.updatePointerPassthrough(at: point)
         if zone != state.currentZone {
             PerchLog.shell.debug("Zone: \(zone?.id ?? "yok", privacy: .public) (\(Int(point.x), privacy: .public),\(Int(point.y), privacy: .public))")
         }
-        apply(state.pointerMoved(to: point, zone: zone, at: now))
+        apply(state.pointerMoved(to: point, zone: zone, at: now), takesFocus: false)
     }
 
     /// Tıklama kuralları (popover dili):
@@ -645,6 +668,11 @@ public final class ZoneManager {
 
         if let hit = topology.hitTest(point) {
             lastScreen = hit.screen
+            // Menü çubuğundaki tıklama (Apple menüsü, saat, Denetim Merkezi) o
+            // uygulamanındır; köşe zone'u menü çubuğunun en üst şeridine taştığı
+            // için menü açılırken bir de Perch paneli sabitleniyordu. Notch'ta
+            // menü öğesi yok, orada tıklama pinler.
+            guard !isMenuBarItemArea(point, on: hit.screen) else { return }
             apply(state.clicked(in: hit.zone, at: now, allowsUnpin: true))
             return
         }
@@ -657,9 +685,16 @@ public final class ZoneManager {
         dismissUnpinned()
     }
 
+    private func isMenuBarItemArea(_ point: CGPoint, on layout: ScreenLayout) -> Bool {
+        guard point.y >= layout.frame.maxY - layout.topInset else { return false }
+        return !(layout.notchRect?.containsIncludingTop(point) ?? false)
+    }
+
     // MARK: - Uygulama
 
-    private func apply(_ outcome: ZoneHoverOutcome) {
+    /// - Parameter takesFocus: `false` ise açılan panel klavye odağını hemen almaz;
+    ///   imleç üstüne gelince alır (bkz. `awaitingFocus`).
+    private func apply(_ outcome: ZoneHoverOutcome, takesFocus: Bool = true) {
         for change in outcome.changes {
             let module = registry.module(for: change.zone)
             let wasOpen = phases[change.zone, default: .hidden].isOpen
@@ -675,7 +710,9 @@ public final class ZoneManager {
                 module?.panelWillDisappear()
             }
 
-            presenter.apply(change.phase, to: change.zone, module: module, on: currentScreen, takesFocus: !quietZones.contains(change.zone))
+            if change.phase.isOpen, !takesFocus, !wasOpen { awaitingFocus.insert(change.zone) }
+            if change.phase.isOpen, takesFocus { awaitingFocus.remove(change.zone) }
+            presenter.apply(change.phase, to: change.zone, module: module, on: currentScreen, takesFocus: takesFocus)
             PerchLog.shell.debug("Faz: \(change.zone.id, privacy: .public) → \(String(describing: change.phase), privacy: .public)")
         }
         if !outcome.changes.isEmpty {
@@ -683,6 +720,13 @@ public final class ZoneManager {
         }
         schedule(outcome.nextDeadline)
         updateEngagementActivity()
+    }
+
+    /// İmleçsiz açılışlar (kısayol, palet, modül isteği) imlecin bulunduğu ekranda
+    /// olsun; yoksa en son bir zone'a değilen ekranda açılıyordu.
+    private func followPointerScreen() {
+        guard let layout = topology.layout(containing: NSEvent.mouseLocation) else { return }
+        lastScreen = layout
     }
 
     /// Panellerin açılacağı ekran: imlecin en son değdiği ekranın güncel hâli.
@@ -700,7 +744,7 @@ public final class ZoneManager {
                 guard let self else { return }
                 let late = Int((self.clock() - deadline) * 1000)
                 if late > 50 { PerchLog.shell.debug("Zamanlayıcı \(late, privacy: .public) ms geç attı") }
-                self.apply(self.state.advance(to: self.clock()))
+                self.apply(self.state.advance(to: self.clock()), takesFocus: false)
             }
         }
         // `.common` modu: menü veya kaydırma sürerken de tik atmalı.
@@ -720,5 +764,12 @@ public final class ZoneManager {
             self?.registry.module(for: zone)
         }
         lastScreen = topology.activeLayout
+    }
+}
+
+private extension CGRect {
+    /// Üst kenarı da içeri sayar: imleç ekranın en üst satırındayken `y == maxY`.
+    func containsIncludingTop(_ point: CGPoint) -> Bool {
+        point.x >= minX && point.x < maxX && point.y >= minY && point.y <= maxY
     }
 }

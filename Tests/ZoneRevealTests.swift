@@ -93,6 +93,60 @@ nonisolated final class ZoneRevealTests: XCTestCase {
         XCTAssertEqual(state.phase(for: zone), .hidden)
         XCTAssertTrue(state.isQuiescent)
     }
+
+    /// Escape'ten sonra fare kıpırdamazsa panel hareketsizlik kuralıyla geri
+    /// açılmamalı; imleç çıkıp yeniden girince normal davranış döner.
+    @MainActor
+    func testDismissWhileHoveredStaysClosedUntilPointerLeaves() {
+        var state = ZoneHoverState()
+        let t = ZoneHoverTuning.default
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 600), zone: nil, at: 0.9)
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 950), zone: zone, at: 1.0)
+        _ = state.advance(to: 2)
+        XCTAssertEqual(state.phase(for: zone), .expanded)
+
+        let dismissed = state.dismiss(zone, at: 3)
+        XCTAssertNil(dismissed.nextDeadline)
+        _ = state.advance(to: 10)
+        XCTAssertEqual(state.phase(for: zone), .hidden)
+        // Zone içinde kıpırdamak da açmaz.
+        _ = state.pointerMoved(to: CGPoint(x: 740, y: 950), zone: zone, at: 11)
+        _ = state.advance(to: 12)
+        XCTAssertEqual(state.phase(for: zone), .hidden)
+
+        // Çık ve yavaşça yeniden gir: açılır.
+        _ = state.pointerMoved(to: CGPoint(x: 740, y: 600), zone: nil, at: 13)
+        _ = state.pointerMoved(to: CGPoint(x: 740, y: 950), zone: zone, at: 14)
+        _ = state.advance(to: 14 + t.peekDelay + t.expandDelay + t.velocityWindow + 0.01)
+        XCTAssertEqual(state.phase(for: zone), .expanded)
+    }
+
+    /// Kullanıcı bir panelin içindeyken başka modülün kendiliğinden açılması o
+    /// paneli kapatmamalı (Oturum'da Başla → Notlar açılıp Oturum kayboluyordu).
+    @MainActor
+    func testRevealDoesNotStealHoveredPanel() {
+        var state = ZoneHoverState()
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 600), zone: nil, at: 0.9)
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 950), zone: zone, at: 1.0)
+        _ = state.advance(to: 2)
+        XCTAssertEqual(state.phase(for: zone), .expanded)
+
+        let outcome = state.reveal(other, at: 3, holdFor: 8)
+        XCTAssertTrue(outcome.changes.isEmpty)
+        XCTAssertEqual(state.phase(for: zone), .expanded)
+        XCTAssertEqual(state.phase(for: other), .hidden)
+    }
+
+    @MainActor
+    func testDismissUnpinnedWhileHoveredDoesNotBounceBack() {
+        var state = ZoneHoverState()
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 600), zone: nil, at: 0.9)
+        _ = state.pointerMoved(to: CGPoint(x: 735, y: 950), zone: zone, at: 1.0)
+        _ = state.advance(to: 2)
+        _ = state.dismissUnpinned(at: 3)
+        _ = state.advance(to: 10)
+        XCTAssertEqual(state.phase(for: zone), .hidden)
+    }
 }
 
 /// Kenara fırlatma: hızlı giriş sayaç kurmaz, ama imleç kenarda durunca kurulur.

@@ -648,3 +648,100 @@ nonisolated final class ProviderParsingTests: XCTestCase {
         return url
     }
 }
+
+// MARK: - Süreç ve dosya izleme
+
+/// `ProviderIO` süreç yardımcıları ve `AgentFileWatcher`. Yalnız geçici
+/// dizinlere ve sistem araçlarına (`/bin/sh`) dokunur.
+nonisolated final class ProviderIOTests: XCTestCase {
+
+    func testRunDrainsOutputLargerThanPipeBuffer() async throws {
+        let started = Date()
+        let result = try await ProviderIO.run(
+            URL(fileURLWithPath: "/bin/sh"),
+            arguments: ["-c", "head -c 300000 /dev/zero; head -c 100000 /dev/zero 1>&2"],
+            timeout: 5
+        )
+        XCTAssertEqual(result.status, 0)
+        XCTAssertEqual(result.standardOutput.count, 300_000)
+        XCTAssertEqual(result.standardError.count, 100_000)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 3, "64 KB'ı aşan çıktı zaman aşımına kadar kilitlenmemeli")
+    }
+
+    func testAwaitResultGivesUpAtDeadlineEvenIfTaskIgnoresCancellation() async throws {
+        let work = Task.detached { () throws -> Int in
+            usleep(800_000)
+            return 1
+        }
+        let started = Date()
+        do {
+            _ = try await ProviderIO.awaitResult(of: work, deadline: 0.1)
+            XCTFail("Zaman aşımı bekleniyordu")
+        } catch ProviderError.timedOut {}
+        XCTAssertLessThan(Date().timeIntervalSince(started), 0.6)
+
+        let quick = Task.detached { () throws -> Int in 7 }
+        let value = try await ProviderIO.awaitResult(of: quick, deadline: 5)
+        XCTAssertEqual(value, 7)
+    }
+
+    func testWatcherStartsWatchingDirectoryCreatedLater() throws {
+        let root = try makeTemporaryDirectory()
+        let missing = root.appendingPathComponent("sessions", isDirectory: true)
+        let fired = expectation(description: "beliren dizin bildirildi")
+        fired.assertForOverFulfill = false
+        let watcher = AgentFileWatcher(paths: [missing.path], debounce: 0.1, maxWait: 0.3, recheckInterval: 0.2) { paths in
+            if paths.contains(where: { $0.hasSuffix("/sessions") || $0.contains("/sessions/") }) { fired.fulfill() }
+        }
+        watcher.start()
+        defer { watcher.stop() }
+        XCTAssertTrue(watcher.paths.isEmpty)
+
+        try FileManager.default.createDirectory(at: missing, withIntermediateDirectories: true)
+        wait(for: [fired], timeout: 5)
+        XCTAssertEqual(watcher.paths, [missing.path])
+    }
+
+    func testWatcherFiresDuringContinuousWrites() throws {
+        let root = try makeTemporaryDirectory()
+        let file = root.appendingPathComponent("kayit.jsonl")
+        try Data().write(to: file)
+        let fired = expectation(description: "sürekli yazımda bildirim")
+        fired.assertForOverFulfill = false
+        let watcher = AgentFileWatcher(paths: [root.path], debounce: 0.5, maxWait: 1) { _ in fired.fulfill() }
+        watcher.start()
+        defer { watcher.stop() }
+
+        // Yazım `debounce`'tan sık ve testten uzun sürer: yalnız sondan erteleme
+        // hiç tetiklenmezdi.
+        let writing = WriteLoop()
+        DispatchQueue.global().async {
+            let deadline = Date().addingTimeInterval(6)
+            while Date() < deadline, !writing.stopped {
+                if let handle = try? FileHandle(forWritingTo: file) {
+                    handle.seekToEndOfFile()
+                    handle.write(Data("{}\n".utf8))
+                    try? handle.close()
+                }
+                usleep(100_000)
+            }
+        }
+        defer { writing.stop() }
+        wait(for: [fired], timeout: 4)
+    }
+
+    private func makeTemporaryDirectory() throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("perch-io-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+}
+
+nonisolated private final class WriteLoop: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var stopped: Bool { lock.lock(); defer { lock.unlock() }; return flag }
+    func stop() { lock.lock(); flag = true; lock.unlock() }
+}

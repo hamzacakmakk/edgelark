@@ -41,7 +41,7 @@ public final class SessionPreferences {
             Keys.focusShortcutName: "",
             Keys.focusEndShortcutName: "",
             Keys.musicEnabled: false,
-            Keys.opensNotes: true,
+            Keys.opensNotes: false,
             Keys.notifyOnPlannedEnd: true,
             Keys.playSound: false,
             Keys.lastPlannedMinutes: 25,
@@ -79,7 +79,9 @@ public final class SessionPreferences {
         set { withMutation(keyPath: \.musicEnabled) { defaults.set(newValue, forKey: Keys.musicEnabled) } }
     }
 
-    /// Oturum başlarken Notlar panelini aç. Varsayılan: **açık**.
+    /// Oturum başlarken Notlar panelini aç. Varsayılan: **kapalı** — Başla'ya
+    /// basınca basılan panelin kapanıp ekranın başka yerinde Notlar'ın açılması
+    /// hata gibi görünüyordu.
     public var opensNotes: Bool {
         get { access(keyPath: \.opensNotes); return defaults.bool(forKey: Keys.opensNotes) }
         set { withMutation(keyPath: \.opensNotes) { defaults.set(newValue, forKey: Keys.opensNotes) } }

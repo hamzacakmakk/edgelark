@@ -201,6 +201,11 @@ nonisolated public struct ScreenshotVerifier: Sendable {
 /// `.Ekran Resmi…` dosyası) ve izleme başlamadan önce oluşmuş dosyalar atlanır.
 /// Kullanıcı kayıt klasörünü değiştirirse (⌘⇧5) bir sonraki denetimde izleme
 /// yeni klasöre taşınır.
+///
+/// Olay başına klasör listesi MainActor dışında alınır (Masaüstü binlerce dosya
+/// taşıyabilir); aynı anda tek tarama yürür, arada gelen olaylar bir sonraki
+/// taramaya katılır. Klasörün kendisi silinir ya da taşınırsa (`delete`/`rename`)
+/// izleme aynı yolda yeniden kurulur; o an açılamazsa konum denetimi yeniden dener.
 @MainActor
 public final class ScreenshotWatcher {
     /// Doğrulanmış yeni ekran görüntüsü.
@@ -221,6 +226,9 @@ public final class ScreenshotWatcher {
     private var startedAt = Date.distantPast
     private var locationTask: Task<Void, Never>?
     private var verifyTasks: [String: Task<Void, Never>] = [:]
+    private var scanTask: Task<Void, Never>?
+    private var rescanRequested = false
+    private var rearmTask: Task<Void, Never>?
 
     nonisolated private static let logger = Logger(subsystem: "com.hamzacakmak.perch", category: "shelf")
 
@@ -264,49 +272,92 @@ public final class ScreenshotWatcher {
         verifyTasks.values.forEach { $0.cancel() }
         verifyTasks = [:]
         inFlight = []
+        cancelScan()
+        rearmTask?.cancel()
+        rearmTask = nil
         source?.cancel()
         source = nil
         directory = nil
     }
 
-    /// Kayıt klasörü değiştiyse izlemeyi yeni klasöre taşır.
+    /// Kayıt klasörü değiştiyse izlemeyi yeni klasöre taşır. Klasör aynı ama
+    /// izleme kaynağı yoksa (klasör silinmiş ya da açılamamıştı) yeniden kurar.
     public func checkLocation() {
         let current = resolveDirectory().standardizedFileURL
-        guard current != directory else { return }
+        if current == directory {
+            if source == nil, rearm(current) { scan() }
+            return
+        }
         source?.cancel()
         source = nil
+        cancelScan()
         watch(current)
     }
 
     /// Klasörü şimdi tarar (olay kaçtıysa ya da testte elle tetiklemek için).
+    /// Liste arka planda alınır; sonuç gelince yeni dosyalar doğrulamaya girer.
     public func scan() {
         guard let directory else { return }
-        let names = Self.visibleNames(in: directory)
-        let added = names.subtracting(known)
-        known = names
-        for name in added.sorted() {
-            consider(directory.appending(path: name, directoryHint: .notDirectory))
+        guard scanTask == nil else {
+            rescanRequested = true
+            return
+        }
+        rescanRequested = false
+        scanTask = Task { [weak self] in
+            let names = await Task.detached(priority: .utility) {
+                ScreenshotWatcher.visibleNames(in: directory)
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            self.scanTask = nil
+            // Bu arada izlenen klasör değiştiyse eski liste işlenmez.
+            guard self.directory == directory else { return }
+            let added = names.subtracting(self.known)
+            self.known = names
+            for name in added.sorted() {
+                self.consider(directory.appending(path: name, directoryHint: .notDirectory))
+            }
+            if self.rescanRequested { self.scan() }
         }
     }
 
     // MARK: İç
 
+    private func cancelScan() {
+        scanTask?.cancel()
+        scanTask = nil
+        rescanRequested = false
+    }
+
     private func watch(_ url: URL) {
         directory = url
+        // Başlangıç listesi senkron: izleme kurulmadan önce var olan dosyalar
+        // "yeni" sayılmasın. Yalnız başlangıçta ve klasör değişince alınır.
         known = Self.visibleNames(in: url)
+        rearm(url)
+    }
+
+    /// Klasöre `DispatchSource` bağlar. Açılamazsa `false`; konum denetimi yeniden dener.
+    @discardableResult
+    private func rearm(_ url: URL) -> Bool {
         let descriptor = open(url.path, O_EVTONLY)
         guard descriptor >= 0 else {
             Self.logger.error("Ekran görüntüsü klasörü açılamadı: \(url.path, privacy: .public)")
-            return
+            return false
         }
         let source = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: descriptor,
             eventMask: [.write, .rename, .delete],
             queue: .main
         )
+        // Kaynağı tutan döngü `cancel()` ile kırılır (iptal işleyicileri bırakır).
         source.setEventHandler { [weak self] in
+            let events = source.data
             MainActor.assumeIsolated {
-                self?.scan()
+                if events.contains(.delete) || events.contains(.rename) {
+                    self?.directoryReplaced()
+                } else {
+                    self?.scan()
+                }
             }
         }
         source.setCancelHandler {
@@ -314,6 +365,23 @@ public final class ScreenshotWatcher {
         }
         self.source = source
         source.resume()
+        return true
+    }
+
+    /// İzlenen klasörün kendisi silindi ya da taşındı: kaynak artık ölü bir
+    /// düğümü izliyor. Kısa bir süre sonra aynı yolda yeniden kurulur (klasör
+    /// geri oluşturulmuş olabilir); olmazsa konum denetimi devralır.
+    private func directoryReplaced() {
+        source?.cancel()
+        source = nil
+        rearmTask?.cancel()
+        rearmTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, !Task.isCancelled else { return }
+            self.rearmTask = nil
+            guard self.source == nil else { return }
+            self.checkLocation()
+        }
     }
 
     private func consider(_ url: URL) {

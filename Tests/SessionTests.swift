@@ -531,6 +531,81 @@ nonisolated final class GitCommitWatcherTests: XCTestCase {
         XCTAssertEqual(box.subjects, ["yeni"])
     }
 
+    /// `reflog expire` gibi dosyayı yeniden yazıp yerine taşıyan işlemden sonra
+    /// eski satırlar yeniden bildirilmez; yeni dosyaya eklenen satır bildirilir.
+    func testRewrittenLogDoesNotReplayHistory() throws {
+        let directory = try SessionTemporaryDirectory()
+        let logs = directory.url.appending(path: ".git/logs", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+        let head = logs.appending(path: "HEAD")
+        let history = (1...5).map { "aaaaaaa bbbbbbb A <a@b> \($0) +0000\tcommit: eski \($0)\n" }.joined()
+        try Data(history.utf8).write(to: head)
+
+        let expectation = expectation(description: "yeni commit bildirildi")
+        expectation.assertForOverFulfill = false
+        let box = SubjectsBox()
+        let watcher = try XCTUnwrap(GitCommitWatcher(projectRoot: directory.url) { entries in
+            box.append(entries.map(\.subject))
+            if entries.contains(where: { $0.subject == "yeni" }) { expectation.fulfill() }
+        })
+        XCTAssertTrue(watcher.start())
+        defer { watcher.stop() }
+
+        // Kilit dosyasına yaz, üstüne taşı (git'in yaptığı gibi): olay `delete`/`rename`.
+        let lock = logs.appending(path: "HEAD.lock")
+        try Data(history.utf8).write(to: lock)
+        XCTAssertEqual(rename(lock.path, head.path), 0)
+
+        // Yeniden açılmayı bekle, sonra yeni satır ekle.
+        Thread.sleep(forTimeInterval: 1.0)
+        let handle = try FileHandle(forWritingTo: head)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("bbbbbbb ccccccc A <a@b> 9 +0000\tcommit: yeni\n".utf8))
+        try handle.close()
+
+        wait(for: [expectation], timeout: 5)
+        XCTAssertEqual(box.subjects, ["yeni"])
+    }
+
+    func testReopenBackoffDoublesAndCaps() {
+        XCTAssertEqual(GitCommitWatcher.nextReopenDelay(after: 0.5), 1)
+        XCTAssertEqual(GitCommitWatcher.nextReopenDelay(after: 1), 2)
+        XCTAssertEqual(GitCommitWatcher.nextReopenDelay(after: 20), GitCommitWatcher.reopenMaximumDelay)
+        XCTAssertEqual(GitCommitWatcher.nextReopenDelay(after: 30), GitCommitWatcher.reopenMaximumDelay)
+    }
+
+    /// Dosya bir süre yoksa izleme vazgeçmez; geri gelince yeniden kurulur.
+    func testReopensAfterLogMissingForAWhile() throws {
+        let directory = try SessionTemporaryDirectory()
+        let logs = directory.url.appending(path: ".git/logs", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+        let head = logs.appending(path: "HEAD")
+        try Data("aaaaaaa bbbbbbb A <a@b> 1 +0000\tcommit: eski\n".utf8).write(to: head)
+
+        let expectation = expectation(description: "geri gelen dosyadaki commit bildirildi")
+        expectation.assertForOverFulfill = false
+        let box = SubjectsBox()
+        let watcher = try XCTUnwrap(GitCommitWatcher(projectRoot: directory.url) { entries in
+            box.append(entries.map(\.subject))
+            expectation.fulfill()
+        })
+        XCTAssertTrue(watcher.start())
+        defer { watcher.stop() }
+
+        try FileManager.default.removeItem(at: head)
+        // 0,5 sn'lik ilk deneme dosyayı bulamaz; 1 sn sonraki deneme bulur.
+        Thread.sleep(forTimeInterval: 0.8)
+        try Data().write(to: head)
+        Thread.sleep(forTimeInterval: 1.5)
+        let handle = try FileHandle(forWritingTo: head)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("bbbbbbb ccccccc A <a@b> 2 +0000\tcommit: döndü\n".utf8))
+        try handle.close()
+
+        wait(for: [expectation], timeout: 5)
+        XCTAssertEqual(box.subjects, ["döndü"])
+    }
+
     func testStartFailsWhenLogMissing() throws {
         let directory = try SessionTemporaryDirectory()
         try FileManager.default.createDirectory(

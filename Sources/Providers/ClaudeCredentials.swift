@@ -81,28 +81,15 @@ nonisolated public struct SystemKeychain: KeychainReading {
     public func readNewestGenericPassword(services: [String], interactive: Bool) -> KeychainReadOutcome {
         guard let match = Self.newestMatch(services: services) else { return .notFound }
 
-        var query: [CFString: Any] = [
+        let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecValuePersistentRef: match.persistentRef,
             kSecReturnData: true,
             kSecMatchLimit: kSecMatchLimitOne,
         ]
 
-        Self.interactionLock.lock()
-        defer { Self.interactionLock.unlock() }
-
-        var wasAllowed: DarwinBoolean = true
-        if !interactive {
-            // Eski (dosya tabanlı) öğeler `kSecUseAuthenticationUIFail`'i yok
-            // sayar; süreç genelindeki anahtar onları da kapsar. İkisi birlikte.
-            SecKeychainGetUserInteractionAllowed(&wasAllowed)
-            SecKeychainSetUserInteractionAllowed(false)
-            query[kSecUseAuthenticationUI] = kSecUseAuthenticationUIFail
-        }
-        defer { if !interactive { SecKeychainSetUserInteractionAllowed(wasAllowed.boolValue) } }
-
         var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        let status = Self.copyMatching(query, interactive: interactive, result: &result)
 
         switch status {
         case errSecSuccess:
@@ -111,6 +98,14 @@ nonisolated public struct SystemKeychain: KeychainReading {
         case errSecItemNotFound:
             return .notFound
         case errSecAuthFailed, errSecUserCanceled, errSecInteractionNotAllowed:
+            // Kilitli anahtar zinciri (uyanış sonrası, ekran kilidi) bir ret
+            // değildir: kullanıcı kilidi açınca bir sonraki yoklama okur. Bu
+            // durumda `security` aracı da kilit diyaloğunu bekleyip asılı kalır.
+            if !interactive, Self.isDefaultKeychainLocked() {
+                return .transient(status)
+            }
+            // Kurtarma etkileşim kilidinin **dışında**: araç asılı kalsa bile
+            // başka bir okuyucu (ör. kullanıcının diyalog isteği) beklemez.
             if !interactive, rescueWithSecurityTool, let account = match.account,
                let rescued = Self.readViaSecurityTool(service: match.service, account: account) {
                 return .found(rescued, modifiedAt: match.modifiedAt)
@@ -185,7 +180,41 @@ nonisolated public struct SystemKeychain: KeychainReading {
             .max { ($0.modifiedAt ?? .distantPast) < ($1.modifiedAt ?? .distantPast) }
     }
 
+    /// `SecItemCopyMatching`, etkileşim anahtarı istenen konumdayken. Kilit
+    /// yalnız bu çağrıyı kapsar; ne `security` aracı ne başka bir bekleme
+    /// kilit tutulurken yapılır.
+    private static func copyMatching(_ query: [CFString: Any], interactive: Bool, result: inout CFTypeRef?) -> OSStatus {
+        var query = query
+        interactionLock.lock()
+        defer { interactionLock.unlock() }
+
+        var wasAllowed: DarwinBoolean = true
+        if !interactive {
+            // Eski (dosya tabanlı) öğeler `kSecUseAuthenticationUIFail`'i yok
+            // sayar; süreç genelindeki anahtar onları da kapsar. İkisi birlikte.
+            SecKeychainGetUserInteractionAllowed(&wasAllowed)
+            SecKeychainSetUserInteractionAllowed(false)
+            query[kSecUseAuthenticationUI] = kSecUseAuthenticationUIFail
+        }
+        defer { if !interactive { SecKeychainSetUserInteractionAllowed(wasAllowed.boolValue) } }
+
+        return SecItemCopyMatching(query as CFDictionary, &result)
+    }
+
+    /// Varsayılan anahtar zinciri kilitli mi? Durum okunamazsa `false` —
+    /// emin olmadığımız yerde eski davranış (kurtarma denemesi) sürer.
+    private static func isDefaultKeychainLocked() -> Bool {
+        var status: SecKeychainStatus = 0
+        guard SecKeychainGetStatus(nil, &status) == errSecSuccess else { return false }
+        return status & SecKeychainStatus(kSecUnlockStateStatus) == 0
+    }
+
     // MARK: `security` aracı
+
+    /// `security` aracının en uzun çalışma süresi. Sağlıklı bir okuma
+    /// milisaniyeler sürer; kilitli zincirde araç kilit diyaloğunu sonsuza dek
+    /// bekleyebiliyor ve o sürede tüm Claude yoklaması donuyordu.
+    public static let securityToolTimeout: TimeInterval = 3
 
     /// `/usr/bin/security find-generic-password -w` — Apple imzalıdır ve öğeyi
     /// yazan araçla aynı bölüm listesindedir; diyalog çıkarmadan okur.
@@ -198,18 +227,50 @@ nonisolated public struct SystemKeychain: KeychainReading {
         tool.standardOutput = out
         tool.standardError = FileHandle.nullDevice
         tool.standardInput = FileHandle.nullDevice
+        let exited = DispatchSemaphore(value: 0)
+        tool.terminationHandler = { _ in exited.signal() }
         do {
             try tool.run()
         } catch {
             return nil
         }
-        // Boru dolmadan önce boşalt; aksi hâlde `waitUntilExit` kilitlenir.
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        tool.waitUntilExit()
-        guard tool.terminationStatus == 0 else { return nil }
+        // Boru ayrı kuyrukta boşaltılır: dolarsa araç yazamaz ve çıkamaz.
+        let output = SecurityToolOutput()
+        DispatchQueue.global(qos: .utility).async {
+            output.store(out.fileHandleForReading.readDataToEndOfFile())
+        }
+        guard exited.wait(timeout: .now() + securityToolTimeout) == .success else {
+            tool.terminate()
+            if exited.wait(timeout: .now() + 0.5) == .timedOut {
+                kill(tool.processIdentifier, SIGKILL)
+            }
+            return nil
+        }
+        guard tool.terminationStatus == 0, let data = output.wait(seconds: 1) else { return nil }
         var trimmed = data
         while trimmed.last == 0x0A || trimmed.last == 0x0D { trimmed.removeLast() }
         return trimmed.isEmpty ? nil : trimmed
+    }
+}
+
+/// `security` aracının çıktısını okuma kuyruğundan çağırana taşır.
+nonisolated private final class SecurityToolOutput: @unchecked Sendable {
+    private let lock = NSLock()
+    private let ready = DispatchSemaphore(value: 0)
+    private var data: Data?
+
+    func store(_ data: Data) {
+        lock.lock()
+        self.data = data
+        lock.unlock()
+        ready.signal()
+    }
+
+    /// Okuma verilen süre içinde biterse çıktı; bitmezse `nil`.
+    func wait(seconds: TimeInterval) -> Data? {
+        guard ready.wait(timeout: .now() + seconds) == .success else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        return data
     }
 }
 

@@ -524,7 +524,95 @@ nonisolated final class OfficialQuotaTests: XCTestCase {
         XCTAssertNil(snapshot.consumptionRatio)
     }
 
+    func testLocalChangeFetchReusesRecentOfficialReading() async throws {
+        let root = try makeClaudeRoot(withRecentTranscript: false)
+        let start = Date(timeIntervalSince1970: 1_789_200_000)
+        let now = ClockBox(start)
+        let keychain = FakeKeychain([.found(Self.credentialData(expiresAt: .distantFuture), modifiedAt: nil)])
+        let provider = makeProvider(root: root, keychain: keychain, clock: { now.value })
+
+        QuotaMockURLProtocol.install { _ in .init(status: 200, body: Data(Self.usageJSON.utf8)) }
+        defer { QuotaMockURLProtocol.uninstall() }
+        let first = try await provider.fetch()
+        XCTAssertEqual(QuotaMockURLProtocol.requests.count, 1)
+
+        // Dosya izleyicisi 30 sn sonra: uca gidilmez, aynı resmî sayı taze görünür.
+        now.value = start.addingTimeInterval(30)
+        let watched = try await provider.fetch(trigger: .localChange)
+        XCTAssertEqual(QuotaMockURLProtocol.requests.count, 1, "İzleyici yoklaması uca gitmemeli")
+        XCTAssertEqual(watched.status, .ok)
+        XCTAssertEqual(watched.fidelity, .official)
+        XCTAssertEqual(watched.limits, first.limits)
+        XCTAssertEqual(watched.capturedAt, start.addingTimeInterval(30), "Yerel kısım yine de yeniden okunur")
+
+        // Zamanlayıcı ve kullanıcı uca gitmeye devam eder.
+        _ = try await provider.fetch()
+        XCTAssertEqual(QuotaMockURLProtocol.requests.count, 2)
+
+        // Son denemenin üzerinden 60 sn geçince izleyici de uca gider.
+        now.value = start.addingTimeInterval(30 + OfficialQuotaMemory.localChangeReuseWindow + 1)
+        _ = try await provider.fetch(trigger: .localChange)
+        XCTAssertEqual(QuotaMockURLProtocol.requests.count, 3)
+    }
+
+    func testLocalChangeFetchDoesNotHammerEndpointAfterFailure() async throws {
+        let root = try makeClaudeRoot(withRecentTranscript: false)
+        let start = Date(timeIntervalSince1970: 1_789_200_000)
+        let now = ClockBox(start)
+        let keychain = FakeKeychain([.found(Self.credentialData(expiresAt: .distantFuture), modifiedAt: nil)])
+        let provider = makeProvider(root: root, keychain: keychain, clock: { now.value })
+
+        QuotaMockURLProtocol.install { _ in .init(status: 503, body: Data()) }
+        defer { QuotaMockURLProtocol.uninstall() }
+        _ = try await provider.fetch()
+        now.value = start.addingTimeInterval(5)
+        let watched = try await provider.fetch(trigger: .localChange)
+        XCTAssertEqual(QuotaMockURLProtocol.requests.count, 1, "Başarısız deneme de 60 sn yeniden kullanılır")
+        guard case .error(let message) = watched.status else { return XCTFail("\(watched.status)") }
+        XCTAssertTrue(message.contains("503"))
+    }
+
     // MARK: - Mağaza kadansı
+
+    @MainActor
+    func testStorePassesWatcherTriggerToProvider() async throws {
+        let directory = try makeTemporaryDirectory()
+        let counter = CountingProvider()
+        let store = UsageStore(providers: [counter], backoff: ProviderBackoff(directory: directory), cacheDirectory: directory)
+        await store.refresh(.copilot, force: true, trigger: .localChange)
+        await store.refresh(.copilot, force: true)
+        XCTAssertEqual(counter.triggers, [.localChange, .scheduled])
+    }
+
+    @MainActor
+    func testStoreAbandonsStuckProviderAtDeadline() async throws {
+        let directory = try makeTemporaryDirectory()
+        // Senkron bir çağrıda asılı kalan (iptali duymayan) sağlayıcı.
+        let stuck = CountingProvider(blockingFor: 1.0)
+        let store = UsageStore(
+            providers: [stuck],
+            backoff: ProviderBackoff(directory: directory),
+            cacheDirectory: directory,
+            fetchDeadline: 0.2
+        )
+
+        let started = Date()
+        await store.refreshAll()
+        XCTAssertLessThan(Date().timeIntervalSince(started), 0.8, "Tur asılı sağlayıcıyı beklememeli")
+        XCTAssertNotNil(store.lastRefreshedAt)
+        guard case .error = store.snapshot(for: .copilot)?.status else {
+            return XCTFail("Zaman aşımı görünür olmalı: \(String(describing: store.snapshot(for: .copilot)?.status))")
+        }
+
+        // Asılı yoklama bitmeden ikincisi başlatılmaz.
+        await store.refresh(.copilot, force: true)
+        XCTAssertEqual(stuck.count, 1)
+
+        // Bitince sağlayıcı yeniden yoklanabilir.
+        try await Task.sleep(for: .seconds(1.2))
+        await store.refresh(.copilot, force: true)
+        XCTAssertEqual(stuck.count, 2)
+    }
 
     @MainActor
     func testStoreDefaultsToThirtySecondsAndPublishesLastRefresh() async throws {
@@ -659,14 +747,28 @@ nonisolated private final class CountingProvider: UsageProvider, @unchecked Send
     let fidelity = Fidelity.derived
     private let lock = NSLock()
     private var fetches = 0
+    private var seenTriggers: [FetchTrigger] = []
     private let delay: TimeInterval
+    private let blocking: TimeInterval
 
-    init(delay: TimeInterval = 0) { self.delay = delay }
+    /// - Parameters:
+    ///   - delay: iptal edilebilir bekleme.
+    ///   - blockingFor: iptali duymayan, iş parçacığını tutan bekleme (asılı keychain gibi).
+    init(delay: TimeInterval = 0, blockingFor blocking: TimeInterval = 0) {
+        self.delay = delay
+        self.blocking = blocking
+    }
 
     var count: Int { lock.lock(); defer { lock.unlock() }; return fetches }
+    var triggers: [FetchTrigger] { lock.lock(); defer { lock.unlock() }; return seenTriggers }
 
     func fetch() async throws -> ProviderSnapshot {
-        lock.withLock { fetches += 1 }
+        try await fetch(trigger: .scheduled)
+    }
+
+    func fetch(trigger: FetchTrigger) async throws -> ProviderSnapshot {
+        lock.withLock { fetches += 1; seenTriggers.append(trigger) }
+        if blocking > 0 { usleep(useconds_t(blocking * 1_000_000)) }
         if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
         return ProviderSnapshot(providerID: Self.id, fidelity: fidelity, status: .ok, capturedAt: .now)
     }

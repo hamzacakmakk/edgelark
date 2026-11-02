@@ -133,10 +133,14 @@ nonisolated public final class OfficialQuotaMemory: @unchecked Sendable {
     /// 429 sonrası en az bu kadar beklenir; satıcının `Retry-After`'ı daha
     /// uzunsa o kullanılır.
     public static let minimumRateLimitPause: TimeInterval = 60
+    /// Dosya izleyicisinden gelen yoklamalar, bundan genç bir sonucu yeniden
+    /// kullanır; uca yalnız zamanlayıcı ve kullanıcı gider.
+    public static let localChangeReuseWindow: TimeInterval = 60
 
     private let lock = NSLock()
     private var reading: Reading?
     private var retryNoEarlierThan: Date?
+    private var lastOutcome: (outcome: OfficialQuotaOutcome, at: Date)?
 
     public init() {}
 
@@ -164,6 +168,22 @@ nonisolated public final class OfficialQuotaMemory: @unchecked Sendable {
         retryNoEarlierThan = until
         lock.unlock()
         return until
+    }
+
+    /// Son okuma denemesinin sonucunu (başarılı ya da değil) kaydeder.
+    public func recordOutcome(_ outcome: OfficialQuotaOutcome, at date: Date) {
+        lock.lock()
+        lastOutcome = (outcome, date)
+        lock.unlock()
+    }
+
+    /// Son deneme `maxAge`'den gençse sonucu; değilse `nil`.
+    public func recentOutcome(within maxAge: TimeInterval, now: Date = .now) -> OfficialQuotaOutcome? {
+        lock.lock(); defer { lock.unlock() }
+        guard let lastOutcome else { return nil }
+        let age = now.timeIntervalSince(lastOutcome.at)
+        guard age >= 0, age < maxAge else { return nil }
+        return lastOutcome.outcome
     }
 
     /// Bekleme sürüyorsa bitiş anı; geçtiyse ya da yoksa `nil`.

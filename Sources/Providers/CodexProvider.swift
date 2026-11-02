@@ -295,6 +295,13 @@ nonisolated public struct CodexProvider: UsageProvider {
     /// kasıyordu (örnekleme: `JSONValue.init(from:)` ana iş parçacığında baskın).
     @concurrent
     public func fetch() async throws -> ProviderSnapshot {
+        try await fetch(trigger: .scheduled)
+    }
+
+    /// `.localChange`: rollout dosyaları değişti; resmî kota yakın zamanda
+    /// okunduysa yeniden kullanılır, yalnız yerel kayıtlar okunur.
+    @concurrent
+    public func fetch(trigger: FetchTrigger) async throws -> ProviderSnapshot {
         let now = clock()
         guard FileManager.default.fileExists(atPath: root.path) else {
             return .needsAuth(
@@ -434,7 +441,8 @@ nonisolated public struct CodexProvider: UsageProvider {
         guard let official else { return derived() }
         try Task.checkCancellation()
 
-        switch try await official.read(now: now) {
+        let reuse = trigger == .localChange ? OfficialQuotaMemory.localChangeReuseWindow : nil
+        switch try await official.read(now: now, reusingWithin: reuse) {
         case .fresh(let reading):
             return snapshot(
                 fidelity: .official,

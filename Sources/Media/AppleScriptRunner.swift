@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Synchronization
 
@@ -64,7 +65,13 @@ nonisolated public enum AppleScriptOutcome: Sendable {
 ///   derlemesi pahalıdır: hedef uygulamanın sözlüğü çözümlenir).
 /// - Her çağrı Perch tarafında `timeout` ile sınırlanır. Uygulama askıdaysa ya da
 ///   Automation diyaloğu bekliyorsa çağıran taraf `.timeout` alır ve arayüz
-///   donmaz; kuyruk cevabı aldığında sonuç sessizce atılır.
+///   donmaz. Çağıranı zaman aşımıyla dönmüş bir iş sırası geldiğinde **hiç
+///   çalıştırılmaz**: bayat yoklamalar birikip uygulamayı yeniden uyandırmaz.
+/// - Hedef uygulama verilirse (`targetBundleID`) iş sırası geldiğinde süreç
+///   listesine yeniden bakılır; uygulama bu arada kapandıysa AppleEvent gitmez —
+///   `tell application id` kapanmış uygulamayı yeniden başlatırdı.
+/// - Yoklamalar (`coalescing: true`) aynı script yoldayken yeniden kuyruğa
+///   girmez. Kullanıcı komutları kuyruktaki yoklamaların önüne geçer.
 ///
 /// Seri kuyruk bilinçli: aynı anda iki script gönderilirse ikincisi bekler,
 /// hedef uygulama AppleEvent yağmuruna tutulmaz.
@@ -81,6 +88,9 @@ nonisolated public final class AppleScriptRunner: Sendable {
     /// `NSAppleScript` iş parçacığı güvenli değildir.
     nonisolated(unsafe) private var compiled: [String: NSAppleScript] = [:]
 
+    /// Bekleyen işler ve yoldaki birleştirilebilir scriptler.
+    private let pending = Mutex(PendingJobs())
+
     public init(label: String = "com.hamzacakmak.perch.media.applescript") {
         queue = DispatchQueue(label: label, qos: .userInitiated)
     }
@@ -90,15 +100,38 @@ nonisolated public final class AppleScriptRunner: Sendable {
     /// - Parameters:
     ///   - source: AppleScript kaynak metni. Aynı metin tekrar gelirse derlenmiş hâli kullanılır.
     ///   - timeout: Perch tarafındaki üst sınır; aşılırsa `.failure(.timeout)` döner.
+    ///   - targetBundleID: Scriptin konuştuğu uygulama. Verilirse çalıştırmadan hemen
+    ///     önce çalışıp çalışmadığına bakılır; çalışmıyorsa `.targetNotRunning`.
+    ///   - coalescing: Yoklama gibi tekrarlanan işler için `true`: aynı script hâlâ
+    ///     yoldaysa yenisi kuyruğa girmez, hemen `.timeout` döner. Bu işler kuyrukta
+    ///     kullanıcı komutlarının arkasında kalır.
     public func run(
         _ source: String,
-        timeout: Duration = AppleScriptRunner.defaultTimeout
+        timeout: Duration = AppleScriptRunner.defaultTimeout,
+        targetBundleID: String? = nil,
+        coalescing: Bool = false
     ) async -> AppleScriptOutcome {
         let gate = ContinuationGate()
         return await withCheckedContinuation { continuation in
             gate.install(continuation)
+            let job = Job(source: source, targetBundleID: targetBundleID, coalescing: coalescing, gate: gate)
+            let accepted = pending.withLock { state -> Bool in
+                if coalescing {
+                    guard !state.coalescingInFlight.contains(source) else { return false }
+                    state.coalescingInFlight.insert(source)
+                    state.background.append(job)
+                } else {
+                    state.foreground.append(job)
+                }
+                return true
+            }
+            guard accepted else {
+                // Aynı yoklama hâlâ yanıt bekliyor: uygulama meşgul, üstüne yığma.
+                gate.resume(with: .failure(.timeout))
+                return
+            }
             queue.async { [self] in
-                gate.resume(with: self.executeSynchronously(source))
+                self.drainOne()
             }
             Task {
                 try? await Task.sleep(for: timeout)
@@ -115,6 +148,31 @@ nonisolated public final class AppleScriptRunner: Sendable {
     }
 
     // MARK: Kuyruk tarafı
+
+    /// Kuyruktan bir iş alır ve çalıştırır. Her `run` bir `drainOne` ekler, her
+    /// `drainOne` bir iş tüketir; sıra yalnız öncelik için değişir (önce komutlar).
+    /// Yalnız `queue` üzerinde çağrılır.
+    private func drainOne() {
+        let next = pending.withLock { state -> Job? in
+            if !state.foreground.isEmpty { return state.foreground.removeFirst() }
+            if !state.background.isEmpty { return state.background.removeFirst() }
+            return nil
+        }
+        guard let job = next else { return }
+        defer {
+            if job.coalescing {
+                pending.withLock { _ = $0.coalescingInFlight.remove(job.source) }
+            }
+        }
+        // Çağıran çoktan zaman aşımıyla döndü: sonuç atılacak, AppleEvent gönderme.
+        guard job.gate.isWaiting else { return }
+        if let target = job.targetBundleID,
+           NSRunningApplication.runningApplications(withBundleIdentifier: target).isEmpty {
+            job.gate.resume(with: .failure(.targetNotRunning))
+            return
+        }
+        job.gate.resume(with: executeSynchronously(job.source))
+    }
 
     /// Senkron çalıştırma. Yalnız `queue` üzerinde çağrılır.
     private func executeSynchronously(_ source: String) -> AppleScriptOutcome {
@@ -154,6 +212,26 @@ nonisolated public final class AppleScriptRunner: Sendable {
     }
 }
 
+// MARK: - Bekleyen işler
+
+/// Kuyruğa alınmış tek script.
+nonisolated private struct Job: Sendable {
+    let source: String
+    let targetBundleID: String?
+    let coalescing: Bool
+    let gate: ContinuationGate
+}
+
+/// `AppleScriptRunner`'ın kilit arkasındaki iş listesi.
+nonisolated private struct PendingJobs: Sendable {
+    /// Kullanıcı komutları; önce bunlar çalışır.
+    var foreground: [Job] = []
+    /// Yoklamalar ve kapak çekimi.
+    var background: [Job] = []
+    /// Kuyrukta ya da çalışmakta olan birleştirilebilir scriptlerin kaynakları.
+    var coalescingInFlight: Set<String> = []
+}
+
 // MARK: - Continuation kapısı
 
 /// Bir continuation'ı **tek bir kez** sürdürür. Kuyruk ve zaman aşımı görevi
@@ -163,6 +241,11 @@ nonisolated private final class ContinuationGate: Sendable {
 
     func install(_ continuation: CheckedContinuation<AppleScriptOutcome, Never>) {
         slot.withLock { $0 = continuation }
+    }
+
+    /// Çağıran hâlâ sonucu bekliyor mu? (Zaman aşımı kazandıysa `false`.)
+    var isWaiting: Bool {
+        slot.withLock { $0 != nil }
     }
 
     func resume(with outcome: AppleScriptOutcome) {

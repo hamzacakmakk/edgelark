@@ -318,6 +318,22 @@ struct ClaudeHookSettingsTests {
         #expect(settings["hooks"] == nil)
     }
 
+    @Test("Kurulum durumu ana iş parçacığı dışında okunur ve bellekte tutulur")
+    @MainActor
+    func installedStateIsCached() async throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("perch-claude-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let installer = ClaudeHookInstaller(claudeDirectory: dir, socketURL: dir.appendingPathComponent("agent.sock"))
+        #expect(installer.lastKnownInstalled == nil)
+        #expect(await installer.refreshInstalled() == false)
+        #expect(installer.lastKnownInstalled == false)
+
+        try installer.install()
+        #expect(await installer.refreshInstalled())
+        #expect(installer.lastKnownInstalled == true)
+    }
+
     @Test("Geçersiz settings.json'a dokunulmaz")
     @MainActor
     func refusesInvalidJSON() throws {
@@ -329,6 +345,74 @@ struct ClaudeHookSettingsTests {
         let installer = ClaudeHookInstaller(claudeDirectory: dir, socketURL: dir.appendingPathComponent("agent.sock"))
         #expect(throws: (any Error).self) { try installer.install() }
         #expect(try String(contentsOf: file, encoding: .utf8) == "{ bozuk")
+    }
+}
+
+// MARK: - Soket
+
+@Suite("Onay: soket", .serialized)
+@MainActor
+struct ApprovalServerTests {
+    @Test("Yeniden kurma beklemesi 1 sn'den başlayıp 60 sn'de durur")
+    func restartBackoff() {
+        #expect(ApprovalServer.restartDelay(attempt: 0) == 1)
+        #expect(ApprovalServer.restartDelay(attempt: 1) == 2)
+        #expect(ApprovalServer.restartDelay(attempt: 5) == 32)
+        #expect(ApprovalServer.restartDelay(attempt: 6) == 60)
+        #expect(ApprovalServer.restartDelay(attempt: 1000) == 60)
+    }
+
+    @Test("İstek soketten gelir, karar kancaya döner; uyanışta kaybolan soket yeniden kurulur")
+    func roundTripAndWakeRestart() async throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("perch-sock-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let socket = dir.appendingPathComponent("agent.sock")
+
+        let server = ApprovalServer(socketURL: socket)
+        var received: [String] = []
+        server.onRequest = { payload, _, respond in
+            received.append(payload.toolName)
+            respond(.allow)
+        }
+        server.start()
+        defer { server.stop() }
+        try await waitUntil { server.isListening }
+
+        let reply = try await post(to: socket)
+        #expect(reply.contains("\"behavior\":\"allow\""))
+        #expect(received == ["Bash"])
+
+        // Soket dosyası silindi (ör. temizlik aracı): uyanış yeniden kurar.
+        try FileManager.default.removeItem(at: socket)
+        server.handleWake()
+        try await waitUntil { server.isListening && FileManager.default.fileExists(atPath: socket.path) }
+        let again = try await post(to: socket)
+        #expect(again.contains("\"behavior\":\"allow\""))
+        #expect(received == ["Bash", "Bash"])
+    }
+
+    /// Kanca betiğinin yaptığı gibi `curl` ile gönderir.
+    private func post(to socket: URL) async throws -> String {
+        let body = #"{"session_id":"s1","cwd":"/tmp","tool_name":"Bash","tool_input":{"command":"ls"}}"#
+        let result = try await ProviderIO.run(
+            URL(fileURLWithPath: "/usr/bin/curl"),
+            arguments: [
+                "-s", "--unix-socket", socket.path, "--max-time", "5",
+                "-H", "Content-Type: application/json", "--data-binary", body,
+                "http://perch/v1/permission",
+            ],
+            timeout: 10
+        )
+        return result.text
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<100 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        Issue.record("Koşul 5 sn içinde sağlanmadı")
     }
 }
 

@@ -79,6 +79,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = UpdateController.shared
         onboarding = OnboardingController.presentIfNeeded(settings: .shared, registry: registry)
         PerchLog.app.info("Perch başladı")
+        #if DEBUG
+        DebugHarness.launchIfRequested()
+        #endif
     }
 
     /// Menü çubuğu simgesi gizliyken Ayarlar'a dönüş yolu: Finder/Spotlight'tan

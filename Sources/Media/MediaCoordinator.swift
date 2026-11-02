@@ -79,6 +79,8 @@ public final class MediaCoordinator {
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var isPolling = false
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
+    @ObservationIgnored private var artworkDecodeTask: Task<Void, Never>?
+    @ObservationIgnored private var artworkDecodeGeneration = 0
     @ObservationIgnored private var artworkKeyInFlight: String?
     @ObservationIgnored private var artworkFailedKeys: Set<String> = []
     @ObservationIgnored private var pendingVolume: Int?
@@ -122,6 +124,8 @@ public final class MediaCoordinator {
         artworkTask?.cancel()
         artworkTask = nil
         artworkKeyInFlight = nil
+        artworkDecodeTask?.cancel()
+        artworkDecodeTask = nil
         volumeTask?.cancel()
         volumeTask = nil
         pendingVolume = nil
@@ -369,9 +373,29 @@ public final class MediaCoordinator {
         snapshot = next
         let nextHadArtwork = next?.artwork != nil
         if next?.artworkCacheKey != previousKey || previousHadArtwork != nextHadArtwork {
-            artworkImage = next?.artwork.flatMap(Self.displayImage(fromArtwork:))
+            decodeArtwork(next?.artwork)
         }
         onSnapshotChange?(next)
+    }
+
+    /// Kapağı MainActor dışında çözer (Müzik'in `raw data`'sı megabaytlarca olabilir).
+    /// Çözülene dek görsel boştur: önceki parçanın kapağı yeni parçanın üstünde
+    /// bir an bile görünmesin. Bu arada kapak yine değiştiyse sonuç atılır.
+    private func decodeArtwork(_ data: Data?) {
+        artworkDecodeTask?.cancel()
+        artworkDecodeTask = nil
+        artworkDecodeGeneration &+= 1
+        artworkImage = nil
+        guard let data else { return }
+        let generation = artworkDecodeGeneration
+        artworkDecodeTask = Task { [weak self] in
+            let image = await Task.detached(priority: .userInitiated) {
+                Self.displayImage(fromArtwork: data)
+            }.value
+            guard let self, !Task.isCancelled, self.artworkDecodeGeneration == generation else { return }
+            self.artworkImage = image
+            self.artworkDecodeTask = nil
+        }
     }
 
     /// Kapağın çözülürken aşmayacağı en uzun kenar (piksel). En büyük gösterim

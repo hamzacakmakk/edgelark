@@ -629,6 +629,34 @@ nonisolated final class ShelfScreenshotModuleTests: XCTestCase {
         XCTAssertEqual(attributes.callCount, callsBefore)
     }
 
+    /// Klasör silinip yeniden oluşturulursa izleme ölü düğümde kalmaz, yeniden kurulur.
+    @MainActor
+    func testWatcherRearmsAfterDirectoryRecreated() async throws {
+        let watched = directory.appending(path: "watched3", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: watched, withIntermediateDirectories: true)
+        let watcher = ScreenshotWatcher(
+            resolveDirectory: { watched },
+            verifier: fastVerifier(FakeScreenCaptureAttribute([], then: true)),
+            locationCheckInterval: .seconds(60)
+        )
+        var reported: [String] = []
+        watcher.onScreenshot = { reported.append($0.lastPathComponent) }
+        watcher.start()
+        defer { watcher.stop() }
+
+        try FileManager.default.removeItem(at: watched)
+        try FileManager.default.createDirectory(at: watched, withIntermediateDirectories: true)
+        // Yeniden kurulma ~0,5 sn sonra.
+        try await Task.sleep(for: .milliseconds(900))
+        try Data(repeating: 5, count: 128).write(to: watched.appending(path: "Screenshot yeni.png"))
+
+        let deadline = Date.now.addingTimeInterval(3)
+        while reported.isEmpty, Date.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(reported, ["Screenshot yeni.png"])
+    }
+
     @MainActor
     func testWatcherRejectsNonScreenshots() async throws {
         let watched = directory.appending(path: "watched2", directoryHint: .isDirectory)

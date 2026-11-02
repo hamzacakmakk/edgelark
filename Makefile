@@ -64,3 +64,19 @@ appcast:
 
 release:
 	@./Scripts/release.sh
+
+# Uçtan uca kenar testi (Scripts/edge-harness.swift). İmleci kendisi sürer;
+# koşarken fareye dokunma. Perch Dev'in Erişilebilirlik izni gerekir.
+EDGE_OUT := $(BUILD_DIR)/edge-test.txt
+.PHONY: edge-test
+edge-test: build
+	@swiftc -O Scripts/edge-harness.swift -o $(BUILD_DIR)/edge-harness
+	@pkill -x $(APP) || true
+	@for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -x $(APP) >/dev/null || break; sleep 0.2; done
+	@rm -rf $(INSTALL_PATH) $(EDGE_OUT)
+	@ditto $(APP_PATH) $(INSTALL_PATH)
+	@open --env PERCH_EDGE_HARNESS=$(BUILD_DIR)/edge-harness --env PERCH_EDGE_HARNESS_OUT=$(EDGE_OUT) $(INSTALL_PATH)
+	@echo "→ kenar testi koşuyor, fareye dokunma…"
+	@sleep 4; while pgrep -f $(BUILD_DIR)/edge-harness >/dev/null; do sleep 1; done
+	@cat $(EDGE_OUT)
+	@grep -q "ÖZET: 0 hata" $(EDGE_OUT)

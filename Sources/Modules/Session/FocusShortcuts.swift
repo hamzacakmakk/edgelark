@@ -4,8 +4,8 @@ import Foundation
 ///
 /// macOS'ta Rahatsız Etmeyin / Odak için herkese açık bir API yok. Perch bu yüzden
 /// kullanıcının Kısayollar'da oluşturduğu bir kısayolu `shortcuts run "<ad>"` ile
-/// çalıştırır. Süreç MainActor dışında, `ProcessRunner`'ın seri kuyruğunda koşar;
-/// 3 saniyede bitmezse öldürülür. Perch kullanıcının adına başka hiçbir şey çalıştırmaz.
+/// çalıştırır. Süreç MainActor dışında, `ProcessRunner`'ın kullanıcı kuyruğunda koşar
+/// (bağlam çözümlemesinin `git`/`ps` kuyruğunu tıkamaz); 3 saniyede bitmezse öldürülür. Perch kullanıcının adına başka hiçbir şey çalıştırmaz.
 nonisolated public enum FocusShortcuts {
     /// `shortcuts` aracının yolu. `PATH` araması yapılmaz.
     public static let executable = "/usr/bin/shortcuts"
@@ -21,7 +21,7 @@ nonisolated public enum FocusShortcuts {
     /// Kullanıcının kısayollarını listeler (`shortcuts list`). Araç yoksa veya
     /// hata olursa boş dizi.
     public static func list() async -> [String] {
-        guard let output = await ProcessRunner.run(executable, ["list"], timeout: timeout),
+        guard let output = await ProcessRunner.run(executable, ["list"], timeout: timeout, lane: .user),
               output.isUsable
         else { return [] }
         return parseList(output.text)
@@ -33,7 +33,7 @@ nonisolated public enum FocusShortcuts {
     public static func run(_ name: String) async -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
-        guard let output = await ProcessRunner.run(executable, ["run", trimmed], timeout: timeout) else {
+        guard let output = await ProcessRunner.run(executable, ["run", trimmed], timeout: timeout, lane: .user) else {
             return false
         }
         return output.isUsable

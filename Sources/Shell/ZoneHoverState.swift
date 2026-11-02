@@ -92,6 +92,10 @@ public struct ZoneHoverState: Equatable, Sendable {
     /// Zone başına kapanma son tarihi.
     private var graceDeadlines: [Zone: TimeInterval] = [:]
     private var samples: [PointerSample] = []
+    /// Kullanıcının üstündeyken kapattığı zone. İmleç oradan çıkana kadar yeniden
+    /// tetiklenmez: Escape'e basıp fareyi oynatmayan kullanıcıya hareketsizlik
+    /// kuralı (bkz. `resolve` adım 0) paneli 370 ms sonra geri açıyordu.
+    private var suppressedZone: Zone?
 
     public init(tuning: ZoneHoverTuning = .default) {
         self.tuning = tuning
@@ -147,6 +151,7 @@ public struct ZoneHoverState: Equatable, Sendable {
             hoveredZone = zone
             armedAt = nil
             peekAt = nil
+            suppressedZone = nil
 
             if let zone {
                 graceDeadlines[zone] = nil
@@ -160,7 +165,7 @@ public struct ZoneHoverState: Equatable, Sendable {
                     break
                 }
             }
-        } else if let zone, phase(for: zone) == .hidden {
+        } else if let zone, phase(for: zone) == .hidden, zone != suppressedZone {
             if fast {
                 armedAt = nil
             } else if armedAt == nil {
@@ -225,6 +230,12 @@ public struct ZoneHoverState: Equatable, Sendable {
         holdFor duration: TimeInterval
     ) -> ZoneHoverOutcome {
         var changes: [ZoneHoverChange] = []
+        // Kullanıcı başka bir açık panelin içindeyse ona dokunulmaz: modülün
+        // kendiliğinden açılması (agent bitti, oturum başladı) "aynı anda tek
+        // panel" kuralıyla o paneli kapatıyor, kullanıcının elinden alıyordu.
+        if let hovered = hoveredZone, hovered != zone, phase(for: hovered).isOpen {
+            return ZoneHoverOutcome(changes: [], nextDeadline: nextDeadline())
+        }
         if phase(for: zone) != .pinned {
             expand(zone, into: &changes)
             if hoveredZone != zone {
@@ -244,6 +255,9 @@ public struct ZoneHoverState: Equatable, Sendable {
         }
         armedAt = nil
         peekAt = nil
+        if let hoveredZone, phase(for: hoveredZone) == .hidden {
+            suppressedZone = hoveredZone
+        }
         resolve(at: time, into: &changes)
         return ZoneHoverOutcome(changes: changes, nextDeadline: nextDeadline())
     }
@@ -257,6 +271,7 @@ public struct ZoneHoverState: Equatable, Sendable {
         if hoveredZone == zone {
             armedAt = nil
             peekAt = nil
+            suppressedZone = zone
         }
         set(.hidden, for: zone, into: &changes)
         resolve(at: time, into: &changes)
@@ -276,6 +291,7 @@ public struct ZoneHoverState: Equatable, Sendable {
         hoveredZone = nil
         armedAt = nil
         peekAt = nil
+        suppressedZone = nil
         return ZoneHoverOutcome(changes: changes, nextDeadline: nil)
     }
 
@@ -287,6 +303,7 @@ public struct ZoneHoverState: Equatable, Sendable {
         //    yavaşlamış demektir: sayaç, durduğu anın üstüne kurulur. Böylece kenara
         //    fırlatmak (sıcak köşe jesti) da çalışır, hızla geçip gitmek yine çalışmaz.
         if let zone = hoveredZone,
+           zone != suppressedZone,
            armedAt == nil,
            phase(for: zone) == .hidden,
            let stillSince = stillnessStart(at: time) {
@@ -334,7 +351,8 @@ public struct ZoneHoverState: Equatable, Sendable {
         if let zone = hoveredZone {
             if let armed = armedAt, phase(for: zone) == .hidden {
                 candidates.append(armed + tuning.peekDelay)
-            } else if armedAt == nil, phase(for: zone) == .hidden, let last = samples.last {
+            } else if armedAt == nil, phase(for: zone) == .hidden, zone != suppressedZone,
+                      let last = samples.last {
                 // Hızlı giriş: hareketsizlik penceresi dolunca yeniden değerlendir.
                 candidates.append(last.time + tuning.velocityWindow)
             }
@@ -355,11 +373,13 @@ public struct ZoneHoverState: Equatable, Sendable {
     }
 
     private mutating func expand(_ zone: Zone, into changes: inout [ZoneHoverChange]) {
+        if suppressedZone == zone { suppressedZone = nil }
         demoteOtherExpanded(except: zone, into: &changes)
         set(.expanded, for: zone, into: &changes)
     }
 
     private mutating func pin(_ zone: Zone, into changes: inout [ZoneHoverChange]) {
+        if suppressedZone == zone { suppressedZone = nil }
         demoteOtherExpanded(except: zone, into: &changes)
         graceDeadlines[zone] = nil
         if hoveredZone == zone {

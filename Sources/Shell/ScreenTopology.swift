@@ -417,12 +417,15 @@ public final class ScreenTopology {
         guard screen.safeAreaInsets.top > 0,
               let left = screen.auxiliaryTopLeftArea,
               let right = screen.auxiliaryTopRightArea,
-              right.minX > left.maxX
+              screen.frame.width - left.width - right.width > 0
         else { return nil }
+        // Genişliklerden hesaplanır: yardımcı alanların orijini ekranın kendi
+        // koordinatında da gelebiliyor; dahilî ekran global x = 0'da değilken
+        // (solda harici ana ekran) `left.maxX` notch'u kaydırıyordu.
         return CGRect(
-            x: left.maxX,
+            x: screen.frame.minX + left.width,
             y: screen.frame.maxY - topInset,
-            width: right.minX - left.maxX,
+            width: screen.frame.width - left.width - right.width,
             height: topInset
         )
     }

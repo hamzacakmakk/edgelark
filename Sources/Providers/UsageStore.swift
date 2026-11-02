@@ -71,6 +71,13 @@ public final class UsageStore {
     public static let defaultPollInterval: TimeInterval = 30
     /// Bir limit sıfırlandığında, satıcının sayıyı güncellemesi için bırakılan pay.
     public static let resetSlack: TimeInterval = 2
+    /// Tek bir sağlayıcı yoklamasının en uzun süresi. İki kota isteği (401
+    /// sonrası yeniden deneme) 2 × 15 sn, keychain kurtarması 3 sn; açık bir
+    /// keychain diyaloğuna da pay kalır. Aşan yoklama bırakılır, diğerleri beklemez.
+    public static let defaultFetchDeadline: TimeInterval = 60
+    /// Diske yazmadan önce birikme süresi: dosya izleyicisi saniyede bir sonuç
+    /// üretirken her biri için JSON kodlayıp yazmak gereksizdi.
+    static let persistDelay: Duration = .seconds(2)
 
     /// Oturum durum değişimlerinin bildirileceği geri çağrı.
     /// Agent HUD burayı doldurur; mağaza bildirim/US arayüzü bilmez.
@@ -91,21 +98,31 @@ public final class UsageStore {
     /// Oturumun en son `running`'e geçtiği an — `SessionTransition.runDuration` için.
     @ObservationIgnored private var runningSince: [String: Date] = [:]
     @ObservationIgnored private var watcher: AgentFileWatcher?
+    @ObservationIgnored private let fetchDeadline: TimeInterval
+    /// Süresini aşıp bırakılan, ama hâlâ bitmemiş yoklamalar. Biri sürerken o
+    /// sağlayıcıya yenisi başlatılmaz: asılı senkron çağrılar (keychain)
+    /// birikip iş parçacığı havuzunu tüketmesin.
+    @ObservationIgnored private var abandoned: [ProviderID: Task<ProviderSnapshot, any Error>] = [:]
+    /// Ertelenmiş önbellek yazımı.
+    @ObservationIgnored private var persistTask: Task<Void, Never>?
 
     /// - Parameters:
     ///   - providers: yoklanacak sağlayıcılar; panelde bu sırayla görünürler.
     ///   - pollInterval: zamanlayıcı aralığı.
     ///   - backoff: geri çekilme deposu.
     ///   - cacheDirectory: son geçerli okumanın yazılacağı dizin.
+    ///   - fetchDeadline: tek bir sağlayıcı yoklamasının en uzun süresi.
     public init(
         providers: [any UsageProvider] = UsageStore.defaultProviders(),
         pollInterval: TimeInterval = UsageStore.defaultPollInterval,
         backoff: ProviderBackoff = .shared,
-        cacheDirectory: URL = PerchPaths.applicationSupport
+        cacheDirectory: URL = PerchPaths.applicationSupport,
+        fetchDeadline: TimeInterval = UsageStore.defaultFetchDeadline
     ) {
         self.providers = providers
         self.pollInterval = pollInterval
         self.backoff = backoff
+        self.fetchDeadline = fetchDeadline
         self.cacheURL = cacheDirectory.appendingPathComponent("usage-snapshots.json")
         self.snapshots = Self.placeholders(for: providers)
         restoreCache()
@@ -173,6 +190,12 @@ public final class UsageStore {
         watcher = nil
         for task in inFlight.values { task.cancel() }
         inFlight.removeAll()
+        // Kapanışta bekleyen yazım kaybolmasın; bir kez, ana iş parçacığında.
+        if persistTask != nil {
+            persistTask?.cancel()
+            persistTask = nil
+            Self.writeCache(cachePayload, to: cacheURL)
+        }
     }
 
     /// Tüm sağlayıcıları sırayla yoklar. **Tek uçuş:** bir tur sürerken gelen
@@ -228,7 +251,10 @@ public final class UsageStore {
     }
 
     /// Tek bir sağlayıcıyı yoklar. Satıra tıklandığında bu çağrılır.
-    public func refresh(_ id: ProviderID, force: Bool = false) async {
+    ///
+    /// - Parameter trigger: `.localChange` dosya izleyicisinden gelir; sağlayıcı
+    ///   satıcı ucuna gitmeden son resmî okumayı yeniden kullanabilir.
+    public func refresh(_ id: ProviderID, force: Bool = false, trigger: FetchTrigger = .scheduled) async {
         if let existing = inFlight[id] {
             await existing.value
             return
@@ -245,7 +271,7 @@ public final class UsageStore {
 
         let task = Task { [weak self] in
             guard let self else { return }
-            await self.perform(provider)
+            await self.perform(provider, trigger: trigger)
         }
         inFlight[id] = task
         refreshing.insert(id)
@@ -256,16 +282,22 @@ public final class UsageStore {
 
     // MARK: - Yoklama
 
-    private func perform(_ provider: any UsageProvider) async {
+    private func perform(_ provider: any UsageProvider, trigger: FetchTrigger) async {
         let id = provider.id
+        if abandoned[id] != nil {
+            PerchLog.provider.error("\(id.rawValue, privacy: .public): önceki yoklama hâlâ asılı, atlanıyor")
+            return
+        }
+        // `fetch()` nonisolated async'tir: MainActor'dan çıkıp havuzda koşar.
+        let work = Task.detached { try await provider.fetch(trigger: trigger) }
         do {
-            // `fetch()` nonisolated async'tir: MainActor'dan çıkıp havuzda koşar.
-            let snapshot = try await provider.fetch()
+            let snapshot = try await ProviderIO.awaitResult(of: work, deadline: fetchDeadline)
             await backoff.recordSuccess(id)
             apply(snapshot, displayName: provider.displayName)
         } catch is CancellationError {
             PerchLog.provider.debug("\(id.rawValue, privacy: .public): yoklama iptal edildi")
         } catch {
+            if case ProviderError.timedOut = error { abandon(work, for: id) }
             let state = await backoff.recordFailure(id)
             PerchLog.provider.error(
                 """
@@ -278,11 +310,21 @@ public final class UsageStore {
         }
     }
 
+    /// Süresi dolan yoklamayı kenara koyar; bitince (iptali duyarsa hemen,
+    /// senkron bir çağrıda asılıysa o dönünce) sağlayıcı yeniden yoklanabilir.
+    private func abandon(_ work: Task<ProviderSnapshot, any Error>, for id: ProviderID) {
+        abandoned[id] = work
+        Task { [weak self] in
+            _ = await work.result
+            self?.abandoned[id] = nil
+        }
+    }
+
     /// Başarılı okumayı yayımlar, oturum geçişlerini bildirir, diske yazar.
     private func apply(_ snapshot: ProviderSnapshot, displayName: String) {
         emitTransitions(for: snapshot, displayName: displayName)
         replace(snapshot)
-        persistCache()
+        schedulePersist()
         scheduleResetRefresh()
     }
 
@@ -401,11 +443,13 @@ public final class UsageStore {
         let watcher = AgentFileWatcher(paths: paths) { [weak self] changed in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                // Yerel değişiklik: oturumlar hemen okunur, resmî kota son
+                // 60 sn içinde okunduysa uca gidilmez.
                 if changed.contains(where: { $0.contains("/.claude/") }) {
-                    await self.refresh(ProviderID.claudeCode, force: true)
+                    await self.refresh(ProviderID.claudeCode, force: true, trigger: .localChange)
                 }
                 if changed.contains(where: { $0.contains("/.codex/") }) {
-                    await self.refresh(ProviderID.codex, force: true)
+                    await self.refresh(ProviderID.codex, force: true, trigger: .localChange)
                 }
             }
         }
@@ -454,11 +498,31 @@ public final class UsageStore {
         }
     }
 
-    private func persistCache() {
+    private var cachePayload: [ProviderSnapshot] {
+        snapshots.filter { $0.capturedAt > .distantPast }
+    }
+
+    /// Yazımı `persistDelay` kadar erteler; aradaki sonuçlar tek yazımda birleşir.
+    /// Kodlama ve yazma MainActor dışında yapılır.
+    private func schedulePersist() {
+        guard persistTask == nil else { return }
+        persistTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.persistDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.persistTask = nil
+            await Self.writeCacheInBackground(self.cachePayload, to: self.cacheURL)
+        }
+    }
+
+    @concurrent
+    nonisolated private static func writeCacheInBackground(_ payload: [ProviderSnapshot], to url: URL) async {
+        writeCache(payload, to: url)
+    }
+
+    nonisolated private static func writeCache(_ payload: [ProviderSnapshot], to url: URL) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        let payload = snapshots.filter { $0.capturedAt > .distantPast }
         guard let data = try? encoder.encode(payload) else { return }
-        try? data.write(to: cacheURL, options: .atomic)
+        try? data.write(to: url, options: .atomic)
     }
 }

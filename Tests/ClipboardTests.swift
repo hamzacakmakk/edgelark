@@ -218,6 +218,45 @@ struct ClipboardWatcherTests {
         pasteboard.clearContents()
         pasteboard.setData(Data(count: ClipboardPrivacy.maximumByteCount + 1), forType: .png)
         #expect(watcher.poll() == nil)
+        #expect(await watcher.pendingImageRead?.value == nil)
+        pasteboard.releaseGlobally()
+    }
+
+    @Test("Görsel MainActor'da okunmaz: arka planda okunup bildirilir")
+    @MainActor
+    func imageReadInBackground() async {
+        let pasteboard = makePasteboard()
+        let watcher = ClipboardWatcher(pasteboard: pasteboard, frontmostBundleID: { "com.apple.Preview" })
+        var captured: [(ClipboardCapture, String?)] = []
+        watcher.onCapture = { captured.append(($0, $1)) }
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 1, 2, 3])
+        pasteboard.clearContents()
+        pasteboard.setData(png, forType: .png)
+
+        #expect(watcher.poll() == nil, "görsel senkron okunmamalı")
+        #expect(await watcher.pendingImageRead?.value == .image(png))
+        #expect(captured.count == 1)
+        #expect(captured.first?.0 == .image(png))
+        #expect(captured.first?.1 == "com.apple.Preview")
+        pasteboard.releaseGlobally()
+    }
+
+    @Test("Görsel okunurken yeni kopya gelirse eski okuma bildirilmez")
+    @MainActor
+    func staleImageReadDropped() async {
+        let pasteboard = makePasteboard()
+        let watcher = ClipboardWatcher(pasteboard: pasteboard, frontmostBundleID: { nil })
+        var captured: [ClipboardCapture] = []
+        watcher.onCapture = { capture, _ in captured.append(capture) }
+        pasteboard.clearContents()
+        pasteboard.setData(Data([0x89, 0x50, 0x4E, 0x47]), forType: .png)
+        #expect(watcher.poll() == nil)
+        let read = watcher.pendingImageRead
+        pasteboard.clearContents()
+        pasteboard.setString("yeni", forType: .string)
+        #expect(await read?.value == nil)
+        #expect(watcher.poll() == .text("yeni"))
+        #expect(captured == [.text("yeni")])
         pasteboard.releaseGlobally()
     }
 

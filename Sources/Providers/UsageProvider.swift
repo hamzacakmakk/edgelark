@@ -444,6 +444,18 @@ nonisolated public protocol UsageProvider: Sendable {
     var fidelity: Fidelity { get }
     /// Tek bir okuma yapar. Hata fırlatabilir — ``UsageStore`` hatayı görünür kılar.
     func fetch() async throws -> ProviderSnapshot
+    /// Tetikleyiciyi bilen okuma. Varsayılanı ``fetch()``; satıcı ucuna giden
+    /// sağlayıcılar `.localChange`'de yakın tarihli resmî okumayı yeniden kullanır.
+    func fetch(trigger: FetchTrigger) async throws -> ProviderSnapshot
+}
+
+/// Bir yoklamayı neyin başlattığı.
+nonisolated public enum FetchTrigger: Hashable, Sendable {
+    /// Zamanlayıcı, panel açılışı, kullanıcı tıklaması: resmî uç okunabilir.
+    case scheduled
+    /// Dosya izleyicisi: yalnız yerel kayıtlar değişti. Agent çalışırken bu
+    /// saniyede bir gelir; her seferinde satıcı ucuna gitmek 429 demekti.
+    case localChange
 }
 
 /// Kimlik bilgisini macOS Anahtar Zinciri'nden okuyan sağlayıcılar.
@@ -462,6 +474,11 @@ nonisolated public protocol KeychainPromptGranting: UsageProvider {
 public extension UsageProvider {
     /// Var olan bir değer üzerinden kimliğe erişim (`any UsageProvider` için).
     var id: ProviderID { Self.id }
+
+    /// Tetikleyiciyi umursamayan sağlayıcılar için.
+    nonisolated func fetch(trigger: FetchTrigger) async throws -> ProviderSnapshot {
+        try await fetch()
+    }
 
     /// Sağlayıcının kendi SF Symbol'ü — arayüzde satır sembolü olarak kullanılır.
     var symbolName: String {

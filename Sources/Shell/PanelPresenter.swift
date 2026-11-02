@@ -9,7 +9,12 @@ final class PanelViewModel {
     nonisolated deinit {}
 
     var zone: Zone
-    var phase: PanelPhase = .hidden
+    var phase: PanelPhase = .hidden {
+        didSet { if phase != .hidden { lastShownPhase = phase } }
+    }
+    /// En son görünen faz; kapanış animasyonunda hangi katmanın kayarak
+    /// çıkacağını belirler.
+    private(set) var lastShownPhase: PanelPhase = .peek
     var stageSize: CGSize
     var peekContent: AnyView
     var expandedContent: AnyView
@@ -24,6 +29,11 @@ final class PanelViewModel {
     var isRetired = false
     /// Açık panel içeriğini sarar mı (bkz. `WorkspaceModule.hugsContent`).
     var hugsContent: Bool
+    /// Görünen katmanın sahnedeki dikdörtgeni (sol üst köşe orijinli). İçeriği
+    /// saran panel pencereden kısadır; isabet testi pencere çerçevesine değil
+    /// buna bakar. Görünüm okumaz, yalnız yazar — gözlemlenmez ki ölçüm yeniden
+    /// çizim tetiklemesin.
+    @ObservationIgnored var contentRect: CGRect?
 
     init(zone: Zone, stageSize: CGSize, peekContent: AnyView, expandedContent: AnyView, hugsContent: Bool = true) {
         self.zone = zone
@@ -41,6 +51,8 @@ final class PanelViewModel {
 /// geçişinde çerçeve boyutu `Motion.panel` spring'iyle büyür. Reduce Motion açıkken
 /// kayma yerine yalnız fade uygulanır (`Motion.adaptive`).
 struct PanelStageView: View {
+    static let stageSpace = "perch.panelStage"
+
     let model: PanelViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -57,10 +69,16 @@ struct PanelStageView: View {
         ZStack(alignment: stageAlignment) {
             Color.clear
             sizedLayer
+                .onGeometryChange(for: CGRect.self) { proxy in
+                    proxy.frame(in: .named(Self.stageSpace))
+                } action: { rect in
+                    model.contentRect = rect
+                }
                 .offset(x: offset.width, y: offset.height)
                 .opacity(model.phase == .hidden ? 0 : 1)
         }
         .frame(width: model.stageSize.width, height: model.stageSize.height)
+        .coordinateSpace(.named(Self.stageSpace))
         .clipped()
         .animation(Motion.adaptive(Motion.panel, reduceMotion: reduceMotion), value: model.phase)
         .accessibilityHidden(model.phase == .hidden)
@@ -69,12 +87,17 @@ struct PanelStageView: View {
     /// Cam yüzeyi modülün `PanelChrome`'u kurar; Shell ikinci bir yüzeyle sarmaz,
     /// yoksa çift gölge ve çift kenar çıkar. Kenar bilgisi ortamdan iner ki
     /// `PanelChrome` alt kenarda yığını aynalayabilsin.
+    ///
+    /// Yalnız görünen katman ağaçta durur. İkisi birden durup biri `opacity(0)`
+    /// ile gizlendiğinde, panel açıkken peek şeridinin sonsuz animasyonları
+    /// (ses dalgası 24 Hz, şerit parıltısı) görünmeden dönüp CPU yakıyordu.
     @ViewBuilder private var layer: some View {
         ZStack {
-            model.peekContent
-                .opacity(model.phase == .peek ? 1 : 0)
-            model.expandedContent
-                .opacity(isExpanded ? 1 : 0)
+            if displayedPhase == .peek {
+                model.peekContent
+            } else {
+                model.expandedContent
+            }
         }
         .perchScreenEdge(model.zone.edge)
         // Arayüz metinleri Türkçe; tarih/süre biçimleri de sistem dilinden bağımsız
@@ -98,6 +121,11 @@ struct PanelStageView: View {
 
     private var isExpanded: Bool {
         model.phase == .expanded || model.phase == .pinned
+    }
+
+    /// Çizilen katmanın fazı: kapanırken son görünen katman kayarak çıkar.
+    private var displayedPhase: PanelPhase {
+        model.phase == .hidden ? model.lastShownPhase : model.phase
     }
 
     /// Peek şeridinin kutusu. Kalınlık `Metrics.peekThickness` ile verilir ama
@@ -176,10 +204,13 @@ public final class PanelPresenter {
         let host = panel(for: zone, module: module, on: layout)
         host.hideWork?.cancel()
         host.hideWork = nil
-        host.updateStage(
-            frame: topology.panelFrame(for: zone, on: layout, size: module?.intrinsicSize ?? .compact),
-            screenID: layout.id
-        )
+        // Kapanan panel yerinde kayarak çıkar; çerçevesi başka ekrana taşınmaz.
+        if phase != .hidden {
+            host.updateStage(
+                frame: topology.panelFrame(for: zone, on: layout, size: module?.intrinsicSize ?? .compact),
+                screenID: layout.id
+            )
+        }
         if phase != .hidden { host.model.isRetired = false }
         host.model.phase = phase
         host.window.setInteractive(phase.isOpen)
@@ -187,6 +218,7 @@ public final class PanelPresenter {
         if phase == .hidden {
             scheduleHide(host)
         } else {
+            PerchLog.shell.debug("Panel \(zone.id, privacy: .public) \(String(describing: phase), privacy: .public): pencere \(String(describing: host.window.frame.size), privacy: .public), görünen \(String(describing: self.visibleFrame(of: host).size), privacy: .public)")
             host.window.present()
             // Nonactivating panel key olmadan içindeki metin alanı yazı alamaz.
             // Uygulama aktive edilmez — yalnız bu panel klavye odağını alır.
@@ -220,9 +252,34 @@ public final class PanelPresenter {
             case .expanded, .pinned:
                 break
             }
-            if host.window.frame.contains(point) { return zone }
+            if visibleFrame(of: host).contains(point) { return zone }
         }
         return nil
+    }
+
+    /// Açık panellerin saydam bölgesi tıklamayı yutmasın: imleç görünen içeriğin
+    /// dışındaysa pencere fare olaylarını alttaki uygulamaya bırakır, içeriğe
+    /// girince geri alır. İmleç her kıpırdadığında çağrılır; değişiklik yoksa
+    /// pencereye dokunulmaz. Bir düğme basılıyken (sürükleme) dokunulmaz.
+    public func updatePointerPassthrough(at point: CGPoint) {
+        guard NSEvent.pressedMouseButtons == 0 else { return }
+        for host in panels.values where host.model.phase.isOpen {
+            host.window.setPointerOutsideContent(!visibleFrame(of: host).contains(point))
+        }
+    }
+
+    /// Panelin ekranda görünen kısmı (ekran koordinatları). İçerik ölçülmediyse
+    /// pencere çerçevesi.
+    private func visibleFrame(of host: PanelHost) -> CGRect {
+        let frame = host.window.frame
+        guard let rect = host.model.contentRect, rect.width >= 1, rect.height >= 1 else { return frame }
+        let onScreen = CGRect(
+            x: frame.minX + rect.minX,
+            y: frame.maxY - rect.maxY,
+            width: rect.width,
+            height: rect.height
+        ).intersection(frame)
+        return onScreen.isNull ? frame : onScreen
     }
 
     /// Zone'a atanan modül değişti; içerik yeniden kurulur.

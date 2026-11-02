@@ -101,12 +101,46 @@ nonisolated final class GitInspectorTests: XCTestCase {
         XCTAssertNil(snapshot?.lastCommitDate)
     }
 
-    func testShellQuotingEscapesSingleQuotes() {
-        XCTAssertEqual(GitInspector.shellQuoted("/usr/bin/git"), "'/usr/bin/git'")
-        XCTAssertEqual(
-            GitInspector.shellQuoted("/tmp/it's here/git"),
-            "'/tmp/it'\\''s here/git'"
-        )
+    /// Zaman aşımı kesin: SIGTERM'i yok sayan süreç de öldürülür, kuyruk beklemez.
+    func testProcessRunnerTimeoutIsBounded() async throws {
+        let started = Date.now
+        let result = await ProcessRunner.run("/bin/sh", ["-c", "trap '' TERM; sleep 10"], timeout: 0.3)
+        let output = try XCTUnwrap(result)
+        XCTAssertTrue(output.timedOut)
+        XCTAssertFalse(output.isUsable)
+        XCTAssertLessThan(Date.now.timeIntervalSince(started), 3)
+    }
+
+    /// Boruyu devralan torun süreç (`sh` → `sleep`) okumayı kilitlemez.
+    func testProcessRunnerDoesNotWaitForGrandchildHoldingPipe() async throws {
+        let started = Date.now
+        let result = await ProcessRunner.run("/bin/sh", ["-c", "sleep 10 & echo ok"], timeout: 2)
+        let output = try XCTUnwrap(result)
+        XCTAssertEqual(output.exitCode, 0)
+        XCTAssertLessThan(Date.now.timeIntervalSince(started), 3)
+    }
+
+    /// Gerçek bir depoda dal ve son commit okunur (iki ayrı `git` çağrısı).
+    func testInspectorReadsRealRepository() async throws {
+        guard let git = GitInspector.gitExecutable else { throw XCTSkip("git yok") }
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("perch-git-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for arguments in [
+            ["init", "-q", "-b", "deneme"],
+            ["-c", "user.name=P", "-c", "user.email=p@p", "commit", "-q", "--allow-empty", "-m", "ilk commit"],
+        ] {
+            let result = await ProcessRunner.run(git, ["-C", directory.path] + arguments, timeout: 10)
+            try XCTSkipUnless(result?.isUsable == true, "git kurulamadı")
+        }
+        try Data("x".utf8).write(to: directory.appending(path: "kirli.txt"))
+
+        let snapshot = await GitInspector().snapshot(for: directory)
+        XCTAssertEqual(snapshot?.branch, "deneme")
+        XCTAssertEqual(snapshot?.dirtyCount, 1)
+        XCTAssertEqual(snapshot?.lastCommitSubject, "ilk commit")
+        XCTAssertNotNil(snapshot?.lastCommitDate)
     }
 
     /// Depo olmayan bir klasörde `nil` döner, hiçbir şey uydurulmaz.

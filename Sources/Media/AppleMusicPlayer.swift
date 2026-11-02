@@ -34,7 +34,7 @@ public final class AppleMusicPlayer: MediaPlayer {
     public func artwork(for snapshot: NowPlayingSnapshot) async -> Data? {
         let key = snapshot.artworkCacheKey
         if let cached = await artworkCache.cached(forKey: key) { return cached }
-        guard let value = try? await core.run(MediaScripts.appleMusicArtwork()),
+        guard let value = try? await core.run(MediaScripts.appleMusicArtwork(), coalescing: true),
               let data = value.data, !data.isEmpty
         else { return nil }
         guard let current = try? await core.snapshot(), current.trackID == snapshot.trackID else {

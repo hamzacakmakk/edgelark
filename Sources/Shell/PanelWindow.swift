@@ -111,9 +111,29 @@ public final class PanelWindow: NSPanel {
     /// Kapalıdan açığa geçiş aynı zamanda açılış ölçeğini tetikler; peek → tam
     /// panel geçişinde kayma olmadığı için hareketi tek başına bu taşıyor.
     public func setInteractive(_ interactive: Bool) {
-        ignoresMouseEvents = !interactive
-        if interactive, !self.interactive { entry.open() }
+        if interactive, !self.interactive {
+            entry.open()
+            pointerOutsideContent = false
+        }
         self.interactive = interactive
+        updateMouseAcceptance()
+    }
+
+    /// İmleç panelin saydam bölgesinde mi (bkz. `PanelPresenter.updatePointerPassthrough`).
+    /// İçerik saran panelin penceresi sahne boyundadır; `ignoresMouseEvents` açıkça
+    /// `false` yapılınca AppKit saydam pikselleri de pencereye sayar ve alttaki
+    /// uygulamaya gidecek tıklamaları yutar.
+    public func setPointerOutsideContent(_ outside: Bool) {
+        guard outside != pointerOutsideContent else { return }
+        pointerOutsideContent = outside
+        updateMouseAcceptance()
+    }
+
+    private var pointerOutsideContent = false
+
+    private func updateMouseAcceptance() {
+        let ignores = !interactive || pointerOutsideContent
+        if ignoresMouseEvents != ignores { ignoresMouseEvents = ignores }
     }
 
     /// SwiftUI içeriğini açılış ölçeğiyle sarar. `init` içinde `self`'e

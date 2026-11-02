@@ -149,7 +149,9 @@ private struct ApprovalCard: View {
 /// Ayarlar › Modüller › Agent'lar: kancayı kur/kaldır ve terminal tercihi.
 struct ApprovalSettingsRows: View {
     @Bindable var preferences: AgentHUDPreferences
-    @State private var installed = ClaudeHookInstaller.shared.isInstalled
+    /// İlk çizimde bellekteki son durum; disk `task` içinde, ana iş parçacığı
+    /// dışında okunur.
+    @State private var installed = ClaudeHookInstaller.shared.lastKnownInstalled ?? false
     @State private var error: String?
 
     var body: some View {
@@ -159,6 +161,7 @@ struct ApprovalSettingsRows: View {
             Text(String(localized: "Claude Code İzinlerini Perch'ten Onayla"))
             Text(String(localized: "Claude Code izin sorduğunda soru çentikten iner. ~/.claude/settings.json'a tek bir kanca eklenir; kapatınca kaldırılır. Perch kapalıyken soru terminalde sorulur."))
         }
+        .task { installed = await ClaudeHookInstaller.shared.refreshInstalled() }
         if installed {
             Toggle(isOn: $preferences.approvalsStayInFrontmostTerminal) {
                 Text(String(localized: "Terminal Öndeyken Orada Sor"))

@@ -135,8 +135,12 @@ nonisolated public enum GitDirectoryResolver {
 /// eklenen satırları ayrıştırıp bildirir.
 ///
 /// Yalnız izleme başladıktan **sonra** eklenen satırlar bildirilir; eski commit'ler
-/// oturuma yazılmaz. Dosya küçülürse (gc, reflog expire) okuma konumu sıfırlanır.
-/// Dosya silinip yeniden oluşturulursa (`rename`/`delete`) izleme yeniden kurulur.
+/// oturuma yazılmaz. Dosya yerinde küçülürse (gc, reflog expire) okuma konumu
+/// dosyanın yeni sonuna çekilir; kalan eski satırlar yeniden bildirilmez.
+/// Dosya silinip yeniden oluşturulursa (`rename`/`delete`; `reflog expire` dosyayı
+/// kilit dosyası üzerinden yeniden yazar) izleme yeniden kurulur ve okuma yeni
+/// dosyanın **sonundan** başlar — yeniden yazılan geçmiş oturuma dökülmez. Dosya
+/// o an yoksa artan aralıklarla (0,5 sn → 30 sn) yeniden denenir.
 nonisolated public final class GitCommitWatcher: @unchecked Sendable {
     /// Bildirilen kayıtları alan geri çağrı; MainActor'dan bağımsızdır.
     public typealias Handler = @Sendable ([ReflogEntry]) -> Void
@@ -150,6 +154,10 @@ nonisolated public final class GitCommitWatcher: @unchecked Sendable {
     private var source: (any DispatchSourceFileSystemObject)?
     private var offset: UInt64 = 0
     private var stopped = false
+
+    /// Yeniden açma denemeleri arasındaki ilk ve en uzun bekleme.
+    static let reopenInitialDelay: TimeInterval = 0.5
+    static let reopenMaximumDelay: TimeInterval = 30
 
     /// - Parameters:
     ///   - logURL: `logs/HEAD` yolu (bkz. ``GitDirectoryResolver/headLogURL(for:)``).
@@ -240,17 +248,30 @@ nonisolated public final class GitCommitWatcher: @unchecked Sendable {
         lock.unlock()
         current?.cancel()
         guard !isStopped else { return }
-        queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        scheduleReopen(after: Self.reopenInitialDelay)
+    }
+
+    /// Yeniden açmayı dener; dosya yoksa bekleme ikiye katlanarak (en çok
+    /// ``reopenMaximumDelay``) yeniden dener. `stop()` zinciri keser.
+    private func scheduleReopen(after delay: TimeInterval) {
+        queue.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self else { return }
             self.lock.lock()
-            defer { self.lock.unlock() }
-            guard !self.stopped else { return }
-            // Yeni dosyada baştan başlanmaz: yer değiştirme sırasında yazılan
-            // satırlar da yakalansın diye konum sıfırdan okunur.
+            guard !self.stopped else { self.lock.unlock(); return }
+            // Konum `openSourceLocked` içinde yeni dosyanın boyutuna kurulur:
+            // yeniden yazılan dosya baştan okunursa bütün geçmiş commit'ler
+            // etkin oturuma yeni commit diye düşer.
             let opened = self.openSourceLocked()
-            if opened { self.offset = 0 }
-            self.queue.async { [weak self] in self?.drainNewLines() }
+            self.lock.unlock()
+            if !opened {
+                self.scheduleReopen(after: Self.nextReopenDelay(after: delay))
+            }
         }
+    }
+
+    /// Bir sonraki yeniden açma beklemesi: ikiye katlanır, üst sınırda kalır.
+    static func nextReopenDelay(after delay: TimeInterval) -> TimeInterval {
+        min(max(delay, reopenInitialDelay) * 2, reopenMaximumDelay)
     }
 
     /// Son okunan konumdan dosya sonuna kadar olan satırları ayrıştırıp bildirir.
@@ -258,7 +279,7 @@ nonisolated public final class GitCommitWatcher: @unchecked Sendable {
         lock.lock()
         guard !stopped else { lock.unlock(); return }
         let size = currentSize()
-        if size < offset { offset = 0 }
+        if size < offset { offset = size }
         let start = offset
         lock.unlock()
 

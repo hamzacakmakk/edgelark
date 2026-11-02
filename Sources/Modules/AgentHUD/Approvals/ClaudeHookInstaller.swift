@@ -43,11 +43,35 @@ public final class ClaudeHookInstaller {
         fileManager.fileExists(atPath: claudeDirectory.path)
     }
 
-    /// Kanca hem ayarlarda kayıtlı hem betik yerinde mi?
+    /// Son bilinen kurulum durumu; hiç bakılmadıysa `nil`. Ayarlar görünümü
+    /// her kurulduğunda `settings.json`'ı ana iş parçacığında okumasın diye.
+    public private(set) var lastKnownInstalled: Bool?
+
+    /// Kanca hem ayarlarda kayıtlı hem betik yerinde mi? Diske bakar.
     public var isInstalled: Bool {
-        guard fileManager.isExecutableFile(atPath: scriptURL.path),
-              let settings = try? readSettings() else { return false }
-        return Self.containsPerchHook(settings)
+        let installed = Self.checkInstalled(scriptURL: scriptURL, settingsURL: settingsURL)
+        lastKnownInstalled = installed
+        return installed
+    }
+
+    /// ``isInstalled``'ın aynısı, dosya okuması MainActor dışında.
+    public func refreshInstalled() async -> Bool {
+        let installed = await Self.checkInstalledInBackground(scriptURL: scriptURL, settingsURL: settingsURL)
+        lastKnownInstalled = installed
+        return installed
+    }
+
+    @concurrent
+    private nonisolated static func checkInstalledInBackground(scriptURL: URL, settingsURL: URL) async -> Bool {
+        checkInstalled(scriptURL: scriptURL, settingsURL: settingsURL)
+    }
+
+    private nonisolated static func checkInstalled(scriptURL: URL, settingsURL: URL) -> Bool {
+        guard FileManager.default.isExecutableFile(atPath: scriptURL.path),
+              let data = try? Data(contentsOf: settingsURL), !data.isEmpty,
+              let settings = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { return false }
+        return containsPerchHook(settings)
     }
 
     // MARK: Kur / kaldır

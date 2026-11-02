@@ -280,7 +280,9 @@ private struct PlannedDurationPicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize()
+        // Boş durum ortalı; seçici sola yaslıyken panel yamuk duruyordu.
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityLabel("Planlanan süre")
     }
 

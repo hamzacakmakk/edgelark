@@ -163,8 +163,12 @@ public final class LicenseManager {
         do {
             storedKey = try await keyStore.read()
         } catch {
-            PerchLog.app.error("Keychain okunamadı: \(String(describing: error))")
-            storedKey = nil
+            // Okuma *hatası* "anahtar yok" değildir: kilitli keychain, karanlık
+            // uyanış (dark wake) ya da geçici securityd sorunu. Pro kullanıcı bu
+            // yüzden ücretsize düşmesin; son durum korunur, sonraki turda yeniden denenir.
+            // Anahtarın gerçekten olmaması (`errSecItemNotFound`) hata değil `nil` döner.
+            PerchLog.app.error("Keychain okunamadı, son durum korunuyor: \(String(describing: error))")
+            return
         }
         hasStoredKey = storedKey != nil
         guard let storedKey else {

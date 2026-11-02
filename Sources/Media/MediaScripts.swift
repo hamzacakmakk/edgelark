@@ -192,7 +192,9 @@ nonisolated public enum MediaScripts {
 ///
 /// Her gönderimden önce süreç listesine bakılır; uygulama çalışmıyorsa
 /// **hiçbir AppleEvent gönderilmez** — `tell application` çalışmayan uygulamayı
-/// başlatır, Perch bunu asla yapmaz.
+/// başlatır, Perch bunu asla yapmaz. Bakış iki kez yapılır: burada ve runner'ın
+/// kuyruğunda, script tam çalışacakken (kuyrukta beklerken kullanıcı uygulamayı
+/// kapatmış olabilir).
 @MainActor
 final class ScriptedPlayerCore {
     // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
@@ -211,9 +213,11 @@ final class ScriptedPlayerCore {
     var isRunning: Bool { id.isRunning }
 
     /// Scripti çalıştırır, hatayı `MediaPlayerError`'a çevirir.
-    func run(_ source: String) async throws -> AppleScriptValue {
+    /// - Parameter coalescing: Yoklama ve kapak çekimi için `true`: aynı script hâlâ
+    ///   yoldaysa yenisi gönderilmez, kullanıcı komutlarının arkasında bekler.
+    func run(_ source: String, coalescing: Bool = false) async throws -> AppleScriptValue {
         guard isRunning else { throw MediaPlayerError.notRunning }
-        switch await runner.run(source) {
+        switch await runner.run(source, targetBundleID: dialect.bundleID, coalescing: coalescing) {
         case let .success(value):
             return value
         case let .failure(failure):
@@ -235,7 +239,7 @@ final class ScriptedPlayerCore {
     }
 
     func snapshot() async throws -> NowPlayingSnapshot? {
-        let value = try await run(MediaScripts.snapshot(dialect))
+        let value = try await run(MediaScripts.snapshot(dialect), coalescing: true)
         return NowPlayingScriptParser.parse(value.text ?? "", player: id)
     }
 }

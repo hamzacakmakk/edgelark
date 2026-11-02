@@ -236,6 +236,27 @@ nonisolated final class CodexOfficialQuotaTests: XCTestCase {
         XCTAssertEqual(snapshot.sessions.count, 1, "Oturumlar rollout'tan gelmeye devam eder")
     }
 
+    func testCodexLocalChangeFetchReusesRecentOfficialReading() async throws {
+        let root = try makeCodexRoot(withRollout: true, auth: Self.authJSON(expiresAt: .distantFuture))
+        let start = Date(timeIntervalSince1970: 1_789_200_000)
+        let now = ClockBox(start)
+        QuotaMockURLProtocol.install { _ in .init(status: 200, body: Data(Self.usageJSON.utf8)) }
+        defer { QuotaMockURLProtocol.uninstall() }
+
+        let provider = makeProvider(root: root, clock: { now.value })
+        _ = try await provider.fetch()
+        now.value = start.addingTimeInterval(20)
+        let watched = try await provider.fetch(trigger: .localChange)
+        XCTAssertEqual(QuotaMockURLProtocol.requests.count, 1, "Rollout yazımı uca gitmemeli")
+        XCTAssertEqual(watched.fidelity, .official)
+        XCTAssertEqual(watched.consumptionRatio, 0.45)
+        XCTAssertEqual(watched.sessions.count, 1, "Oturumlar yine yerelden okunur")
+
+        now.value = start.addingTimeInterval(OfficialQuotaMemory.localChangeReuseWindow + 1)
+        _ = try await provider.fetch(trigger: .localChange)
+        XCTAssertEqual(QuotaMockURLProtocol.requests.count, 2)
+    }
+
     func testCodexProviderFallsBackToRolloutWhenOfflineWithoutPriorReading() async throws {
         let root = try makeCodexRoot(withRollout: true, auth: Self.authJSON(expiresAt: .distantFuture))
         QuotaMockURLProtocol.uninstall()

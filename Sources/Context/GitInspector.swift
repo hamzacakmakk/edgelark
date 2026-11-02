@@ -33,9 +33,11 @@ public nonisolated struct GitSnapshot: Sendable, Equatable {
 /// Bir depo kökü için git durumunu üretir.
 ///
 /// Kurallar:
-/// - Tek süreç çağrısı: `git status --porcelain=v2 --branch` ve
-///   `git log -1` aynı kabuk çağrısında toplanır.
-/// - Çağrılar arka planda, 1.5 sn zaman aşımıyla.
+/// - `git status --porcelain=v2 --branch` ve `git log -1` **doğrudan** (kabuksuz)
+///   ve ayrı ayrı çalıştırılır: zaman aşımında öldürülen süreç `git`'in kendisidir,
+///   boruyu açık tutan bir torun kalmaz.
+/// - Çağrılar arka planda, 3 sn zaman aşımıyla. Süreyi aşan (çok büyük) depoda son
+///   bilinen durum korunur ve depo bir süre yeniden sorulmaz; kuyruk her turda kilitlenmez.
 /// - Sonuç en fazla 3 sn önbelleklenir; paneller sık sorsa bile disk yorulmaz.
 /// - Depo değilse, `git` kurulu değilse veya komut hata verirse **sessizce `nil`**.
 ///   Asla çökme, asla uydurma veri (PLAN.md risk tablosu).
@@ -43,13 +45,17 @@ public actor GitInspector {
     private struct CacheEntry {
         var snapshot: GitSnapshot?
         var storedAt: Date
+        var ttl: TimeInterval
     }
 
     private let cacheTTL: TimeInterval
     private let timeout: TimeInterval
     private var cache: [String: CacheEntry] = [:]
 
-    public init(cacheTTL: TimeInterval = 3.0, timeout: TimeInterval = 1.5) {
+    /// Zaman aşımına uğrayan depo bu süre boyunca yeniden sorulmaz.
+    static let slowRepositoryBackoff: TimeInterval = 30
+
+    public init(cacheTTL: TimeInterval = 3.0, timeout: TimeInterval = 3.0) {
         self.cacheTTL = cacheTTL
         self.timeout = timeout
     }
@@ -57,29 +63,56 @@ public actor GitInspector {
     /// Depo kökü için durum üretir. Depo değilse `nil`.
     public func snapshot(for root: URL) async -> GitSnapshot? {
         let path = root.standardizedFileURL.path
-        if let entry = cache[path], Date.now.timeIntervalSince(entry.storedAt) < cacheTTL {
+        if let entry = cache[path], Date.now.timeIntervalSince(entry.storedAt) < entry.ttl {
             return entry.snapshot
         }
 
         guard let git = Self.gitExecutable else {
             PerchLog.context.debug("git bulunamadı — git durumu atlanıyor")
-            cache[path] = CacheEntry(snapshot: nil, storedAt: .now)
+            cache[path] = CacheEntry(snapshot: nil, storedAt: .now, ttl: cacheTTL)
             return nil
         }
 
-        let script = """
-        \(Self.shellQuoted(git)) -C "$0" status --porcelain=v2 --branch
-        printf '\\036'
-        \(Self.shellQuoted(git)) -C "$0" log -1 --format=%s%x00%ct
-        """
+        guard let status = await ProcessRunner.run(
+            git, ["-C", path, "status", "--porcelain=v2", "--branch"], timeout: timeout
+        ) else {
+            cache[path] = CacheEntry(snapshot: nil, storedAt: .now, ttl: cacheTTL)
+            return nil
+        }
 
-        let output = await ProcessRunner.run("/bin/sh", ["-c", script, path], timeout: timeout)
-        let snapshot = output.flatMap { Self.parse(combinedOutput: $0.text) }
-        cache[path] = CacheEntry(snapshot: snapshot, storedAt: .now)
+        if status.timedOut {
+            // Yarım çıktı ayrıştırılmaz (eksik kirli sayısı uydurma veridir).
+            let previous = cache[path]?.snapshot
+            cache[path] = CacheEntry(snapshot: previous, storedAt: .now, ttl: Self.slowRepositoryBackoff)
+            PerchLog.context.debug("git status zaman aşımı — depo bir süre sorulmayacak")
+            return previous
+        }
+
+        var snapshot = Self.parseStatus(status.text)
+        if snapshot != nil,
+           let log = await ProcessRunner.run(git, ["-C", path, "log", "-1", "--format=%s%x00%ct"], timeout: timeout),
+           log.isUsable,
+           let commit = Self.parseLog(log.text) {
+            snapshot?.lastCommitSubject = commit.subject
+            snapshot?.lastCommitDate = commit.date
+        }
+
+        cache[path] = CacheEntry(snapshot: snapshot, storedAt: .now, ttl: cacheTTL)
         if snapshot == nil {
             PerchLog.context.debug("git durumu okunamadı (depo değil veya hata)")
         }
         return snapshot
+    }
+
+    /// Git dizinindeki ucuz değişim izi: `index`, `HEAD`, `logs/HEAD` ve
+    /// `FETCH_HEAD` değişiklik zamanları. Commit, checkout, stage ve fetch bunu
+    /// değiştirir; süreç başlatmadan (yalnız `stat`) okunur. Depo değilse `nil`.
+    public func fingerprint(for root: URL) -> [Date?]? {
+        guard let gitDirectory = GitDirectoryResolver.gitDirectory(for: root) else { return nil }
+        return ["index", "HEAD", "logs/HEAD", "FETCH_HEAD"].map { name in
+            let url = gitDirectory.appending(path: name, directoryHint: .notDirectory)
+            return (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        }
     }
 
     /// Önbelleği temizler — örneğin bir commit sonrası anında tazeleme için.
@@ -94,6 +127,7 @@ public actor GitInspector {
     // MARK: - Ayrıştırma (saf, test edilebilir)
 
     /// Birleşik çıktıyı ayrıştırır. Depo değilse `nil`.
+    /// (Çalıştırma artık iki ayrı süreçtir; birleşik biçim testlerde kalır.)
     ///
     /// Beklenen biçim: `status --porcelain=v2 --branch` çıktısı, `0x1E` ayracı,
     /// ardından `log -1 --format=%s%x00%ct` çıktısı.
@@ -197,8 +231,4 @@ public actor GitInspector {
         return nil
     }()
 
-    /// Kabuk betiğine gömülecek yolu tek tırnakla güvenceye alır.
-    nonisolated static func shellQuoted(_ path: String) -> String {
-        "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-    }
 }

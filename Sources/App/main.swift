@@ -13,7 +13,12 @@ import AppKit
 // Artık Ayarlar penceresinin sahibi biziz (`SettingsWindowController`), ana menüyü
 // de kendimiz kuruyoruz (`MainMenu`). SwiftUI görünüm katmanında kalır; uygulama
 // yaşam döngüsünde yeri yoktur.
+//
+// Birim testleri uygulamayı test sunucusu olarak başlatır. Orada AppDelegate
+// kurulmaz: yoksa testler gerçek izin soketini (`agent.sock`) silip yeniden açıyor,
+// fare monitörleri ve kısayollar kuruyordu — açık olan Perch'ü bozuyordu.
 let application = NSApplication.shared
-let appDelegate = AppDelegate()
+let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+let appDelegate = isTestHost ? nil : AppDelegate()
 application.delegate = appDelegate
 application.run()

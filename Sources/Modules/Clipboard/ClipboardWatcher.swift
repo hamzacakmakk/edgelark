@@ -34,16 +34,64 @@ nonisolated public enum ClipboardPrivacy {
 
 /// `NSPasteboard`'dan tek bir geçmiş kaydı çıkarır.
 /// Öncelik: dosya → görsel → bağlantı → metin.
+///
+/// Görsel verisi (özellikle Önizleme'den kopyalanan TIFF) onlarca megabayt olabilir
+/// ve kaynak uygulama onu ancak istendiğinde üretir. Boyutu okumadan bilmenin yolu
+/// yok; bu yüzden görsel **MainActor'da okunmaz** — ``readImage(from:type:)``
+/// arka planda çağrılır. Gizlilik türleri her okumadan önce yalnız tür listesine
+/// bakılarak elenir.
 @MainActor
 public enum ClipboardPasteboardReader {
+    /// Panodaki içerik görsel mi? Görselse hangi türden okunacağı. Dosya önceliklidir
+    /// (Finder'dan kopyalanan dosya simgesini TIFF olarak da koyar).
+    nonisolated public static func imageType(in types: [NSPasteboard.PasteboardType]) -> NSPasteboard.PasteboardType? {
+        guard !types.contains(.fileURL) else { return nil }
+        return [NSPasteboard.PasteboardType.png, .tiff].first { types.contains($0) }
+    }
+
     /// Panodakini okur. Gizli/geçici işaretli, boş ya da 1 MB'ı aşan içerikte `nil`.
+    ///
+    /// Senkrondur ve görseli de okur; MainActor'da büyük görsel okumamak için
+    /// ``ClipboardWatcher`` görsel türünü ayrı yoldan, arka planda okur.
     public static func capture(from pasteboard: NSPasteboard) -> ClipboardCapture? {
         let types = pasteboard.types ?? []
         guard !types.isEmpty, !ClipboardPrivacy.isExcluded(types: types) else { return nil }
+        if let type = imageType(in: types) {
+            switch readImage(from: pasteboard, type: type) {
+            case let .image(capture): return capture
+            case .tooLarge: return nil
+            case .missing: break
+            }
+        }
+        return captureSkippingImages(from: pasteboard, types: types)
+    }
 
-        let capture = read(pasteboard, types: types)
-        guard let capture, capture.byteCount <= ClipboardPrivacy.maximumByteCount else { return nil }
+    /// Görsel okumasının sonucu.
+    nonisolated enum ImageRead: Sendable {
+        case image(ClipboardCapture)
+        /// Görsel 1 MB'ı aşıyor: kopya tümüyle atlanır (eski davranış).
+        case tooLarge
+        /// Tür ilan edilmiş ama veri yok: bağlantı/metin hâline düşülür.
+        case missing
+    }
+
+    /// Görsel dışındaki türleri okur: dosya → bağlantı → metin.
+    /// Gizlilik denetimi çağıranın işidir.
+    static func captureSkippingImages(
+        from pasteboard: NSPasteboard,
+        types: [NSPasteboard.PasteboardType]
+    ) -> ClipboardCapture? {
+        guard let capture = read(pasteboard, types: types),
+              capture.byteCount <= ClipboardPrivacy.maximumByteCount else { return nil }
         return capture
+    }
+
+    /// Görseli okur ve 1 MB sınırına bakar. Arka plan iş parçacığından çağrılabilir;
+    /// büyük veri burada düşer, MainActor'a hiç taşınmaz.
+    nonisolated static func readImage(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> ImageRead {
+        guard let data = pasteboard.data(forType: type) else { return .missing }
+        guard data.count <= ClipboardPrivacy.maximumByteCount else { return .tooLarge }
+        return .image(.image(data))
     }
 
     private static func read(_ pasteboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> ClipboardCapture? {
@@ -51,12 +99,6 @@ public enum ClipboardPasteboardReader {
             let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
             if let url = (pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL])?.first {
                 return .file(url)
-            }
-        }
-        // Görsel: önce boyuta bakılır; büyük görsel belleğe hiç alınmaz.
-        for type in [NSPasteboard.PasteboardType.png, .tiff] where types.contains(type) {
-            if let data = pasteboard.data(forType: type) {
-                return data.count <= ClipboardPrivacy.maximumByteCount ? .image(data) : nil
             }
         }
         if types.contains(.URL),
@@ -71,6 +113,12 @@ public enum ClipboardPasteboardReader {
         }
         return nil
     }
+}
+
+/// Panoyu arka plan görevine taşımak için. `NSPasteboard` okumaları pasteboard
+/// sunucusuna giden IPC'dir ve iş parçacığı güvenlidir; yazma yalnız MainActor'da.
+nonisolated private struct PasteboardReference: @unchecked Sendable {
+    let pasteboard: NSPasteboard
 }
 
 // MARK: - Pano yazma
@@ -136,6 +184,9 @@ public final class ClipboardWatcher {
     private var lastChangeCount: Int
     private var pollTask: Task<Void, Never>?
 
+    /// Arka planda süren görsel okuması; testler bekleyebilsin diye açık.
+    public private(set) var pendingImageRead: Task<ClipboardCapture?, Never>?
+
     /// Yoklama sürüyor mu?
     public var isRunning: Bool { pollTask != nil }
 
@@ -175,6 +226,8 @@ public final class ClipboardWatcher {
     public func stop() {
         pollTask?.cancel()
         pollTask = nil
+        pendingImageRead?.cancel()
+        pendingImageRead = nil
     }
 
     /// Perch panoya yazdı (geçmişten geri koyma): bu değişiklik yeni kopya sayılmaz.
@@ -184,7 +237,12 @@ public final class ClipboardWatcher {
 
     /// Tek yoklama adımı. `changeCount` değişmişse içerik okunur ve kurallardan
     /// geçerse `onCapture` çağrılır.
-    /// - Returns: Bildirilen kopya; atlandıysa ya da değişiklik yoksa `nil`.
+    ///
+    /// Görsel içerik MainActor'da okunmaz: okuma arka planda başlar
+    /// (``pendingImageRead``), bu çağrı `nil` döner ve sonuç hazır olunca
+    /// `onCapture` çağrılır.
+    /// - Returns: Senkron bildirilen kopya; atlandıysa, görsel arka planda
+    ///   okunuyorsa ya da değişiklik yoksa `nil`.
     @discardableResult
     public func poll() -> ClipboardCapture? {
         let count = pasteboard.changeCount
@@ -193,8 +251,55 @@ public final class ClipboardWatcher {
 
         let source = frontmostBundleID()
         if let source, ignoredBundleIDs().contains(source) { return nil }
-        guard let capture = ClipboardPasteboardReader.capture(from: pasteboard) else { return nil }
+
+        // Gizlilik: yalnız tür listesine bakılır, içerik okunmaz.
+        let types = pasteboard.types ?? []
+        guard !types.isEmpty, !ClipboardPrivacy.isExcluded(types: types) else { return nil }
+
+        if let imageType = ClipboardPasteboardReader.imageType(in: types) {
+            readImageInBackground(type: imageType, types: types, changeCount: count, source: source)
+            return nil
+        }
+
+        guard let capture = ClipboardPasteboardReader.captureSkippingImages(from: pasteboard, types: types) else {
+            return nil
+        }
         onCapture?(capture, source)
         return capture
+    }
+
+    /// Görseli arka planda okur; dönüşte pano hâlâ aynı kopyayı taşıyorsa bildirir.
+    /// Görsel okunamazsa (veri yok) aynı kopyanın bağlantı/metin hâline düşülür.
+    private func readImageInBackground(
+        type: NSPasteboard.PasteboardType,
+        types: [NSPasteboard.PasteboardType],
+        changeCount: Int,
+        source: String?
+    ) {
+        pendingImageRead?.cancel()
+        let reference = PasteboardReference(pasteboard: pasteboard)
+        pendingImageRead = Task { [weak self] in
+            let read = await Task.detached(priority: .utility) {
+                ClipboardPasteboardReader.readImage(from: reference.pasteboard, type: type)
+            }.value
+            guard let self, !Task.isCancelled else { return nil }
+            // Bu arada yeni bir kopya geldiyse okunan veri hangisine ait belli değil;
+            // yeni kopyayı bir sonraki yoklama işler.
+            guard self.pasteboard.changeCount == changeCount else { return nil }
+            let capture: ClipboardCapture?
+            switch read {
+            case let .image(image):
+                capture = image
+            case .tooLarge:
+                capture = nil
+            case .missing:
+                capture = ClipboardPasteboardReader.captureSkippingImages(
+                    from: self.pasteboard, types: types.filter { $0 != .png && $0 != .tiff }
+                )
+            }
+            guard let capture else { return nil }
+            self.onCapture?(capture, source)
+            return capture
+        }
     }
 }

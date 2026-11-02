@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import XCTest
 
 @testable import Perch
@@ -296,6 +297,29 @@ nonisolated final class LicensingTests: XCTestCase {
         XCTAssertNil(defaults.data(forKey: LicenseManager.cacheDefaultsKey))
     }
 
+    /// Kilitli keychain (okuma hatası) Pro'yu ücretsize düşürmez; ağa da çıkılmaz.
+    @MainActor
+    func testKeychainReadErrorKeepsLastState() async {
+        let defaults = makeDefaults()
+        let store = InMemoryKeyStore()
+        let validator = StubValidator(.recognized(PolarLicenseResponse(status: .granted)))
+        let manager = makeManager(store: store, validator: validator, defaults: defaults)
+        await manager.activate(key: "PERCH-OK")
+        XCTAssertTrue(manager.state.isPro)
+
+        store.readError = KeychainError(status: errSecInteractionNotAllowed)
+        await manager.refresh()
+        XCTAssertTrue(manager.state.isPro, "okuma hatası anahtar yok sayılmamalı")
+        XCTAssertTrue(manager.hasStoredKey)
+        XCTAssertEqual(validator.calls, 1)
+
+        // Keychain açılınca normal akış sürer.
+        store.readError = nil
+        await manager.refresh()
+        XCTAssertTrue(manager.state.isPro)
+        XCTAssertEqual(validator.calls, 2)
+    }
+
     @MainActor
     func testRefreshWithoutStoredKeyIsFree() async {
         let manager = makeManager(store: InMemoryKeyStore(), validator: StubValidator(.throwing))
@@ -404,10 +428,19 @@ nonisolated final class LicensingTests: XCTestCase {
 nonisolated private final class InMemoryKeyStore: LicenseKeyStore, @unchecked Sendable {
     private let lock = NSLock()
     private var storage: String?
+    private var _readError: KeychainError?
 
     var key: String? { lock.withLock { storage } }
+    /// Verilirse `read()` bu hatayı fırlatır (kilitli keychain benzetimi).
+    var readError: KeychainError? {
+        get { lock.withLock { _readError } }
+        set { lock.withLock { _readError = newValue } }
+    }
 
-    func read() async throws -> String? { key }
+    func read() async throws -> String? {
+        if let readError { throw readError }
+        return key
+    }
     func write(_ key: String) async throws { lock.withLock { storage = key } }
     func delete() async throws { lock.withLock { storage = nil } }
 }

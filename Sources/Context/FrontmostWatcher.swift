@@ -64,11 +64,23 @@ public final class FrontmostWatcher {
     @ObservationIgnored private var observedApplication: AXUIElement?
     @ObservationIgnored private var observedWindow: AXUIElement?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var axRefreshTask: Task<Void, Never>?
+    @ObservationIgnored private var axRefreshPending = false
     @ObservationIgnored private var didLogMissingPermission = false
     @ObservationIgnored private var isRunning = false
 
     /// Son çare yoklama aralığı. 2 sn'den sık olmaz.
     @ObservationIgnored private let pollInterval: TimeInterval
+
+    /// AX mesajlaşma zaman aşımı (sn). Her elemana ayrı ayrı verilir: zaman aşımı
+    /// elemandan türetilen pencere elemanlarına geçmez, verilmezse varsayılan ~6 sn
+    /// geçerli olur ve meşgul bir uygulama ana iş parçacığını o kadar kilitler.
+    nonisolated static let axMessagingTimeout: Float = 0.25
+
+    /// AX bildirimlerinin birleştirildiği pencere. Terminal çeviricisi ya da derleme
+    /// çıktısı saniyede onlarca `kAXTitleChanged` yayar; her biri için senkron AX
+    /// çağrısı yapılmaz, bu süre içindekiler tek okumada toplanır.
+    @ObservationIgnored private let axCoalesceInterval: Duration = .milliseconds(250)
 
     public init(pollInterval: TimeInterval = 2.0) {
         self.pollInterval = max(2.0, pollInterval)
@@ -109,6 +121,7 @@ public final class FrontmostWatcher {
         }
         workspaceObservers.removeAll()
         stopPolling()
+        cancelAXRefresh()
         detachAXObserver()
     }
 
@@ -134,15 +147,26 @@ public final class FrontmostWatcher {
         publishSnapshot(for: app)
     }
 
-    private func publishSnapshot(for app: NSRunningApplication) {
+    /// - Parameter window: Odaklı pencere zaten sorulduysa (AX bildirimi yolu) o
+    ///   sonuç kullanılır, uygulamaya yeniden sorulmaz. `.some(nil)`: pencere yok.
+    ///   `nil`: henüz sorulmadı.
+    private func publishSnapshot(for app: NSRunningApplication, window: AXUIElement?? = nil) {
         let trusted = AccessibilityPermission.isTrusted
         if !trusted { logMissingPermissionOnce() }
 
+        var title: String?
+        if trusted {
+            if let window {
+                title = window.flatMap(Self.title(of:))
+            } else {
+                title = Self.focusedWindowTitle(pid: app.processIdentifier)
+            }
+        }
         let snapshot = FrontmostSnapshot(
             bundleID: app.bundleIdentifier,
             appName: app.localizedName,
             processID: app.processIdentifier,
-            windowTitle: trusted ? Self.focusedWindowTitle(pid: app.processIdentifier) : nil,
+            windowTitle: title,
             accessibilityAvailable: trusted
         )
         publish(snapshot)
@@ -171,12 +195,13 @@ public final class FrontmostWatcher {
     public nonisolated static func focusedWindowTitle(pid: pid_t) -> String? {
         guard AXIsProcessTrusted(), pid > 0 else { return nil }
         let application = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(application, 0.25)
+        AXUIElementSetMessagingTimeout(application, axMessagingTimeout)
         guard let window = focusedWindow(of: application) else { return nil }
         return title(of: window)
     }
 
-    /// Uygulamanın odaklı (yoksa ana) penceresi.
+    /// Uygulamanın odaklı (yoksa ana) penceresi. Dönen elemanın zaman aşımı da
+    /// kısaltılır; sonraki başlık okuması ve bildirim kaydı varsayılan 6 sn'yi beklemez.
     nonisolated static func focusedWindow(of application: AXUIElement) -> AXUIElement? {
         for attribute in [kAXFocusedWindowAttribute, kAXMainWindowAttribute] {
             var value: CFTypeRef?
@@ -184,7 +209,9 @@ public final class FrontmostWatcher {
                   let value else { continue }
             guard CFGetTypeID(value) == AXUIElementGetTypeID() else { continue }
             // swiftlint:disable:next force_cast
-            return (value as! AXUIElement)
+            let window = value as! AXUIElement
+            AXUIElementSetMessagingTimeout(window, axMessagingTimeout)
+            return window
         }
         return nil
     }
@@ -206,7 +233,7 @@ public final class FrontmostWatcher {
         }
 
         let application = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(application, 0.25)
+        AXUIElementSetMessagingTimeout(application, Self.axMessagingTimeout)
         observedApplication = application
 
         var observer: AXObserver?
@@ -249,19 +276,25 @@ public final class FrontmostWatcher {
 
     /// Başlık bildirimini odaklı pencereye bağlar. Odak penceresi değiştikçe
     /// yeniden bağlanır — çoğu uygulama `kAXTitleChanged`'i pencereden yayar.
-    private func observeFocusedWindowTitle() {
-        guard let observer = axObserver, let application = observedApplication else { return }
+    /// Pencere aynıysa kayıt yenilenmez (iki gereksiz AX çağrısı).
+    /// - Returns: Bulunan odaklı pencere; başlık okumasında yeniden kullanılır.
+    @discardableResult
+    private func observeFocusedWindowTitle() -> AXUIElement? {
+        guard let observer = axObserver, let application = observedApplication else { return nil }
         let context = Unmanaged.passUnretained(self).toOpaque()
 
+        let window = Self.focusedWindow(of: application)
+        if let window, let previous = observedWindow, CFEqual(window, previous) {
+            return window
+        }
         if let previous = observedWindow {
             AXObserverRemoveNotification(observer, previous, kAXTitleChangedNotification as CFString)
         }
-        guard let window = Self.focusedWindow(of: application) else {
-            observedWindow = nil
-            return
-        }
         observedWindow = window
-        AXObserverAddNotification(observer, window, kAXTitleChangedNotification as CFString, context)
+        if let window {
+            AXObserverAddNotification(observer, window, kAXTitleChangedNotification as CFString, context)
+        }
+        return window
     }
 
     private func detachAXObserver() {
@@ -292,10 +325,42 @@ public final class FrontmostWatcher {
     }
 
     /// AX bildirimi geldi: odak penceresi değişmiş olabilir, başlığı yeniden oku.
+    ///
+    /// Bildirimler birleştirilir: ilki hemen (bir sonraki ana döngü turunda) okunur,
+    /// ardından ``axCoalesceInterval`` boyunca gelenler tek bir okumada toplanır.
+    /// Son bildirim de her zaman okunur; başlığın son hâli kaçmaz.
     fileprivate func axNotificationFired() {
-        observeFocusedWindowTitle()
+        axRefreshPending = true
+        guard axRefreshTask == nil else { return }
+        let interval = axCoalesceInterval
+        axRefreshTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.axRefreshPending else { break }
+                self.axRefreshPending = false
+                self.refreshFromAX()
+                try? await Task.sleep(for: interval)
+            }
+            guard !Task.isCancelled else { return }
+            self?.axRefreshTask = nil
+        }
+    }
+
+    private func refreshFromAX() {
+        let window = observeFocusedWindowTitle()
         guard let app = NSWorkspace.shared.frontmostApplication else { return }
-        publishSnapshot(for: app)
+        // Pencere yalnız izlenen süreçtense kullanılır; ön plan bu arada değiştiyse
+        // başlık yeni uygulamadan okunur.
+        if app.processIdentifier == observedPID, observedApplication != nil {
+            publishSnapshot(for: app, window: .some(window))
+        } else {
+            publishSnapshot(for: app)
+        }
+    }
+
+    private func cancelAXRefresh() {
+        axRefreshTask?.cancel()
+        axRefreshTask = nil
+        axRefreshPending = false
     }
 
     // MARK: - Son çare: yoklama

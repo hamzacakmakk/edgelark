@@ -651,6 +651,13 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
     /// kasıyordu (örnekleme: `JSONValue.init(from:)` ana iş parçacığında baskın).
     @concurrent
     public func fetch() async throws -> ProviderSnapshot {
+        try await fetch(trigger: .scheduled)
+    }
+
+    /// `.localChange`: oturum dosyaları değişti; resmî kota yakın zamanda
+    /// okunduysa yeniden kullanılır, yalnız yerel kayıtlar okunur.
+    @concurrent
+    public func fetch(trigger: FetchTrigger) async throws -> ProviderSnapshot {
         let now = clock()
         guard FileManager.default.fileExists(atPath: root.path) else {
             return .needsAuth(
@@ -702,7 +709,8 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
         }
         try Task.checkCancellation()
 
-        switch try await official.read(now: now) {
+        let reuse = trigger == .localChange ? OfficialQuotaMemory.localChangeReuseWindow : nil
+        switch try await official.read(now: now, reusingWithin: reuse) {
         case .fresh(let reading):
             return snapshot(
                 fidelity: .official,
@@ -935,13 +943,23 @@ nonisolated public struct ClaudeOfficialQuota: Sendable {
     /// - 429: bekleme kaydedilir ve `ProviderError.rateLimited` fırlatılır — mağaza
     ///   geri çekilir; bekleme dolana kadar sonraki okumalar uca gitmez.
     /// - Ağ/5xx: `unavailable` — son okuma eski olarak gösterilir.
-    public func read(now: Date) async throws -> OfficialQuotaOutcome {
+    /// - `reusingWithin` verilmişse ve son deneme o kadar yeniyse ne keychain'e
+    ///   ne uca gidilir; aynı sonuç döner (dosya izleyicisi yoklamaları).
+    public func read(now: Date, reusingWithin maxAge: TimeInterval? = nil) async throws -> OfficialQuotaOutcome {
         if let until = memory.pausedUntil(at: now) {
             return .unavailable(
                 reason: "Anthropic hız sınırı — \(until.formatted(date: .omitted, time: .shortened)) sonrası yeniden denenecek"
             )
         }
+        if let maxAge, let recent = memory.recentOutcome(within: maxAge, now: now) {
+            return recent
+        }
+        let outcome = try await readFromSource(now: now)
+        memory.recordOutcome(outcome, at: now)
+        return outcome
+    }
 
+    private func readFromSource(now: Date) async throws -> OfficialQuotaOutcome {
         let first: ClaudeCredentials
         switch loadCredentials() {
         case .loaded(let value): first = value

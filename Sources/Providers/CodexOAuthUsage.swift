@@ -149,16 +149,24 @@ nonisolated public struct CodexOfficialQuota: Sendable {
         CodexOfficialQuota(credentials: CodexCredentialStore(authURL: root.appendingPathComponent("auth.json")))
     }
 
-    /// Tek bir okuma. Disiplin ``ClaudeOfficialQuota/read(now:)`` ile aynı:
+    /// Tek bir okuma. Disiplin ``ClaudeOfficialQuota/read(now:reusingWithin:)`` ile aynı:
     /// 401/403'te dosya bir kez yeniden okunur, 429'da bekleme + fırlatma,
     /// ağ/5xx'te `unavailable`. API anahtarı modunda `notApplicable`.
-    public func read(now: Date) async throws -> OfficialQuotaOutcome {
+    public func read(now: Date, reusingWithin maxAge: TimeInterval? = nil) async throws -> OfficialQuotaOutcome {
         if let until = memory.pausedUntil(at: now) {
             return .unavailable(
                 reason: "OpenAI hız sınırı — \(until.formatted(date: .omitted, time: .shortened)) sonrası yeniden denenecek"
             )
         }
+        if let maxAge, let recent = memory.recentOutcome(within: maxAge, now: now) {
+            return recent
+        }
+        let outcome = try await readFromSource(now: now)
+        memory.recordOutcome(outcome, at: now)
+        return outcome
+    }
 
+    private func readFromSource(now: Date) async throws -> OfficialQuotaOutcome {
         let first: CodexCredentials
         switch loadCredentials() {
         case .loaded(let value): first = value
