@@ -2,47 +2,32 @@
 
 ## İşaret
 
-**Perch = tünek.** İşaret, ekranı temsil eden yuvarlak dikdörtgenin **üst kenarına
-tünemiş küçük bir kuş**. Tek görselde iki şey söyler: araçlar ekranın *kenarında*
-yaşar (kenar sistemi) ve orada sessizce bekler (tünek). Metin veya harf yok.
+**Perch = tünek.** İşaret, **ikonu boydan boya kesen parlak bir kenar çizgisine
+tünemiş ötücü kuş**. Çizgi ekranın kenarıdır: araçlar orada yaşar (kenar sistemi) ve
+sessizce bekler (tünek). Çizginin altı hafifçe aydınlık — ekranın camı. Metin veya
+harf yok.
 
-- Kuş sağa bakar: ileriye, çalışılan işe.
-- Ayaklar ekran çerçevesinin çizgisine basar; kuş çerçeveden ayrı bir obje değil,
-  kenarın parçasıdır.
-- Geometri sade: bir yuvarlak dikdörtgen çizgisi + tek parça kuş silüeti. Büyük boyutta
-  göz (zemini gösteren delik) ve hafif gölge var; küçük boyutlarda bunlar kendiliğinden
-  kaybolur, silüet kalır.
+- Kuş sağa bakar: ileriye, çalışılan işe. Sivri kuyruk, yuvarlak göğüs, kısa gaga.
+- Ayaklar çizginin ortasına basar; kuş kenarın parçasıdır.
+- Büyük boyutta göz (zemini gösteren delik), kanat tonu, kuş gölgesi ve çizgi
+  parıltısı var. 64 px ve altında bunlar atılır, çizgi ve bacaklar kalınlaşır.
 
-## Varyant seçimi
+## Tarihçe
 
-İki varyant çizildi (`Scripts/render-icon.swift icon A|B`):
-
-| | Zemin | İşaret |
-|---|---|---|
-| **A (seçilen)** | Gece mavisi → menekşe gradyan | Beyaz |
-| B | Buzlu açık gri-mavi | Koyu lacivert |
-
-**A seçildi**, çünkü:
-
-1. **Listelerde ayırt edilir.** Sistem Ayarları › Erişilebilirlik, Hakkında ve Finder
-   listelerinde komşu ikonların çoğu açık/gri zeminli; B bunların arasında kayboluyor,
-   A 32–64 px'te bile ilk bakışta seçiliyor.
-2. **Küçükte daha okunur.** Beyaz silüet koyu zeminde 32 px'te kuş + çerçeve olarak
-   okunuyor; B'de koyu kuş ile koyu çerçeve birleşip tek leke oluyor.
-3. **Koyu modda doğal.** A açık ve koyu masaüstünde aynı derecede iyi durur; B koyu
-   modda parlak bir kare olarak sırıtır.
-4. **Marka rengi tek yerde yaşar.** Arayüz sistem accent'i kullandığı için (PLAN §5.5)
-   markanın rengi ikonda net olmalı; gradyan bu rengi taşır.
+İlk işaret (2026-09) kalın çerçeveli bir ekranın üstünde küçük, çubuk kuyruklu bir
+kuştu; oyuncak gibi duruyordu. 2026-11'de yeniden çizildi. Kuşun altı için üç yön
+denendi (ince çerçeveli monitör, trafik ışıklı macOS penceresi, yalnız kenar
+çizgisi); en sade ve küçükte en iyi okunan **yalnız kenar çizgisi** seçildi.
 
 ## Renkler
 
 | Ad | Hex | Kullanım |
 |---|---|---|
-| Gece mavisi | `#1A2256` | Gradyan başı (sol üst) |
-| Menekşe | `#5A3CC8` | Gradyan sonu (sağ alt), landing vurgu (açık mod) |
-| Leylak | `#7B61FF` | Onboarding kuşu (koyu zeminde okunur ton) |
-| Açık menekşe | `#8B73FF` | Landing vurgu (koyu mod) |
-| Beyaz | `#FFFFFF` | İkon işareti |
+| Gece mavisi | `#1E2463` | Zemin gradyanı üstü |
+| Menekşe | `#4B31B6` | Zemin gradyanı altı |
+| Işık | `#8B73FF` | Kuşun arkasındaki ışık; landing vurgu (koyu mod) |
+| Leylak (onboarding) | `#7B61FF` | Onboarding kuşu (koyu zeminde okunur ton) |
+| Beyaz | `#FFFFFF` | Kuş ve kenar çizgisi |
 
 ## Kullanım kuralları
 
@@ -57,11 +42,12 @@ yaşar (kenar sistemi) ve orada sessizce bekler (tünek). Metin veya harf yok.
 ## Izgara
 
 - Tuval 1024 × 1024; içerik karesi 824 (100 pt iç boşluk), köşe yarıçapı 185.
-- Alt gölge: y +10, blur 20, siyah %30. Üstten hafif beyaz parıltı, 3 px iç kenar çizgisi.
-- Ekran çerçevesi: 560 × 348, köşe 64, çizgi 40; içi işaret renginin %16'sı (cam katmanı).
-- Kuş: 340 × 266 sınır kutusu, çerçevenin sağ yarısında; ayaklar çizgi merkezinde biter.
-- Menü işareti (18 pt): çerçeve 14.5 × 6.5 pt, çizgi 1.5 pt (dış kenarlar @2x'te tam
-  piksel), kuş 11 × 8.9 pt.
+- Alt gölge: y +10, blur 20, siyah %30. İnce iç kenar çizgisi 3 px, beyaz %16.
+- Işık: kuşun arkasında (540, 420) merkezli, 420 yarıçaplı radyal.
+- Kenar çizgisi (tünek): y = 700, ikonu boydan boya keser (karo sınırında kırpılır),
+  kalınlık 22 (küçükte 32), beyaz parıltı. Altı beyaz %13 → %0 gradyan.
+- Kuş: 500 × 450 sınır kutusu (262, 250); ayaklar çizginin merkezinde biter.
+- Menü işareti (18 pt): kuş 12.5 × 13.25 pt, altında 17 pt'lik çizgi, kalınlık 1.5 pt.
 
 ## Dosyalar
 
@@ -86,9 +72,8 @@ swift Scripts/render-icon.swift
 # Aynısı + landing görselleri
 swift Scripts/render-icon.swift --site ../perch-site
 
-# Tek görsel (karşılaştırma, önizleme)
-swift Scripts/render-icon.swift icon A /tmp/perch-A.png 1024
-swift Scripts/render-icon.swift icon B /tmp/perch-B.png 1024
+# Tek görsel (önizleme)
+swift Scripts/render-icon.swift icon /tmp/perch.png 1024
 swift Scripts/render-icon.swift menubar /tmp/menubar.png 36
 ```
 

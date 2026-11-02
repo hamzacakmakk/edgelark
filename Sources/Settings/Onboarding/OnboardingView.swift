@@ -278,7 +278,7 @@ private struct EdgeSystemIllustration: View {
     /// Kuş koyu pencere zemininde de seçilsin diye gradyanın açık ucu.
     private static let lilac = Color(red: 0x7B / 255, green: 0x61 / 255, blue: 0xFF / 255)
 
-    private static let birdSize = CGSize(width: 84, height: 65)
+    private static let birdSize = CGSize(width: 84, height: 74)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -299,8 +299,8 @@ private struct EdgeSystemIllustration: View {
                 // Göz: zemini gösteren küçük delik.
                 GeometryReader { proxy in
                     Circle()
-                        .frame(width: proxy.size.width * 0.075, height: proxy.size.width * 0.075)
-                        .position(x: proxy.size.width * 0.72, y: proxy.size.height * 0.16)
+                        .frame(width: proxy.size.width * 0.06, height: proxy.size.width * 0.06)
+                        .position(x: proxy.size.width * 0.755, y: proxy.size.height * 0.185)
                         .blendMode(.destinationOut)
                 }
             }
@@ -331,7 +331,7 @@ private struct EdgeSystemIllustration: View {
     }
 }
 
-/// Marka kuşu: sağa bakan, tombul; ayakları çerçevenin alt kenarına değer.
+/// Marka kuşu: sağa bakan ötücü kuş, sivri kuyruk; ayakları çerçevenin alt kenarına değer.
 /// Noktalar `Scripts/render-icon.swift` › `birdPath` ile birebir aynıdır.
 private struct PerchBirdShape: Shape {
     nonisolated func path(in rect: CGRect) -> Path {
@@ -339,19 +339,20 @@ private struct PerchBirdShape: Shape {
             CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height)
         }
         var path = Path()
-        path.move(to: p(1.00, 0.28))
-        path.addLine(to: p(0.85, 0.36))
-        path.addCurve(to: p(0.62, 0.88), control1: p(0.93, 0.56), control2: p(0.86, 0.86))
-        path.addCurve(to: p(0.22, 0.68), control1: p(0.42, 0.90), control2: p(0.30, 0.80))
-        path.addLine(to: p(0.02, 0.76))
-        path.addLine(to: p(0.00, 0.62))
-        path.addCurve(to: p(0.50, 0.30), control1: p(0.18, 0.44), control2: p(0.34, 0.30))
-        path.addCurve(to: p(0.70, 0.02), control1: p(0.48, 0.14), control2: p(0.58, 0.02))
-        path.addCurve(to: p(0.86, 0.20), control1: p(0.80, 0.02), control2: p(0.86, 0.10))
+        path.move(to: p(1.000, 0.285))
+        path.addCurve(to: p(0.850, 0.330), control1: p(0.95, 0.31), control2: p(0.90, 0.33))
+        path.addCurve(to: p(0.660, 0.800), control1: p(0.95, 0.47), control2: p(0.90, 0.76))
+        path.addCurve(to: p(0.330, 0.735), control1: p(0.52, 0.84), control2: p(0.41, 0.80))
+        path.addCurve(to: p(0.045, 0.905), control1: p(0.23, 0.80), control2: p(0.12, 0.88))
+        path.addCurve(to: p(0.010, 0.835), control1: p(0.015, 0.915), control2: p(-0.005, 0.87))
+        path.addCurve(to: p(0.500, 0.330), control1: p(0.15, 0.62), control2: p(0.30, 0.37))
+        path.addCurve(to: p(0.705, 0.060), control1: p(0.52, 0.17), control2: p(0.60, 0.06))
+        path.addCurve(to: p(0.870, 0.235), control1: p(0.80, 0.06), control2: p(0.865, 0.14))
+        path.addCurve(to: p(1.000, 0.285), control1: p(0.91, 0.255), control2: p(0.96, 0.27))
         path.closeSubpath()
-        let legWidth = rect.width * 0.055
-        for x in [0.44, 0.58] as [CGFloat] {
-            let top = p(x, 0.80)
+        let legWidth = rect.width * 0.05
+        for x in [0.50, 0.62] as [CGFloat] {
+            let top = p(x, 0.78)
             path.addRoundedRect(
                 in: CGRect(x: top.x - legWidth / 2, y: top.y, width: legWidth, height: rect.maxY - top.y),
                 cornerSize: CGSize(width: legWidth / 2, height: legWidth / 2)
