@@ -4,8 +4,8 @@ Sıfırdan ilk sürüme kadar her adım, komutuyla. Bir kez yapılanlar (§1–�
 sürümde tekrarlananlar (§5) ayrılmıştır.
 
 Dağıtım modeli: **Developer ID + notarization, doğrudan indirme** (DMG, GitHub
-Releases). Güncellemeler **Sparkle** ile, EdDSA imzalı appcast **GitHub Pages**'te
-(`docs/appcast.xml`). Mac App Store yok — gerekçe `PLAN.md` §6.
+Releases). Güncellemeler **Sparkle** ile, EdDSA imzalı appcast `edgelark-site`
+deposunun **GitHub Pages**'inde; `docs/appcast.xml` yedektir. Mac App Store yok — gerekçe `PLAN.md` §6.
 
 ```
 make release
@@ -175,8 +175,8 @@ make appcast          # docs/appcast.xml
   bunların hepsini ayarlar; `codesign -dvv --entitlements :- dist/Edgelark.app` ile bak.
 - **Sparkle "update is improperly signed"** — `SUPublicEDKey` ile keychain'deki özel
   anahtar eşleşmiyor. `generate_keys -p` açık anahtarı yazdırır; plist ile karşılaştır.
-- **Appcast'te sürüm görünmüyor** — `docs/appcast.xml` push edildi mi, Pages `docs/`
-  kökünden mi yayınlıyor (`curl -sI …/appcast.xml`).
+- **Appcast'te sürüm görünmüyor** — `edgelark-site` deposundaki `appcast.xml` push edildi mi
+  (`curl -s …/appcast.xml`).
 - **`generate_appcast` bulunamadı** — `make build` paketi indirir; ya da
   `brew install --cask sparkle` ve `SPARKLE_BIN=/opt/homebrew/Caskroom/sparkle/<sürüm>/bin`.
 

@@ -100,4 +100,14 @@ codesign -d --entitlements :- "$APP_OUT" 2>/dev/null | grep -E "apple-events" | 
 log "Sparkle çerçevesi"
 codesign --verify --strict "$APP_OUT/Contents/Frameworks/Sparkle.framework" && echo "   Sparkle.framework imzalı"
 
+# Apple, içteki tek bir ad-hoc yardımcı yüzünden bütün paketi reddeder; göndermeden yakala.
+log "İçteki yardımcılar (hepsi $TEAM ile imzalı olmalı)"
+while IFS= read -r -d '' nested; do
+  info="$(codesign -dvv "$nested" 2>&1 || true)"
+  [[ "$info" == *"TeamIdentifier=$TEAM"* && "$info" == *"runtime"* ]] \
+    || die "İmza eksik: ${nested#"$APP_OUT"/} (takım kimliği ya da hardened runtime yok)."
+done < <(find "$APP_OUT/Contents" -type d -name Current -prune -o \
+  \( -name '*.xpc' -o -name '*.app' -o -name '*.framework' -o -name Autoupdate \) -print0)
+echo "   tamam"
+
 log "Hazır: $APP_OUT — sıradaki adım: Scripts/notarize.sh \"$APP_OUT\""

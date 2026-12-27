@@ -141,6 +141,10 @@ log "Appcast üretiliyor (EdDSA imzası keychain'den)"
   "$DIST_DIR"
 
 [[ -f "$APPCAST_OUT" ]] || die "generate_appcast appcast.xml üretmedi. EdDSA anahtarı için: generate_keys (docs/RELEASE.md §3)."
+# generate_appcast anahtar yoksa hata vermez, imzasız girdi yazar; o sürüm güncellenemez.
+if [[ "$(grep -c '<enclosure' "$APPCAST_OUT")" != "$(grep '<enclosure' "$APPCAST_OUT" | grep -c 'sparkle:edSignature=')" ]]; then
+  die "Appcast'te EdDSA imzası olmayan girdi var. Keychain'deki anahtar SUPublicEDKey ile eşleşmiyor (docs/RELEASE.md §3)."
+fi
 mkdir -p "$(dirname "$APPCAST_DOCS")"
 cp "$APPCAST_OUT" "$APPCAST_DOCS"
 if [[ -d "$EDGELARK_SITE_DIR" ]]; then
@@ -153,4 +157,4 @@ rm -f "$NOTES_FILE"
 
 log "Appcast → $APPCAST_DOCS"
 grep -E "sparkle:version=|sparkle:shortVersionString=|<enclosure" "$APPCAST_DOCS" | head -6 | sed 's/^/   /' || true
-log "Yayın adresi (GitHub Pages docs/): $APPCAST_URL"
+log "Yayın adresi: $APPCAST_URL"

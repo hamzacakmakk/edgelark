@@ -62,6 +62,14 @@ else
   PROMOTE_CHANGELOG=0
 fi
 
+# Uzun derlemeden önce: imza, notarization ve güncelleme anahtarı hazır mı?
+preflight() { if is_dry; then warn "$1"; else die "$1"; fi; }
+require_signing_identity "${SIGNING_IDENTITY:-Developer ID Application}"
+xcrun notarytool history --keychain-profile "${NOTARY_PROFILE:-edgelark-notary}" >/dev/null 2>&1 \
+  || preflight "notarytool profili '${NOTARY_PROFILE:-edgelark-notary}' yok ya da geçersiz (docs/RELEASE.md §2)."
+[[ -n "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$ROOT_DIR/Sources/App/Info.plist")" ]] \
+  || preflight "Info.plist'te SUPublicEDKey boş; bu sürümü kuranlar güncelleme alamaz (docs/RELEASE.md §3)."
+
 # --- 2. Build numarasını artır -------------------------------------------------
 
 log "project.yml: CURRENT_PROJECT_VERSION \"$BUILD_NUMBER\" → \"$NEW_BUILD_NUMBER\""
@@ -135,8 +143,8 @@ cat <<NEXT
        gh release create $TAG "$DMG" \\
          --title "$APP_NAME $VERSION" --notes-file <(awk '/^## \\[$VERSION\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md)
 
-  3. GitHub Pages docs/ kökünden yayında olmalı (bir kez ayarlanır: Settings → Pages → main /docs).
-     Appcast birkaç dakika içinde burada görünür:
+  3. Appcast'i yayınla (edgelark-site deposu); birkaç dakika içinde burada görünür:
+       (cd ../edgelark-site && git add appcast.xml && git commit -m "appcast $TAG" && git push)
        curl -s $APPCAST_URL | head -20
 
   4. Eski sürümde "Güncellemeleri Denetle" ile doğrula.

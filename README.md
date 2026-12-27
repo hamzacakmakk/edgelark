@@ -4,7 +4,7 @@
 <h1 align="center">Edgelark</h1>
 <p align="center">
   The edge of your screen, turned into a workspace. A native menu bar app for macOS.<br>
-  <a href="https://hamzacakmakk.github.io/edgelark-site/">Website</a> · <a href="README.tr.md">Türkçe</a>
+  <a href="https://github.com/hamzacakmakk/edgelark/releases/latest">Download</a> · <a href="https://hamzacakmakk.github.io/edgelark-site/">Website</a> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 ![Edgelark demo: the pointer reaches each screen edge and a panel opens there](docs/media/demo.gif)
@@ -30,10 +30,17 @@ switch to the project you're working on.
 `⌥ Space` opens the command palette, and every module has its own shortcut. You can
 move modules to other edges, turn them off and change the shortcuts in Settings.
 
+## Install
+
+[**Download the latest DMG**](https://github.com/hamzacakmakk/edgelark/releases/latest), open it and drag Edgelark to
+Applications. It needs macOS 15 or later, on Apple Silicon or Intel. The app is notarized by
+Apple and updates itself after asking you.
+
+On first launch Edgelark asks for Accessibility access; panels can't open without it.
+
 ## Build it
 
-There is no prebuilt download yet. You need macOS 15 or later, Xcode 26 or later, and
-[XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen

@@ -21,9 +21,15 @@ başlığını ve git deposunu okur; notlar, pano ve raf çalıştığın projey
 | **Çalan** | Sol alt | Spotify ve Müzik kontrolü. |
 | **Pano** | Sağ alt | Projeye göre aranabilir kopyalama geçmişi. |
 
+## Kurulum
+
+[**Son DMG'yi indir**](https://github.com/hamzacakmakk/edgelark/releases/latest), aç ve Edgelark'ı
+Applications klasörüne sürükle. macOS 15 ve üstü gerekir; Apple Silicon ve Intel'de çalışır. İlk
+açılışta Erişilebilirlik izni ister, izin olmadan paneller açılmaz.
+
 ## Derleme
 
-Hazır indirme henüz yok. macOS 15+, Xcode 26+ ve XcodeGen gerekir.
+Xcode 26+ ve XcodeGen gerekir.
 
 ```sh
 brew install xcodegen

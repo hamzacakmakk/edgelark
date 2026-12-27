@@ -1,5 +1,13 @@
 # Edgelark — Durum
 
+## 2026-12-28 — İndirilebilir sürüm (0.1.0) hazırlığı
+
+- Repo ve site herkese açık. DMG hattı geliştirme sertifikasıyla uçtan uca prova edildi: arşiv → dışa aktarma →
+  DMG → açılış (arm64 ve Rosetta). Notarization provası yapılamadı.
+- **Eksik:** Developer ID Application sertifikası, `edgelark-notary` profili, Sparkle anahtarı (`SUPublicEDKey`).
+- Üçü tamamlanınca: `DEVELOPMENT_TEAM=… make release`, sonra betiğin yazdığı push / release / appcast adımları.
+- README ve sitedeki indirme düğmesi yerelde commit'li; **sürüm GitHub'a çıkmadan push etme**, bağlantı boşa gider.
+
 ## 2026-12-27 — Ad değişti, açık kaynağa hazırlık
 
 - **Perch → Edgelark.** Aynı adla aynı işi yapan bir uygulama vardı. Paket kimliği `com.hamzacakmak.edgelark`.
