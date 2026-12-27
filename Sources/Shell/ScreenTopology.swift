@@ -341,12 +341,15 @@ public final class ScreenTopology {
             zones.append(ZoneLayout(zone: Zone(.bottom, anchor), triggerRect: rect))
         }
 
-        // Yan kenarlar — yalnız orta zone; köşeler üst/alt kenarların uçlarına aittir.
-        let sideSpan = alongEdgeSpan(
-            anchor: .center,
-            start: frame.minY,
-            end: frame.maxY - topInset,
-            metrics: metrics
+        // Yan kenarlar — tek zone, kenarın neredeyse tamamı. Köşeler üst/alt
+        // kenarların uçlarına aittir; yalnız uçlarda `zoneGap` kadar pay kalır
+        // (sıcak köşe, alt köşe zone'u). Eskiden ortadaki 260 pt'lik şeritti:
+        // imleci yan kenara o şeridin üstünden ya da altından itmek hiçbir şey
+        // açmıyordu ve kenarın dörtte üçü ölüydü.
+        let sideStart = frame.minY + metrics.zoneGap
+        let sideSpan = (
+            origin: sideStart,
+            length: max(0, frame.maxY - topInset - metrics.zoneGap - sideStart)
         )
         if dockEdge != .leading {
             zones.append(

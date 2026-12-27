@@ -667,6 +667,11 @@ public final class ZoneManager {
         let now = clock()
 
         if let hit = topology.hitTest(point) {
+            // Açık panelin gövdesine yapılan tıklama modülündür (oynat/duraklat,
+            // ilerleme çubuğu). Kenara dayalı panelin en dış şeridi tetik şeridiyle
+            // çakışıyor; oradaki tıklama paneli istemeden pinliyordu ve "Çalan"
+            // imleç gidince bir daha kapanmıyordu. Gövdeden yalnız pin çözülür.
+            if inOwnWindow, phase(for: hit.zone) != .pinned { return }
             lastScreen = hit.screen
             // Menü çubuğundaki tıklama (Apple menüsü, saat, Denetim Merkezi) o
             // uygulamanındır; köşe zone'u menü çubuğunun en üst şeridine taştığı

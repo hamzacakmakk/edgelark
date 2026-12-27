@@ -149,6 +149,7 @@ public final class PanelWindow: NSPanel {
     /// düşürmüş olabiliyor; o koşul paneli bir daha hiç öne getirmiyordu. Yalnız
     /// faz değişiminde çağrılır, tekrar öne almak zararsız.
     public func present() {
+        rejoinAllSpaces()
         orderFrontRegardless()
     }
 
@@ -156,6 +157,22 @@ public final class PanelWindow: NSPanel {
     public func dismiss() {
         guard isVisible else { return }
         orderOut(nil)
+    }
+}
+
+extension NSWindow {
+    /// `.canJoinAllSpaces` davranışını pencere sunucusuna yeniden bildirir.
+    ///
+    /// Tam ekran uygulamalar (her biri ayrı Space) arasında gezerken klavye
+    /// odağı almış panel bazen tek bir Space'e yapışıyordu: davranış bayrağı
+    /// AppKit'te duruyor, pencere sunucusunda ise pencere yalnız o tam ekran
+    /// Space'e bağlı kalıyor ve başka masaüstünde hiç görünmüyordu. Bayrağı
+    /// silip geri yazmak bağı tazeler; ucuz, görünür bir etkisi yok.
+    func rejoinAllSpaces() {
+        let behavior = collectionBehavior
+        guard behavior.contains(.canJoinAllSpaces) else { return }
+        collectionBehavior = []
+        collectionBehavior = behavior
     }
 }
 

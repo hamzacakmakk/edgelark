@@ -181,6 +181,45 @@ public final class PanelPresenter {
 
     public init(topology: ScreenTopology = .shared) {
         self.topology = topology
+        // Presenter uygulama ömrü boyunca yaşar; gözlemci hiç sökülmez.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.followActiveSpace() }
+        }
+    }
+
+    /// Space değişti (masaüstü kaydırma, tam ekran uygulamaya geçiş): açık
+    /// paneller yeni Space'te de görünmeli. Görünmüyorsa onarılır.
+    public func followActiveSpace() {
+        for (zone, host) in panels where host.model.phase != .hidden {
+            ensureOnActiveSpace(zone, host)
+        }
+    }
+
+    /// Görünür panel aktif Space'te değilse önce `.canJoinAllSpaces` bağı
+    /// tazelenir; yetmezse pencere sıfırdan kurulur. Yeni pencere her zaman
+    /// aktif Space'te doğar ve bayrağı temiz alır.
+    private func ensureOnActiveSpace(_ zone: Zone, _ host: PanelHost) {
+        guard host.window.isVisible, !host.window.isOnActiveSpace else { return }
+        host.window.present()
+        guard !host.window.isOnActiveSpace else {
+            PerchLog.shell.notice("Panel \(zone.id, privacy: .public) başka Space'e yapışmıştı — bağı tazelendi")
+            return
+        }
+        PerchLog.shell.notice("Panel \(zone.id, privacy: .public) başka Space'e yapışmıştı — pencere yeniden kuruluyor")
+        let old = host.window
+        let window = PanelWindow(
+            zone: zone,
+            contentRect: old.frame,
+            rootView: AnyView(PanelStageView(model: host.model))
+        )
+        window.setInteractive(host.model.phase.isOpen)
+        host.window = window
+        window.present()
+        if old.isKeyWindow { window.makeKey() }
+        old.orderOut(nil)
+        old.close()
     }
 
     /// Bir zone'un fazını uygular.
@@ -220,6 +259,7 @@ public final class PanelPresenter {
         } else {
             PerchLog.shell.debug("Panel \(zone.id, privacy: .public) \(String(describing: phase), privacy: .public): pencere \(String(describing: host.window.frame.size), privacy: .public), görünen \(String(describing: self.visibleFrame(of: host).size), privacy: .public)")
             host.window.present()
+            ensureOnActiveSpace(zone, host)
             // Nonactivating panel key olmadan içindeki metin alanı yazı alamaz.
             // Uygulama aktive edilmez — yalnız bu panel klavye odağını alır.
             if phase.isOpen, takesFocus, !host.window.isKeyWindow {
@@ -385,7 +425,8 @@ private final class PanelHost {
     // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
     nonisolated deinit {}
 
-    let window: PanelWindow
+    /// Space'e yapışan pencere yeniden kurulabildiği için değişken.
+    var window: PanelWindow
     let model: PanelViewModel
     var screenID: CGDirectDisplayID
     var hideWork: Task<Void, Never>?

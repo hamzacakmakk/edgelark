@@ -112,4 +112,33 @@ extension ScreenTopologyNotchTests {
         XCTAssertFalse(ScreenTopology.isDockZone(Zone(.bottom, .start), dockEdge: .bottom))
         XCTAssertFalse(ScreenTopology.isDockZone(Zone(.top, .center), dockEdge: .top))
     }
+
+    /// Yan kenar baştan sona tetiklemeli. Eskiden yalnız ortadaki 260 pt'lik
+    /// şerit zone'du; imleci kenara biraz yukarıdan ya da aşağıdan itmek hiçbir
+    /// şey açmıyordu ("yanlara götürüyorum, bazen hiçbir şey olmuyor").
+    @MainActor
+    func testYanKenarBoydanBoyaTetikler() {
+        let topology = ScreenTopology.shared
+        topology.rebuild()
+        let gap = TopologyMetrics.default.zoneGap
+        for layout in topology.layouts {
+            let frame = layout.frame
+            let low = frame.minY + gap + 1
+            let high = frame.maxY - layout.topInset - gap - 1
+            let sides: [(Zone, CGFloat)] = [
+                (Zone(.leading, .center), frame.minX),
+                (Zone(.trailing, .center), frame.maxX - 1),
+            ]
+            for (zone, x) in sides where layout.zones.contains(where: { $0.zone == zone }) {
+                for fraction in stride(from: 0.0, through: 1.0, by: 0.1) {
+                    let point = CGPoint(x: x, y: low + (high - low) * fraction)
+                    XCTAssertEqual(
+                        topology.hitTest(point)?.zone,
+                        zone,
+                        "\(zone.id): y=\(Int(point.y)) yan kenarda zone'a düşmeli"
+                    )
+                }
+            }
+        }
+    }
 }

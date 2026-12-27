@@ -45,10 +45,20 @@ public final class CommandPaletteController: NSObject, NSWindowDelegate {
     /// Paleti açar.
     public func present() {
         model.reload(commandProvider())
-        let panel = window ?? makeWindow()
-        window = panel
+        var panel = window ?? makeWindow()
         position(panel)
+        panel.rejoinAllSpaces()
         panel.orderFrontRegardless()
+        // Tam ekran bir Space'e yapışmış eski pencere (bkz. `rejoinAllSpaces`)
+        // burada görünmez; yenisi aktif Space'te doğar.
+        if !panel.isOnActiveSpace {
+            panel.orderOut(nil)
+            panel.close()
+            panel = makeWindow()
+            position(panel)
+            panel.orderFrontRegardless()
+        }
+        window = panel
         panel.makeKey()
         installOutsideClickMonitor()
         PerchLog.shell.info("Komut paleti açıldı")
