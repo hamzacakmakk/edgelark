@@ -41,7 +41,7 @@ nonisolated public protocol KeychainReading: Sendable {
     /// Verilen servis adlarındaki generic-password öğelerinden **en yenisinin**
     /// verisini okur.
     ///
-    /// - Parameter interactive: `true` ise macOS "Perch erişmek istiyor"
+    /// - Parameter interactive: `true` ise macOS "Edgelark erişmek istiyor"
     ///   diyaloğu gösterilebilir. `false` ise diyalog gerekiyorsa gösterilmez
     ///   ve sonuç `.refused(errSecInteractionNotAllowed)` olur.
     func readNewestGenericPassword(services: [String], interactive: Bool) -> KeychainReadOutcome
@@ -276,7 +276,7 @@ nonisolated private final class SecurityToolOutput: @unchecked Sendable {
 
 // MARK: - Kimlik bilgisi
 
-/// Claude Code'un anahtar zincirindeki OAuth belirteci. Perch yalnız **okur**;
+/// Claude Code'un anahtar zincirindeki OAuth belirteci. Edgelark yalnız **okur**;
 /// yenilemek Claude Code'un işidir — başkasının kimlik bilgisini yazmayız.
 nonisolated public struct ClaudeCredentials: Hashable, Sendable {
     public var accessToken: String
@@ -319,21 +319,21 @@ nonisolated public enum ClaudeCredentialError: Error, Hashable, Sendable {
     public var authHint: String {
         switch self {
         case .notFound:
-            "Claude Code'da giriş yapılmamış: terminalde `claude` çalıştırıp giriş yap."
+            String(localized: "Not signed in to Claude Code: run `claude` in a terminal and sign in.")
         case .signedOut:
-            "Claude Code'dan çıkış yapılmış: terminalde `claude` çalıştırıp giriş yap."
+            String(localized: "Signed out of Claude Code: run `claude` in a terminal and sign in.")
         case .expired:
-            "Claude Code belirtecinin süresi dolmuş: terminalde `claude` çalıştırıp girişi yenile."
+            String(localized: "Claude Code token expired: run `claude` in a terminal to sign in again.")
         case .malformed:
-            "Claude Code kimlik bilgisi çözülemedi: terminalde `claude` çalıştırıp girişi yenile."
+            String(localized: "Couldn't decode Claude Code credentials: run `claude` in a terminal to sign in again.")
         case .accessNotGranted:
-            "Anahtar Zinciri erişimi gerekiyor: bu satıra tıkla, çıkan pencerede \"Her Zaman İzin Ver\"i seç."
+            String(localized: "Keychain access needed: click this row and choose \"Always Allow\" in the dialog.")
         case .accessRefused:
-            "Anahtar Zinciri erişimi reddedildi: yeniden sormak için bu satıra tıkla."
+            String(localized: "Keychain access denied: click this row to be asked again.")
         case .transient:
-            "Anahtar Zinciri şu an yanıt vermiyor; birazdan yeniden denenecek."
+            String(localized: "The keychain isn't responding right now; retrying shortly.")
         case .failed(let status):
-            "Anahtar Zinciri okunamadı (\(status)): terminalde `claude` çalıştırıp girişi yenile."
+            String(localized: "Couldn't read the keychain (\(status)): run `claude` in a terminal to sign in again.")
         }
     }
 
@@ -378,7 +378,7 @@ nonisolated public enum ClaudeCredentialParsing {
     /// kullanır. `~/.claude-<slug>` profilleri için hem hash'li hem `<slug>`
     /// sonekli ad denenir — öznitelik sayımı diyalog çıkarmadığından fazladan
     /// aday bedava.
-    public static func keychainServices(forConfigDirectory directory: URL, home: URL = PerchPaths.home) -> [String] {
+    public static func keychainServices(forConfigDirectory directory: URL, home: URL = EdgelarkPaths.home) -> [String] {
         let path = directory.standardizedFileURL.path
         let hashed = "\(defaultService)-\(keychainSuffix(forPath: path))"
         let defaultDirectory = home.appendingPathComponent(".claude", isDirectory: true).standardizedFileURL.path
@@ -415,7 +415,7 @@ nonisolated public final class ClaudeCredentialStore: @unchecked Sendable {
     /// "İzin ver" tıklamasından sonra diyalog hakkının geçerli kaldığı süre.
     public static let promptWindow: TimeInterval = 60
     /// Kullanıcının reddini kalıcı tutan `UserDefaults` anahtarı.
-    public static let refusalKey = "perch.provider.claude.keychainRefused"
+    public static let refusalKey = "edgelark.provider.claude.keychainRefused"
 
     public let services: [String]
     private let keychain: any KeychainReading
@@ -437,7 +437,7 @@ nonisolated public final class ClaudeCredentialStore: @unchecked Sendable {
     public init(
         keychain: any KeychainReading = SystemKeychain(),
         services: [String] = ClaudeCredentialParsing.keychainServices(
-            forConfigDirectory: PerchPaths.home.appendingPathComponent(".claude", isDirectory: true)
+            forConfigDirectory: EdgelarkPaths.home.appendingPathComponent(".claude", isDirectory: true)
         ),
         defaults: UserDefaults? = .standard,
         clock: @escaping @Sendable () -> Date = { .now }

@@ -1,0 +1,13 @@
+// Varsayılan imza: sertifika gerektirmeyen ad-hoc. Repoyu klonlayan herkes derleyebilir.
+//
+// Kendi sertifikanla imzalamak için (Erişilebilirlik izni derlemeler arasında
+// korunsun diye önerilir): Config/Signing.local.xcconfig.example dosyasını
+// Config/Signing.local.xcconfig olarak kopyala ve Team ID'ni yaz.
+// Dağıtım derlemesi (Scripts/build-release.sh) bu değerleri kendisi ezer.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+// Ad-hoc imzada takım kimliği yok; hardened runtime Sparkle.framework'ü yüklemez.
+ENABLE_HARDENED_RUNTIME = NO
+
+#include? "Signing.local.xcconfig"

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Yardımcılar
 
@@ -38,7 +38,7 @@ private nonisolated func event(
 }
 
 private nonisolated func isolatedDefaults() -> UserDefaults {
-    let name = "com.hamzacakmak.perch.tests.calendar.\(UUID().uuidString)"
+    let name = "com.hamzacakmak.edgelark.tests.calendar.\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name)!
     defaults.removePersistentDomain(forName: name)
     return defaults
@@ -104,9 +104,9 @@ struct MeetingLinkTests {
 
     @Test("Genel https yedeği: yalnız url ve konum alanından")
     func genericFallback() {
-        let fromURL = MeetingLink.extract(url: URL(string: "https://whereby.com/perch"), location: nil, notes: nil)
+        let fromURL = MeetingLink.extract(url: URL(string: "https://whereby.com/edgelark"), location: nil, notes: nil)
         #expect(fromURL?.service == .web)
-        let fromLocation = MeetingLink.extract(url: nil, location: "https://whereby.com/perch", notes: nil)
+        let fromLocation = MeetingLink.extract(url: nil, location: "https://whereby.com/edgelark", notes: nil)
         #expect(fromLocation?.service == .web)
         let fromNotes = MeetingLink.extract(url: nil, location: nil, notes: "Belge: https://docs.example.com/plan")
         #expect(fromNotes == nil)
@@ -253,9 +253,9 @@ struct CalendarModuleTests {
     func meetingSoonOnce() async {
         let center = NotificationCenter()
         let received = ReceivedNotes()
-        let token = center.addObserver(forName: .perchModuleRequestsExpand, object: nil, queue: nil) { note in
-            let moduleID = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
-            let reason = note.userInfo?[PerchNotificationKey.reason] as? String
+        let token = center.addObserver(forName: .edgelarkModuleRequestsExpand, object: nil, queue: nil) { note in
+            let moduleID = note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String
+            let reason = note.userInfo?[EdgelarkNotificationKey.reason] as? String
             MainActor.assumeIsolated { received.items.append("\(moduleID ?? "")/\(reason ?? "")") }
         }
         defer { center.removeObserver(token) }
@@ -283,12 +283,12 @@ struct CalendarModuleTests {
     func revealDisabled() async {
         let center = NotificationCenter()
         let received = ReceivedNotes()
-        let token = center.addObserver(forName: .perchModuleRequestsExpand, object: nil, queue: nil) { _ in
+        let token = center.addObserver(forName: .edgelarkModuleRequestsExpand, object: nil, queue: nil) { _ in
             MainActor.assumeIsolated { received.items.append("x") }
         }
         defer { center.removeObserver(token) }
         let defaults = isolatedDefaults()
-        defaults.set(0, forKey: PerchDefaultsKeys.calendarRevealMinutesBefore.name)
+        defaults.set(0, forKey: EdgelarkDefaultsKeys.calendarRevealMinutesBefore.name)
 
         let module = CalendarModule(source: StaticCalendarSource(events: [event("b", "Standup", hm(10))]),
                                     defaults: defaults, notificationCenter: center, calendar: utcCalendar,
@@ -305,9 +305,9 @@ struct CalendarModuleTests {
         let module = CalendarModule(source: StaticCalendarSource(), defaults: isolatedDefaults(),
                                     notificationCenter: NotificationCenter(), calendar: utcCalendar,
                                     clock: { hm(9) })
-        let review = event("c", "Perch tasarım incelemesi", hm(14))
+        let review = event("c", "Edgelark tasarım incelemesi", hm(14))
         #expect(!module.isHighlighted(review))
-        module.contextDidChange(WorkContext(project: Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")))
+        module.contextDidChange(WorkContext(project: Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")))
         #expect(module.isHighlighted(review))
         #expect(!module.isHighlighted(event("b", "Standup", hm(10))))
     }

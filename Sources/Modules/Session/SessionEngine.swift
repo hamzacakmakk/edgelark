@@ -10,13 +10,13 @@ import Observation
 /// Mac uyuyup uyansa sayaç doğru kalır.
 ///
 /// Dinlediği bildirimler:
-/// - `.perchAgentSessionDidFinish` → `agentFinished` / `agentWaiting` olayı.
+/// - `.edgelarkAgentSessionDidFinish` → `agentFinished` / `agentWaiting` olayı.
 /// - `contextDidChange` (Shell çağırır) → başka projeye geçince `projectSwitched`;
 ///   oturum **bitmez**.
 /// - Aktif projenin `.git/logs/HEAD` dosyası → yeni satır geldiğinde `commit`.
 ///
-/// Yayınladığı bildirimler: `.perchSessionDidStart`, `.perchSessionDidEnd`,
-/// `.perchModuleRequestsExpand` (Notlar), `.perchNotesAppendRequest`.
+/// Yayınladığı bildirimler: `.edgelarkSessionDidStart`, `.edgelarkSessionDidEnd`,
+/// `.edgelarkModuleRequestsExpand` (Notlar), `.edgelarkNotesAppendRequest`.
 @MainActor
 @Observable
 public final class SessionEngine {
@@ -139,8 +139,8 @@ public final class SessionEngine {
         if plannedDuration != nil { reminder.prepare() }
         applyStartEffects(for: fresh)
 
-        PerchLog.ui.info(
-            "Oturum başladı: \(project?.name ?? "—", privacy: .public), planlanan \(plannedDuration.map { SessionFormatting.duration($0) } ?? "açık uçlu", privacy: .public)"
+        EdgelarkLog.ui.info(
+            "Session started: \(project?.name ?? "—", privacy: .public), planned \(plannedDuration.map { SessionFormatting.duration($0) } ?? "open-ended", privacy: .public)"
         )
     }
 
@@ -191,8 +191,8 @@ public final class SessionEngine {
             }
         }
         applyEndEffects(for: current)
-        PerchLog.ui.info(
-            "Oturum bitti: \(resolved.rawValue, privacy: .public), \(SessionFormatting.duration(current.elapsed()), privacy: .public)"
+        EdgelarkLog.ui.info(
+            "Session ended: \(resolved.rawValue, privacy: .public), \(SessionFormatting.duration(current.elapsed()), privacy: .public)"
         )
     }
 
@@ -226,7 +226,7 @@ public final class SessionEngine {
         persistActive()
         startTicker()
         watchCommits(for: context.project)
-        PerchLog.ui.info("Yarım oturum sürdürüldü: \(pending.id.uuidString, privacy: .public)")
+        EdgelarkLog.ui.info("Interrupted session resumed: \(pending.id.uuidString, privacy: .public)")
     }
 
     /// Yarım oturumu son kayıt anında `abandoned` ile kapatır ve arşivler.
@@ -244,7 +244,7 @@ public final class SessionEngine {
                 self.report(error)
             }
         }
-        PerchLog.ui.info("Yarım oturum kapatıldı: \(pending.id.uuidString, privacy: .public)")
+        EdgelarkLog.ui.info("Interrupted session closed: \(pending.id.uuidString, privacy: .public)")
     }
 
     // MARK: Bağlam
@@ -279,15 +279,15 @@ public final class SessionEngine {
         guard let ended = lastEnded else { return }
         let text = SessionFormatting.markdownSummary(for: ended)
         center.post(
-            name: .perchNotesAppendRequest,
+            name: .edgelarkNotesAppendRequest,
             object: nil,
             userInfo: [
-                PerchSessionNotificationKey.text: text,
-                PerchSessionNotificationKey.sourceModuleID: ModuleID.session.rawValue,
+                EdgelarkSessionNotificationKey.text: text,
+                EdgelarkSessionNotificationKey.sourceModuleID: ModuleID.session.rawValue,
             ]
         )
         requestNotesPanel(reason: "session-summary")
-        statusMessage = "Notlara eklendi"
+        statusMessage = String(localized: "Added to Notes")
     }
 
     // MARK: Kısayollar
@@ -371,12 +371,12 @@ public final class SessionEngine {
 
     private func installObservers() {
         observers.append(center.addObserver(
-            forName: .perchAgentSessionDidFinish, object: nil, queue: .main
+            forName: .edgelarkAgentSessionDidFinish, object: nil, queue: .main
         ) { [weak self] note in
             // `Notification` Sendable değil; değerler closure sınırını geçmeden çıkarılır.
-            let providerID = note.userInfo?[PerchNotificationKey.providerID] as? String ?? ""
-            let title = note.userInfo?[PerchNotificationKey.title] as? String ?? ""
-            let state = note.userInfo?[PerchNotificationKey.state] as? String ?? ""
+            let providerID = note.userInfo?[EdgelarkNotificationKey.providerID] as? String ?? ""
+            let title = note.userInfo?[EdgelarkNotificationKey.title] as? String ?? ""
+            let state = note.userInfo?[EdgelarkNotificationKey.state] as? String ?? ""
             MainActor.assumeIsolated {
                 self?.handleAgentTransition(providerID: providerID, title: title, state: state)
             }
@@ -418,14 +418,14 @@ public final class SessionEngine {
                 self?.recordCommits(subjects)
             }
         }) else {
-            PerchLog.ui.debug("Commit izleme: depo değil — \(project.name, privacy: .public)")
+            EdgelarkLog.ui.debug("Commit watching: not a repo — \(project.name, privacy: .public)")
             return
         }
 
         if watcher.start() {
             commitWatcher = watcher
         } else {
-            PerchLog.ui.debug("Commit izleme: logs/HEAD yok — \(project.name, privacy: .public)")
+            EdgelarkLog.ui.debug("Commit izleme: logs/HEAD yok — \(project.name, privacy: .public)")
         }
     }
 
@@ -440,7 +440,7 @@ public final class SessionEngine {
 
     // MARK: - Sistem etkileri
 
-    /// Başlatırken: Rahatsız Etmeyin kısayolu, `perchSessionDidStart`, Notlar paneli.
+    /// Başlatırken: Rahatsız Etmeyin kısayolu, `edgelarkSessionDidStart`, Notlar paneli.
     private func applyStartEffects(for session: WorkSession) {
         if preferences.focusShortcutEnabled {
             let name = preferences.focusShortcutName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -448,15 +448,15 @@ public final class SessionEngine {
         }
 
         var info = userInfo(for: session)
-        info[PerchSessionNotificationKey.plannedSeconds] = session.plannedDuration.map { String(Int($0)) } ?? ""
-        center.post(name: .perchSessionDidStart, object: nil, userInfo: info)
+        info[EdgelarkSessionNotificationKey.plannedSeconds] = session.plannedDuration.map { String(Int($0)) } ?? ""
+        center.post(name: .edgelarkSessionDidStart, object: nil, userInfo: info)
 
         if preferences.opensNotes {
             requestNotesPanel(reason: "session-started")
         }
     }
 
-    /// Bitirirken: bitiş kısayolu (varsa) ve `perchSessionDidEnd`.
+    /// Bitirirken: bitiş kısayolu (varsa) ve `edgelarkSessionDidEnd`.
     private func applyEndEffects(for session: WorkSession) {
         if preferences.focusShortcutEnabled {
             let name = preferences.focusEndShortcutName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -464,27 +464,27 @@ public final class SessionEngine {
         }
 
         var info = userInfo(for: session)
-        info[PerchSessionNotificationKey.reason] = session.endReason?.rawValue ?? ""
-        info[PerchSessionNotificationKey.elapsedSeconds] = String(Int(session.elapsed()))
-        center.post(name: .perchSessionDidEnd, object: nil, userInfo: info)
+        info[EdgelarkSessionNotificationKey.reason] = session.endReason?.rawValue ?? ""
+        info[EdgelarkSessionNotificationKey.elapsedSeconds] = String(Int(session.elapsed()))
+        center.post(name: .edgelarkSessionDidEnd, object: nil, userInfo: info)
     }
 
     private func userInfo(for session: WorkSession) -> [String: String] {
         [
-            PerchSessionNotificationKey.sessionID: session.id.uuidString,
-            PerchSessionNotificationKey.projectID: session.currentProjectID ?? "",
-            PerchSessionNotificationKey.projectName: session.currentProjectName ?? "",
-            PerchSessionNotificationKey.musicRequested: preferences.musicEnabled ? "true" : "false",
+            EdgelarkSessionNotificationKey.sessionID: session.id.uuidString,
+            EdgelarkSessionNotificationKey.projectID: session.currentProjectID ?? "",
+            EdgelarkSessionNotificationKey.projectName: session.currentProjectName ?? "",
+            EdgelarkSessionNotificationKey.musicRequested: preferences.musicEnabled ? "true" : "false",
         ]
     }
 
     private func requestNotesPanel(reason: String) {
         center.post(
-            name: .perchModuleRequestsExpand,
+            name: .edgelarkModuleRequestsExpand,
             object: nil,
             userInfo: [
-                PerchModuleNotification.moduleIDKey: ModuleID.notes.rawValue,
-                PerchNotificationKey.reason: reason,
+                EdgelarkModuleNotification.moduleIDKey: ModuleID.notes.rawValue,
+                EdgelarkNotificationKey.reason: reason,
             ]
         )
     }
@@ -495,10 +495,10 @@ public final class SessionEngine {
             let succeeded = await FocusShortcuts.run(name)
             guard let self else { return }
             if succeeded {
-                PerchLog.ui.info("Kısayol çalıştırıldı: \(name, privacy: .public)")
+                EdgelarkLog.ui.info("Shortcut ran: \(name, privacy: .public)")
             } else {
-                self.statusMessage = "Kısayol çalıştırılamadı: \(name)"
-                PerchLog.ui.error("Kısayol çalıştırılamadı: \(name, privacy: .public)")
+                self.statusMessage = String(localized: "Couldn't run shortcut: \(name)")
+                EdgelarkLog.ui.error("Couldn't run shortcut: \(name, privacy: .public)")
             }
         }
     }
@@ -514,7 +514,7 @@ public final class SessionEngine {
                 return
             }
             recovered = stored
-            PerchLog.ui.info("Yarım oturum bulundu: \(stored.id.uuidString, privacy: .public)")
+            EdgelarkLog.ui.info("Found an interrupted session: \(stored.id.uuidString, privacy: .public)")
         } catch {
             report(error)
         }
@@ -541,7 +541,7 @@ public final class SessionEngine {
         } else {
             errorMessage = error.localizedDescription
         }
-        PerchLog.store.error("Oturum: \(error.localizedDescription, privacy: .public)")
+        EdgelarkLog.store.error("Session: \(error.localizedDescription, privacy: .public)")
     }
 
     /// Disk işlerini sıraya alır: `saveActive` ardından `archive` gelirse sıra bozulmaz.

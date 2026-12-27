@@ -18,7 +18,7 @@ nonisolated public struct ProviderID: Hashable, Codable, Sendable, RawRepresenta
 /// Bir sağlayıcının verisinin ne kadar güvenilir olduğunu beyan eder.
 ///
 /// Bu değer kullanıcıya gösterilir: "türetilmiş" bir sayı, satıcının resmî olarak
-/// yayımladığı bir sayı kadar güvenilir değildir ve Perch bunu gizlemez.
+/// yayımladığı bir sayı kadar güvenilir değildir ve Edgelark bunu gizlemez.
 /// `PLAN.md` bölüm 7'deki risk maddesinin arayüz karşılığıdır.
 nonisolated public enum Fidelity: String, Codable, Sendable, CaseIterable {
     /// Satıcının yayımladığı, belgelenmiş API'den gelir.
@@ -32,9 +32,9 @@ nonisolated public enum Fidelity: String, Codable, Sendable, CaseIterable {
     /// Satır altında gösterilen kısa Türkçe etiket.
     public var badge: String {
         switch self {
-        case .official: "resmî"
-        case .derived: "türetilmiş"
-        case .manual: "elle"
+        case .official: String(localized: "official")
+        case .derived: String(localized: "derived")
+        case .manual: String(localized: "manual")
         }
     }
 }
@@ -65,15 +65,15 @@ nonisolated public enum ProviderStatus: Hashable, Codable, Sendable {
     public var localizedSummary: String? {
         switch self {
         case .ok: nil
-        case .stale(let since): "eski — \(Self.relativeText(since))"
-        case .needsAuth: "bağlantı gerekiyor"
+        case .stale(let since): String(localized: "stale — \(Self.relativeText(since))")
+        case .needsAuth: String(localized: "sign-in needed")
         case .error(let message): message
         }
     }
 
     private static func relativeText(_ date: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.locale = AppLocale.current
         formatter.unitsStyle = .short
         return formatter.localizedString(for: date, relativeTo: .now)
     }
@@ -93,9 +93,9 @@ nonisolated public enum SessionState: String, Codable, Sendable, CaseIterable {
     /// VoiceOver ve satır altı için Türkçe karşılık.
     public var localizedName: String {
         switch self {
-        case .running: "koşuyor"
-        case .waitingForInput: "girdi bekliyor"
-        case .finished: "bitti"
+        case .running: String(localized: "running")
+        case .waitingForInput: String(localized: "waiting for input")
+        case .finished: String(localized: "finished")
         }
     }
 
@@ -185,11 +185,11 @@ nonisolated public enum LimitWindowKind: String, Codable, Sendable {
     /// Ek getirilerek üretilmez — Türkçe ünlü uyumu elle yazılır.
     public var localizedName: String {
         switch self {
-        case .rolling5Hours: "5 saatlik pencere"
-        case .daily: "günlük pencere"
-        case .weekly: "haftalık pencere"
-        case .monthly: "aylık pencere"
-        case .unknown: "pencere"
+        case .rolling5Hours: String(localized: "5-hour window")
+        case .daily: String(localized: "daily window")
+        case .weekly: String(localized: "weekly window")
+        case .monthly: String(localized: "monthly window")
+        case .unknown: String(localized: "window")
         }
     }
 
@@ -414,23 +414,23 @@ nonisolated public enum ProviderError: LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .notInstalled(let what): "\(what) bu makinede bulunamadı"
-        case .notAuthenticated(let what): "\(what) için oturum açılmamış"
-        case .schemaChanged(let detail): "Beklenen veri şeması bulunamadı: \(detail)"
+        case .notInstalled(let what): String(localized: "\(what) wasn't found on this Mac")
+        case .notAuthenticated(let what): String(localized: "Not signed in to \(what)")
+        case .schemaChanged(let detail): String(localized: "Expected data schema not found: \(detail)")
         case .commandFailed(let command, let status, let message):
-            "`\(command)` \(status) koduyla bitti: \(message)"
-        case .timedOut(let seconds): "\(seconds) sn içinde yanıt alınamadı"
+            String(localized: "`\(command)` exited with code \(status): \(message)")
+        case .timedOut(let seconds): String(localized: "No response within \(seconds) s")
         case .backingOff(let until):
-            "Geri çekilme sürüyor — \(until.formatted(date: .omitted, time: .shortened))"
+            String(localized: "Backing off — \(until.formatted(date: .omitted, time: .shortened))")
         case .rateLimited(let until):
-            "Satıcı hız sınırı — \(until.formatted(date: .omitted, time: .shortened)) sonrası yeniden denenecek"
+            String(localized: "Vendor rate limit — retrying after \(until.formatted(date: .omitted, time: .shortened))")
         }
     }
 }
 
 // MARK: - Protokol
 
-/// Bir AI sağlayıcısının Perch'e bağlanma sözleşmesi.
+/// Bir AI sağlayıcısının Edgelark'a bağlanma sözleşmesi.
 ///
 /// Uygulamalar `Sendable`'dır ve MainActor **dışında** çalışır; yalnız
 /// ``UsageStore`` sonucu MainActor'da yayımlar. Sağlayıcılar durum tutmaz:
@@ -460,7 +460,7 @@ nonisolated public enum FetchTrigger: Hashable, Sendable {
 
 /// Kimlik bilgisini macOS Anahtar Zinciri'nden okuyan sağlayıcılar.
 ///
-/// İlk okuma "Perch, … erişmek istiyor" diyaloğu çıkarır. `PLAN.md` §5.10:
+/// İlk okuma "Edgelark, … erişmek istiyor" diyaloğu çıkarır. `PLAN.md` §5.10:
 /// bu diyalog **yalnız** panel ilk açıldığında ya da kullanıcı satıra
 /// tıkladığında tetiklenir, uygulama açılışında ya da zamanlayıcıdan asla.
 /// ``UsageStore/grantKeychainPrompt()`` bu kancayı çağırır.

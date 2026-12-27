@@ -3,28 +3,28 @@ import SwiftUI
 
 /// Cam yüzeyin üç yolu: normal, tint'li ve Reduce Transparency ile opak.
 /// Karşılaştırmanın anlamlı olması için üçü aynı köşe yarıçapı ve gölgeyle çizilir.
-private struct PerchSurfaceGallery: View {
+private struct EdgelarkSurfaceGallery: View {
     var body: some View {
         VStack(spacing: Metrics.gutter) {
-            PerchSurface {
-                Text("Nötr cam")
-                    .font(.perchPanelTitle)
+            EdgelarkSurface {
+                Text("Neutral glass")
+                    .font(.edgelarkPanelTitle)
                     .padding(Metrics.gutter)
             }
 
-            PerchSurface(tint: .accentColor) {
+            EdgelarkSurface(tint: .accentColor) {
                 Text("Accent tint")
-                    .font(.perchPanelTitle)
+                    .font(.edgelarkPanelTitle)
                     .padding(Metrics.gutter)
             }
 
-            PerchSurface(cornerRadius: Metrics.cornerInner, elevation: .chip) {
-                Text("İç yarıçap · çip yükseltisi")
-                    .font(.perchCaption)
+            EdgelarkSurface(cornerRadius: Metrics.cornerInner, elevation: .chip) {
+                Text("Inner radius · chip elevation")
+                    .font(.edgelarkCaption)
                     .padding(Metrics.grid)
             }
         }
-        .perchGlassGroup()
+        .edgelarkGlassGroup()
         .padding(Metrics.gutter * 2)
         .frame(width: 320)
     }
@@ -32,37 +32,37 @@ private struct PerchSurfaceGallery: View {
 
 /// Gölge ekranın içine düşer; yön yaslanılan kenardan gelir. Dördü yan yana
 /// olunca yönün doğru döndüğü tek bakışta görülür.
-private struct PerchSurfaceEdgeGallery: View {
+private struct EdgelarkSurfaceEdgeGallery: View {
     var body: some View {
         HStack(spacing: Metrics.gutter * 2) {
             ForEach(ScreenEdge.allCases, id: \.self) { edge in
-                PerchSurface {
+                EdgelarkSurface {
                     Text(edge.rawValue)
-                        .font(.perchCaption)
+                        .font(.edgelarkCaption)
                         .padding(Metrics.gutter)
                 }
-                .perchScreenEdge(edge)
+                .edgelarkScreenEdge(edge)
             }
         }
         .padding(Metrics.gutter * 2)
     }
 }
 
-#Preview("Surface — varsayılan") {
-    PerchSurfaceGallery()
+#Preview("Surface — default") {
+    EdgelarkSurfaceGallery()
 }
 
-#Preview("Surface — kenarlara göre gölge") {
-    PerchSurfaceEdgeGallery()
+#Preview("Surface — shadow per edge") {
+    EdgelarkSurfaceEdgeGallery()
 }
 
 #Preview("Surface — Reduce Transparency") {
-    PerchSurfaceGallery()
+    EdgelarkSurfaceGallery()
         .environment(\._accessibilityReduceTransparency, true)
 }
 
 #Preview("Surface — Increase Contrast") {
-    PerchSurfaceGallery()
+    EdgelarkSurfaceGallery()
         .environment(\._colorSchemeContrast, .increased)
 }
 #endif

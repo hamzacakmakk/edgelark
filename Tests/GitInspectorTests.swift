@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// `git status --porcelain=v2 --branch` + `git log -1` çıktısının ayrıştırma testleri.
 ///
@@ -124,7 +124,7 @@ nonisolated final class GitInspectorTests: XCTestCase {
     func testInspectorReadsRealRepository() async throws {
         guard let git = GitInspector.gitExecutable else { throw XCTSkip("git yok") }
         let directory = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("perch-git-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("edgelark-git-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         for arguments in [
@@ -146,7 +146,7 @@ nonisolated final class GitInspectorTests: XCTestCase {
     /// Depo olmayan bir klasörde `nil` döner, hiçbir şey uydurulmaz.
     func testInspectorReturnsNilForNonRepository() async throws {
         let directory = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("perch-nogit-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("edgelark-nogit-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
@@ -167,7 +167,7 @@ nonisolated final class GitInspectorTests: XCTestCase {
 nonisolated final class ContextEngineContentTests: XCTestCase {
     @MainActor
     func testSameContentIgnoresResolvedAt() {
-        let project = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+        let project = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
         let first = WorkContext(
             frontmostBundleID: "com.microsoft.VSCode",
             frontmostAppName: "Code",

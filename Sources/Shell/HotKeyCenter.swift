@@ -20,7 +20,7 @@ public final class HotKeyCenter {
 
     private struct Entry {
         let ref: EventHotKeyRef
-        let shortcut: PerchShortcut
+        let shortcut: EdgelarkShortcut
         let handler: () -> Void
     }
 
@@ -42,8 +42,8 @@ public final class HotKeyCenter {
     }
 
     /// Kayıtlı kısayollar (eylem anahtarı → bileşim). Ayarlar bunu gösterir.
-    public var registered: [String: PerchShortcut] {
-        var result: [String: PerchShortcut] = [:]
+    public var registered: [String: EdgelarkShortcut] {
+        var result: [String: EdgelarkShortcut] = [:]
         for (key, id) in actionIDs {
             if let entry = entries[id] { result[key] = entry.shortcut }
         }
@@ -53,7 +53,7 @@ public final class HotKeyCenter {
     /// Bir eylemi kısayola bağlar. Aynı eylem için eski kayıt önce silinir.
     /// - Returns: Sistem bileşimi verdiyse `true`; başka bir uygulama kapmışsa `false`.
     @discardableResult
-    public func register(_ shortcut: PerchShortcut, for key: String, handler: @escaping () -> Void) -> Bool {
+    public func register(_ shortcut: EdgelarkShortcut, for key: String, handler: @escaping () -> Void) -> Bool {
         unregister(key)
         guard shortcut.isValid else { return false }
         installEventHandlerIfNeeded()
@@ -71,8 +71,8 @@ public final class HotKeyCenter {
             &ref
         )
         guard status == noErr, let ref else {
-            PerchLog.shell.notice(
-                "Kısayol alınamadı (\(shortcut.displayString, privacy: .public)) — başka bir uygulama kullanıyor olabilir"
+            EdgelarkLog.shell.notice(
+                "Couldn't register shortcut (\(shortcut.displayString, privacy: .public)) — another app may be using it"
             )
             return false
         }
@@ -107,7 +107,7 @@ public final class HotKeyCenter {
         )
         InstallEventHandler(
             GetEventDispatcherTarget(),
-            perchHotKeyEventHandler,
+            edgelarkHotKeyEventHandler,
             1,
             &spec,
             Unmanaged.passUnretained(self).toOpaque(),
@@ -118,7 +118,7 @@ public final class HotKeyCenter {
 
 /// Carbon geri çağrısı. `@convention(c)` olabilmesi için izolasyonsuz ve
 /// yakalamasız; olay ana iş parçacığında teslim edilir.
-private nonisolated func perchHotKeyEventHandler(
+private nonisolated func edgelarkHotKeyEventHandler(
     _ callRef: EventHandlerCallRef?,
     _ event: EventRef?,
     _ userData: UnsafeMutableRawPointer?

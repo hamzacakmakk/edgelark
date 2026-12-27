@@ -177,7 +177,7 @@ nonisolated public struct ClaudePolicyLimits: Hashable, Codable, Sendable {
 /// bunları çağırır. Bozuk girdi **asla** çökmez, sayaç olarak raporlanır.
 /// Beklenmedik türde gelen bir alanı yutan okuma yardımcıları.
 ///
-/// Transcript ve rollout şemaları satıcının; bir alanın türü değişirse Perch'in
+/// Transcript ve rollout şemaları satıcının; bir alanın türü değişirse Edgelark'ın
 /// o satırı komple atmaması gerekir. `JSONValue` bunu doğası gereği yapıyordu,
 /// dar yapılar için elle sağlanır.
 nonisolated private extension KeyedDecodingContainer {
@@ -203,7 +203,7 @@ nonisolated public enum ClaudeCodeParsing {
         try JSONDecoder().decode(ClaudeSessionRecord.self, from: data)
     }
 
-    /// Oturum kaydını Perch'in oturum modeline çevirir.
+    /// Oturum kaydını Edgelark'ın oturum modeline çevirir.
     ///
     /// - Parameters:
     ///   - isAlive: pid hâlâ yaşıyor mu (`kill(pid, 0)`).
@@ -253,7 +253,7 @@ nonisolated public enum ClaudeCodeParsing {
         }
     }
 
-    /// Transcript satırının Perch'in ilgilendiği alanları.
+    /// Transcript satırının Edgelark'ın ilgilendiği alanları.
     ///
     /// Neden `JSONValue` değil: `JSONValue` satırdaki **her** değeri Swift
     /// nesnesine çevirir — mesaj içeriği, araç girdi/çıktıları, kilobaytlarca
@@ -312,7 +312,7 @@ nonisolated public enum ClaudeCodeParsing {
         let message: Message?
 
         /// Alan alan hoşgörülü: beklenmedik türde gelen **bir** alan satırın
-        /// tamamını düşürmemeli. Transcript şeması Perch'in denetiminde değil ve
+        /// tamamını düşürmemeli. Transcript şeması Edgelark'ın denetiminde değil ve
         /// eski davranış da böyleydi (`JSONValue` okunamayan alanı sessizce
         /// yutuyordu). Kök nesne değilse yine bozuk sayılır — `container(keyedBy:)`
         /// orada fırlatır.
@@ -620,7 +620,7 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
     public let digestCache: TranscriptDigestCache
 
     public init(
-        root: URL = PerchPaths.home.appendingPathComponent(".claude", isDirectory: true),
+        root: URL = EdgelarkPaths.home.appendingPathComponent(".claude", isDirectory: true),
         tokenBudget: Int? = ProviderDefaults.claudeTokenBudget,
         finishedRetention: TimeInterval = 30 * 60,
         official: ClaudeOfficialQuota? = nil,
@@ -663,7 +663,7 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
             return .needsAuth(
                 Self.id,
                 fidelity: fidelity,
-                hint: "Claude Code kurulu değil. `claude` komutunu bir kez çalıştır.",
+                hint: String(localized: "Claude Code isn't installed. Run `claude` once."),
                 at: now
             )
         }
@@ -716,7 +716,7 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
                 fidelity: .official,
                 status: .ok,
                 limits: reading.limits,
-                note: reading.plan.map { "Plan: \($0)" }
+                note: reading.plan.map { String(localized: "Plan: \($0)") }
             )
         case .needsAuth(let hint):
             // Oturumlar yereldir ve giriş gerektirmez; pencere türetilmiş olarak
@@ -747,7 +747,7 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
             limits.append(
                 UsageLimit(
                     id: "5h",
-                    label: "5 saatlik pencere",
+                    label: String(localized: "5-hour window"),
                     consumption: Consumption(ratio: 1, basis: .vendorReported),
                     window: LimitWindow(
                         kind: .rolling5Hours,
@@ -757,7 +757,7 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
                     )
                 )
             )
-            note = hit.message ?? "Hız sınırına takıldı"
+            note = hit.message ?? String(localized: "Hit the rate limit")
         } else if let currentBlock {
             let used = currentBlock.tokens.total
             let consumption: Consumption? = tokenBudget.map { budget in
@@ -767,13 +767,13 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
                 )
             }
             if consumption == nil {
-                note = "Kota Anthropic tarafından yerel olarak yayımlanmıyor. "
-                    + "Oran için Ayarlar'da 5 saatlik token bütçesi tanımla."
+                note = String(localized: "Anthropic doesn't publish the quota locally. ")
+                    + String(localized: "Set a 5-hour token budget in Settings to see a ratio.")
             }
             limits.append(
                 UsageLimit(
                     id: "5h",
-                    label: "5 saatlik pencere",
+                    label: String(localized: "5-hour window"),
                     consumption: consumption,
                     window: LimitWindow(
                         kind: .rolling5Hours,
@@ -784,11 +784,11 @@ nonisolated public struct ClaudeCodeProvider: UsageProvider, KeychainPromptGrant
                 )
             )
         } else {
-            note = "Son 5 saatte model çağrısı yok."
+            note = String(localized: "No model calls in the last 5 hours.")
             limits.append(
                 UsageLimit(
                     id: "5h",
-                    label: "5 saatlik pencere",
+                    label: String(localized: "5-hour window"),
                     consumption: nil,
                     window: LimitWindow(kind: .rolling5Hours, duration: ClaudeCodeParsing.sessionWindow)
                 )
@@ -914,7 +914,7 @@ nonisolated public struct ClaudeOfficialQuota: Sendable {
     public let memory: OfficialQuotaMemory
 
     /// Belirteç 401/403 aldığında ve yeniden okuma da işe yaramadığında.
-    public static let rejectedHint = "Anthropic belirteci reddetti: terminalde `claude` çalıştırıp girişi yenile."
+    public static let rejectedHint = String(localized: "Anthropic rejected the token: run `claude` in a terminal to sign in again.")
 
     public init(
         credentials: ClaudeCredentialStore,
@@ -948,7 +948,7 @@ nonisolated public struct ClaudeOfficialQuota: Sendable {
     public func read(now: Date, reusingWithin maxAge: TimeInterval? = nil) async throws -> OfficialQuotaOutcome {
         if let until = memory.pausedUntil(at: now) {
             return .unavailable(
-                reason: "Anthropic hız sınırı — \(until.formatted(date: .omitted, time: .shortened)) sonrası yeniden denenecek"
+                reason: String(localized: "Anthropic rate limit — retrying after \(until.formatted(date: .omitted, time: .shortened))")
             )
         }
         if let maxAge, let recent = memory.recentOutcome(within: maxAge, now: now) {

@@ -1,15 +1,15 @@
 import Foundation
 import Testing
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Yardımcılar
 
-private nonisolated func bash(_ command: String, session: String = "s1", cwd: String = "/Users/u/perch") -> PermissionRequestPayload {
+private nonisolated func bash(_ command: String, session: String = "s1", cwd: String = "/Users/u/edgelark") -> PermissionRequestPayload {
     PermissionRequestPayload(sessionID: session, cwd: cwd, toolName: "Bash", toolInput: .object(["command": .string(command)]))
 }
 
-private nonisolated func edit(_ path: String, session: String = "s1", cwd: String = "/Users/u/perch") -> PermissionRequestPayload {
+private nonisolated func edit(_ path: String, session: String = "s1", cwd: String = "/Users/u/edgelark") -> PermissionRequestPayload {
     PermissionRequestPayload(
         sessionID: session,
         cwd: cwd,
@@ -29,7 +29,7 @@ struct ApprovalPayloadTests {
     @Test("Claude Code'un kanca JSON'u çözülür")
     func decodesHookInput() throws {
         let raw = """
-        {"session_id":"abc","transcript_path":"/t.jsonl","cwd":"/Users/u/perch","hook_event_name":"PermissionRequest",
+        {"session_id":"abc","transcript_path":"/t.jsonl","cwd":"/Users/u/edgelark","hook_event_name":"PermissionRequest",
          "tool_name":"Bash","tool_input":{"command":"npm test","description":"Testleri koş"},
          "tool_use_id":"toolu_1","permission_mode":"default"}
         """
@@ -76,10 +76,10 @@ struct ApprovalSummaryTests {
 
     @Test("Düzenlemede proje içi yol kısalır, satır farkı yazılır")
     func editSummary() {
-        let request = ApprovalRequest(payload: edit("/Users/u/perch/Sources/App.swift"))
+        let request = ApprovalRequest(payload: edit("/Users/u/edgelark/Sources/App.swift"))
         #expect(request.detail == "Sources/App.swift")
         #expect(request.note == "+3 −2 satır")
-        #expect(request.projectName == "perch")
+        #expect(request.projectName == "edgelark")
     }
 
     @Test("Uzun komut beş satırdan sonra kesilir")
@@ -127,7 +127,7 @@ struct ApprovalRiskTests {
     @Test("Proje dışına yazmak işaretlenir")
     func outsideProject() {
         #expect(ApprovalRequest(payload: edit("/etc/hosts")).risk != nil)
-        #expect(ApprovalRequest(payload: edit("/Users/u/perch/README.md")).risk == nil)
+        #expect(ApprovalRequest(payload: edit("/Users/u/edgelark/README.md")).risk == nil)
     }
 
     @Test("Riskli istekte \"hep izin ver\" sunulmaz")
@@ -159,8 +159,8 @@ struct AllowScopeTests {
 
     @Test("Düzenleme kapsamı proje içi düzenlemeleri karşılar, proje dışını değil")
     func editScope() throws {
-        let scope = try #require(ApprovalRequest(payload: edit("/Users/u/perch/a.swift")).scope)
-        #expect(scope.covers(edit("/Users/u/perch/b.swift")))
+        let scope = try #require(ApprovalRequest(payload: edit("/Users/u/edgelark/a.swift")).scope)
+        #expect(scope.covers(edit("/Users/u/edgelark/b.swift")))
         #expect(!scope.covers(edit("/Users/u/.zshrc")))
     }
 
@@ -177,7 +177,7 @@ struct AllowScopeTests {
 @Suite("Onay: kuyruk")
 struct ApprovalCenterTests {
     private func makeCenter(stayInTerminal: Bool? = nil) -> ApprovalCenter {
-        let defaults = UserDefaults(suiteName: "perch-approval-tests-\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "edgelark-approval-tests-\(UUID().uuidString)")!
         let preferences = AgentHUDPreferences(defaults: defaults)
         if let stayInTerminal { preferences.approvalsStayInFrontmostTerminal = stayInTerminal }
         let center = ApprovalCenter(
@@ -273,34 +273,34 @@ struct ClaudeHookSettingsTests {
             "hooks": ["PermissionRequest": [["matcher": "Bash", "hooks": [["type": "command", "command": "mine.sh"]]]],
                       "Stop": [["hooks": [["type": "command", "command": "say bitti"]]]]],
         ]
-        let result = ClaudeHookInstaller.addingPerchHook(to: user, command: "\"/h/.claude/hooks/perch-permission.sh\"")
+        let result = ClaudeHookInstaller.addingEdgelarkHook(to: user, command: "\"/h/.claude/hooks/edgelark-permission.sh\"")
         #expect(result["theme"] as? String == "dark")
         let hooks = result["hooks"] as? [String: Any]
         #expect((hooks?["Stop"] as? [Any])?.count == 1)
         #expect((hooks?["PermissionRequest"] as? [Any])?.count == 2)
-        #expect(ClaudeHookInstaller.containsPerchHook(result))
+        #expect(ClaudeHookInstaller.containsEdgelarkHook(result))
     }
 
     @Test("İki kez kurmak tek girdi bırakır")
     func idempotent() {
-        let once = ClaudeHookInstaller.addingPerchHook(to: [:], command: "perch-permission.sh")
-        let twice = ClaudeHookInstaller.addingPerchHook(to: once, command: "perch-permission.sh")
+        let once = ClaudeHookInstaller.addingEdgelarkHook(to: [:], command: "edgelark-permission.sh")
+        let twice = ClaudeHookInstaller.addingEdgelarkHook(to: once, command: "edgelark-permission.sh")
         #expect(((twice["hooks"] as? [String: Any])?["PermissionRequest"] as? [Any])?.count == 1)
     }
 
-    @Test("Kaldırmak yalnız Perch'in girdisini siler; boş kalan anahtarlar temizlenir")
+    @Test("Kaldırmak yalnız Edgelark'ın girdisini siler; boş kalan anahtarlar temizlenir")
     func removeOnlyOurs() {
-        let installed = ClaudeHookInstaller.addingPerchHook(to: ["model": "x"], command: "perch-permission.sh")
-        let removed = ClaudeHookInstaller.removingPerchHook(from: installed)
+        let installed = ClaudeHookInstaller.addingEdgelarkHook(to: ["model": "x"], command: "edgelark-permission.sh")
+        let removed = ClaudeHookInstaller.removingEdgelarkHook(from: installed)
         #expect(removed["hooks"] == nil)
         #expect(removed["model"] as? String == "x")
-        #expect(!ClaudeHookInstaller.containsPerchHook(removed))
+        #expect(!ClaudeHookInstaller.containsEdgelarkHook(removed))
     }
 
     @Test("Kur ve kaldır gerçek dosyada; yedek alınır, betik çalıştırılabilir")
     @MainActor
     func installRoundTrip() throws {
-        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("perch-claude-\(UUID().uuidString)", isDirectory: true)
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("edgelark-claude-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data(#"{"theme":"dark"}"#.utf8).write(to: dir.appendingPathComponent("settings.json"))
@@ -308,7 +308,7 @@ struct ClaudeHookSettingsTests {
         let installer = ClaudeHookInstaller(claudeDirectory: dir, socketURL: dir.appendingPathComponent("agent.sock"))
         try installer.install()
         #expect(installer.isInstalled)
-        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("settings.json.perch-yedek").path))
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("settings.json.edgelark-backup").path))
         #expect(FileManager.default.isExecutableFile(atPath: installer.scriptURL.path))
 
         try installer.uninstall()
@@ -321,7 +321,7 @@ struct ClaudeHookSettingsTests {
     @Test("Kurulum durumu ana iş parçacığı dışında okunur ve bellekte tutulur")
     @MainActor
     func installedStateIsCached() async throws {
-        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("perch-claude-\(UUID().uuidString)", isDirectory: true)
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("edgelark-claude-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let installer = ClaudeHookInstaller(claudeDirectory: dir, socketURL: dir.appendingPathComponent("agent.sock"))
@@ -337,7 +337,7 @@ struct ClaudeHookSettingsTests {
     @Test("Geçersiz settings.json'a dokunulmaz")
     @MainActor
     func refusesInvalidJSON() throws {
-        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("perch-claude-\(UUID().uuidString)", isDirectory: true)
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("edgelark-claude-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("settings.json")
@@ -364,7 +364,7 @@ struct ApprovalServerTests {
 
     @Test("İstek soketten gelir, karar kancaya döner; uyanışta kaybolan soket yeniden kurulur")
     func roundTripAndWakeRestart() async throws {
-        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("perch-sock-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("edgelark-sock-\(UUID().uuidString.prefix(8))", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let socket = dir.appendingPathComponent("agent.sock")
@@ -400,7 +400,7 @@ struct ApprovalServerTests {
             arguments: [
                 "-s", "--unix-socket", socket.path, "--max-time", "5",
                 "-H", "Content-Type: application/json", "--data-binary", body,
-                "http://perch/v1/permission",
+                "http://edgelark/v1/permission",
             ],
             timeout: 10
         )
@@ -422,7 +422,7 @@ struct ApprovalServerTests {
 struct HTTPRequestParserTests {
     @Test("Başlık ve gövde tamamsa istek çözülür")
     func complete() {
-        let raw = "POST /v1/permission HTTP/1.1\r\nHost: perch\r\nContent-Length: 2\r\n\r\n{}"
+        let raw = "POST /v1/permission HTTP/1.1\r\nHost: edgelark\r\nContent-Length: 2\r\n\r\n{}"
         #expect(HTTPRequestParser.parse(Data(raw.utf8)) == .complete(.init(method: "POST", path: "/v1/permission", body: Data("{}".utf8))))
     }
 

@@ -23,14 +23,14 @@ nonisolated public enum QuotaEndpointError: Error, Hashable, Sendable, Localized
 
     public var errorDescription: String? {
         switch self {
-        case .unauthorized(let status): "Belirteç reddedildi (HTTP \(status))"
+        case .unauthorized(let status): String(localized: "Token rejected (HTTP \(status))")
         case .rateLimited(let retryAfter):
-            retryAfter.map { "Satıcı hız sınırı — \(Int($0)) sn sonra yeniden denenecek" }
-                ?? "Satıcı hız sınırı"
-        case .badStatus(let status): "Beklenmeyen yanıt (HTTP \(status))"
-        case .malformed(let detail): "Beklenen veri şeması bulunamadı: \(detail)"
-        case .noLimits: "Hesap için kota listelenmedi"
-        case .network(let detail): "Bağlantı yok: \(detail)"
+            retryAfter.map { String(localized: "Vendor rate limit — retrying in \(Int($0)) s") }
+                ?? String(localized: "Vendor rate limit")
+        case .badStatus(let status): String(localized: "Unexpected response (HTTP \(status))")
+        case .malformed(let detail): String(localized: "Expected data schema not found: \(detail)")
+        case .noLimits: String(localized: "No quota listed for the account")
+        case .network(let detail): String(localized: "No connection: \(detail)")
         }
     }
 }

@@ -115,14 +115,14 @@ public final class SystemActivityObserver {
         let now = clock()
         guard now - lastWakeAt >= coalesceInterval else { return }
         lastWakeAt = now
-        PerchLog.shell.info("Sistem uyandı (\(source, privacy: .public)) — izleyiciler yenileniyor")
+        EdgelarkLog.shell.info("System woke (\(source, privacy: .public)) — refreshing watchers")
         for subscriber in subscribers.values {
             subscriber.onWake()
         }
     }
 
     private func sleep(source: String) {
-        PerchLog.shell.debug("Sistem uykuya gidiyor (\(source, privacy: .public))")
+        EdgelarkLog.shell.debug("System going to sleep (\(source, privacy: .public))")
         for subscriber in subscribers.values {
             subscriber.onSleep()
         }

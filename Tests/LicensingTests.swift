@@ -2,7 +2,7 @@ import Foundation
 import Security
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Lisans katmanı: Polar yanıtı ayrıştırma, `LicensePolicy` kararları, grace
 /// penceresi, `FeatureGate` ve `URLProtocol` ile taklit edilmiş ağ üzerinden
@@ -216,14 +216,14 @@ nonisolated final class LicensingTests: XCTestCase {
         let validator = StubValidator(.recognized(PolarLicenseResponse(status: .granted, displayKey: "****-ZZZZ")))
         let manager = makeManager(store: store, validator: validator)
 
-        let ok = await manager.activate(key: "  PERCH-1234  ")
+        let ok = await manager.activate(key: "  EDGELARK-1234  ")
         XCTAssertTrue(ok)
         XCTAssertEqual(manager.state, .pro(expires: nil))
         XCTAssertEqual(manager.displayKey, "****-ZZZZ")
         XCTAssertTrue(manager.hasStoredKey)
-        XCTAssertEqual(store.key, "PERCH-1234")
+        XCTAssertEqual(store.key, "EDGELARK-1234")
         XCTAssertEqual(validator.calls, 1)
-        XCTAssertEqual(validator.lastKey, "PERCH-1234")
+        XCTAssertEqual(validator.lastKey, "EDGELARK-1234")
         XCTAssertEqual(validator.lastOrganization, organization)
     }
 
@@ -231,7 +231,7 @@ nonisolated final class LicensingTests: XCTestCase {
     func testActivateRevokedKeyIsNotStored() async {
         let store = InMemoryKeyStore()
         let manager = makeManager(store: store, validator: StubValidator(.recognized(PolarLicenseResponse(status: .revoked))))
-        let ok = await manager.activate(key: "PERCH-BAD")
+        let ok = await manager.activate(key: "EDGELARK-BAD")
         XCTAssertFalse(ok)
         XCTAssertFalse(manager.state.isPro)
         XCTAssertNil(store.key)
@@ -242,7 +242,7 @@ nonisolated final class LicensingTests: XCTestCase {
         let defaults = makeDefaults()
         let store = InMemoryKeyStore()
         let online = makeManager(store: store, validator: StubValidator(.recognized(PolarLicenseResponse(status: .granted))), defaults: defaults)
-        await online.activate(key: "PERCH-OK")
+        await online.activate(key: "EDGELARK-OK")
         XCTAssertTrue(online.state.isPro)
 
         // Aynı Keychain + aynı önbellek, 3 gün sonra, ağ yok.
@@ -259,7 +259,7 @@ nonisolated final class LicensingTests: XCTestCase {
         let defaults = makeDefaults()
         let store = InMemoryKeyStore()
         let online = makeManager(store: store, validator: StubValidator(.recognized(PolarLicenseResponse(status: .granted))), defaults: defaults)
-        await online.activate(key: "PERCH-OK")
+        await online.activate(key: "EDGELARK-OK")
 
         let offline = makeManager(store: store, validator: StubValidator(.throwing), defaults: defaults, now: now.addingTimeInterval(9 * 86_400))
         await offline.refresh()
@@ -273,7 +273,7 @@ nonisolated final class LicensingTests: XCTestCase {
         let store = InMemoryKeyStore()
         let validator = StubValidator(.recognized(PolarLicenseResponse(status: .granted)))
         let manager = makeManager(store: store, validator: validator, defaults: defaults)
-        await manager.activate(key: "PERCH-OK")
+        await manager.activate(key: "EDGELARK-OK")
         XCTAssertEqual(validator.calls, 1)
 
         await manager.refreshIfNeeded()
@@ -289,7 +289,7 @@ nonisolated final class LicensingTests: XCTestCase {
         let defaults = makeDefaults()
         let store = InMemoryKeyStore()
         let manager = makeManager(store: store, validator: StubValidator(.recognized(PolarLicenseResponse(status: .granted))), defaults: defaults)
-        await manager.activate(key: "PERCH-OK")
+        await manager.activate(key: "EDGELARK-OK")
         await manager.deactivate()
         XCTAssertEqual(manager.state, .free)
         XCTAssertNil(store.key)
@@ -304,7 +304,7 @@ nonisolated final class LicensingTests: XCTestCase {
         let store = InMemoryKeyStore()
         let validator = StubValidator(.recognized(PolarLicenseResponse(status: .granted)))
         let manager = makeManager(store: store, validator: validator, defaults: defaults)
-        await manager.activate(key: "PERCH-OK")
+        await manager.activate(key: "EDGELARK-OK")
         XCTAssertTrue(manager.state.isPro)
 
         store.readError = KeychainError(status: errSecInteractionNotAllowed)
@@ -338,13 +338,13 @@ nonisolated final class LicensingTests: XCTestCase {
             XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
             let body = MockURLProtocol.body(of: request)
             let json = (try? JSONSerialization.jsonObject(with: body) as? [String: String]) ?? [:]
-            XCTAssertEqual(json["key"], "PERCH-NET")
+            XCTAssertEqual(json["key"], "EDGELARK-NET")
             XCTAssertEqual(json["organization_id"], "org_net")
             return (200, Data(#"{"status":"granted","display_key":"****-NET","expires_at":null}"#.utf8))
         }
         defer { MockURLProtocol.handler = nil }
 
-        let outcome = try await client.validate(key: "PERCH-NET", organizationID: "org_net")
+        let outcome = try await client.validate(key: "EDGELARK-NET", organizationID: "org_net")
         XCTAssertEqual(outcome, .recognized(PolarLicenseResponse(status: .granted, displayKey: "****-NET")))
     }
 
@@ -409,7 +409,7 @@ nonisolated final class LicensingTests: XCTestCase {
     }
 
     private func makeDefaults() -> UserDefaults {
-        let suite = "com.hamzacakmak.perch.tests.licensing.\(UUID().uuidString)"
+        let suite = "com.hamzacakmak.edgelark.tests.licensing.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         return defaults

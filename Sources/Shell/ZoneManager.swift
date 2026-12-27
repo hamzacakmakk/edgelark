@@ -57,7 +57,7 @@ public final class ZoneManager {
     private let topEdgeLeadIn: CGFloat = 72
     /// Kenar izleme açık olduğu sürece App Nap'i kapatan etkinlik.
     ///
-    /// Perch penceresiz bir accessory uygulama; macOS onu boşta kaldığı anda
+    /// Edgelark penceresiz bir accessory uygulama; macOS onu boşta kaldığı anda
     /// App Nap'e alıyor ve zamanlayıcıları saniyelerce, uzun kilitten sonra
     /// dakikalarca erteleyebiliyor. Önce yalnız imleç kenardayken tutuluyordu;
     /// ama uyanıştan sonra fare monitörü de ölmüşse uygulamayı uyandıracak tek
@@ -157,10 +157,10 @@ public final class ZoneManager {
         guard !isActive else { return }
 
         guard AccessibilityPermission.check(prompt: promptForPermission) else {
-            PerchLog.shell.warning(
+            EdgelarkLog.shell.warning(
                 """
-                Erişilebilirlik izni yok — kenar panelleri pasif. \
-                Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik'ten Perch'e izin verin.
+                No Accessibility access — edge panels are inactive. \
+                Allow Edgelark in System Settings › Privacy & Security › Accessibility.
                 """
             )
             cancelPermissionWatch?()
@@ -175,7 +175,7 @@ public final class ZoneManager {
         installMonitors()
         isActive = true
         updateEngagementActivity()
-        PerchLog.shell.info("Kenar izleme başladı: \(Zone.all.count, privacy: .public) zone")
+        EdgelarkLog.shell.info("Edge tracking started: \(Zone.all.count, privacy: .public) zones")
     }
 
     /// İzlemeyi durdurur ve açık panelleri kapatır.
@@ -190,7 +190,7 @@ public final class ZoneManager {
         apply(state.reset())
         isActive = false
         updateEngagementActivity()
-        PerchLog.shell.info("Kenar izleme durdu")
+        EdgelarkLog.shell.info("Edge tracking stopped")
     }
 
     /// Kenar izlemeyi sıfırdan kurar: monitörler yeniden takılır, ekran geometrisi
@@ -215,7 +215,7 @@ public final class ZoneManager {
             lastScreen = topology.activeLayout
         }
         installMonitors()
-        PerchLog.shell.info("Kenar izleme yeniden kuruldu")
+        EdgelarkLog.shell.info("Edge tracking reinstalled")
     }
 
     /// Uyanış: monitörler ölmüş olabilir, ekran yapılandırması değişmiş olabilir.
@@ -251,7 +251,7 @@ public final class ZoneManager {
     // ve parola gerektiriyor. Her uyanıştan 30 sn sonra kalıcı (notice) bir satır
     // yazılır: o sürede kaç fare olayı geldi, monitör kaç kez yeniden kuruldu,
     // nabız kenar yoklamasını kaç kez açtı, kaç panel açıldı.
-    // `log show --predicate 'subsystem == "com.hamzacakmak.perch"' --last 1d`
+    // `log show --predicate 'subsystem == "com.hamzacakmak.edgelark"' --last 1d`
     private struct WakeReport {
         let at: TimeInterval
         var events = 0
@@ -264,9 +264,9 @@ public final class ZoneManager {
 
     private func reportWake() {
         guard let wake else { return }
-        let first = wake.firstEventMs.map { "\($0) ms" } ?? "hiç gelmedi"
-        let nap = engagementActivity == nil ? "AÇIK" : "kapalı"
-        PerchLog.shell.notice("Uyanış raporu (30 sn): \(wake.events, privacy: .public) fare olayı, ilk olay \(first, privacy: .public), \(wake.reinstalls, privacy: .public) monitör yeniden kurulumu, \(wake.heartbeatPolls, privacy: .public) nabız yoklaması, \(wake.opens, privacy: .public) kez şerit/panel gösterildi, App Nap \(nap, privacy: .public)")
+        let first = wake.firstEventMs.map { String(localized: "\($0) ms") } ?? "never came"
+        let nap = engagementActivity == nil ? "ON" : "off"
+        EdgelarkLog.shell.notice("Wake report (30 s): \(wake.events, privacy: .public) mouse events, first event \(first, privacy: .public), \(wake.reinstalls, privacy: .public) monitor reinstalls, \(wake.heartbeatPolls, privacy: .public) heartbeat polls, strip/panel shown \(wake.opens, privacy: .public) times, App Nap \(nap, privacy: .public)")
         self.wake = nil
     }
 
@@ -345,27 +345,27 @@ public final class ZoneManager {
         let center = NotificationCenter.default
         // `Notification` Sendable değil; kimlik closure sınırını geçmeden çıkarılır.
         moduleObservers.append(center.addObserver(
-            forName: .perchModuleRequestsDismiss, object: nil, queue: .main
+            forName: .edgelarkModuleRequestsDismiss, object: nil, queue: .main
         ) { [weak self] note in
-            let raw = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+            let raw = note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String
             MainActor.assumeIsolated {
                 guard let self, let zone = self.zone(forModuleRawID: raw) else { return }
                 self.dismiss(zone)
             }
         })
         moduleObservers.append(center.addObserver(
-            forName: .perchModuleRequestsOpen, object: nil, queue: .main
+            forName: .edgelarkModuleRequestsOpen, object: nil, queue: .main
         ) { [weak self] note in
-            let raw = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+            let raw = note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String
             MainActor.assumeIsolated {
                 guard let self, let zone = self.zone(forModuleRawID: raw) else { return }
                 self.openQuietly(zone)
             }
         })
         moduleObservers.append(center.addObserver(
-            forName: .perchModuleRequestsExpand, object: nil, queue: .main
+            forName: .edgelarkModuleRequestsExpand, object: nil, queue: .main
         ) { [weak self] note in
-            let raw = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+            let raw = note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String
             MainActor.assumeIsolated {
                 guard let self, let zone = self.zone(forModuleRawID: raw) else { return }
                 self.reveal(zone)
@@ -468,7 +468,7 @@ public final class ZoneManager {
         lastHeartbeatPoint = point
 
         if topologyIsStale() {
-            PerchLog.shell.notice("Ekran geometrisi bayat — zone'lar yeniden kuruluyor")
+            EdgelarkLog.shell.notice("Screen geometry is stale — rebuilding zones")
             topology.rebuild()
             screensDidChange()
         }
@@ -483,7 +483,7 @@ public final class ZoneManager {
         // Sürüklerken monitörün dinlediği olaylar (`mouseMoved`) gelmez; sessizlik ölüm değil.
         guard NSEvent.pressedMouseButtons == 0 else { return }
         guard clock() - lastEventAt > silenceTolerance, !isEventBlindSpot(point) else { return }
-        PerchLog.shell.notice("Fare monitörü sustu — kenar izleme yeniden kuruluyor")
+        EdgelarkLog.shell.notice("Mouse monitor went silent — reinstalling edge tracking")
         wake?.reinstalls += 1
         removeEventMonitors()
         installEventMonitors()
@@ -507,7 +507,7 @@ public final class ZoneManager {
     }
 
     /// Monitörün sağken de olay iletmediği yerler: menü çubuğu / notch ve
-    /// Perch'in kendi pencereleri (panel, Ayarlar). Buradaki sessizlik ölüm değil.
+    /// Edgelark'ın kendi pencereleri (panel, Ayarlar). Buradaki sessizlik ölüm değil.
     private func isEventBlindSpot(_ point: CGPoint) -> Bool {
         if let layout = topology.layout(containing: point),
            point.y >= layout.frame.maxY - layout.topInset {
@@ -574,7 +574,7 @@ public final class ZoneManager {
         if engaged, engagementActivity == nil {
             engagementActivity = ProcessInfo.processInfo.beginActivity(
                 options: .userInitiatedAllowingIdleSystemSleep,
-                reason: "Kenar paneli etkileşimi"
+                reason: "Edge panel interaction"
             )
         } else if !engaged, let activity = engagementActivity {
             ProcessInfo.processInfo.endActivity(activity)
@@ -585,7 +585,7 @@ public final class ZoneManager {
     private func handle(_ event: NSEvent) {
         if lastEventAt <= monitorsInstalledAt {
             let ms = Int((clock() - monitorsInstalledAt) * 1000)
-            PerchLog.shell.debug("Kurulumdan sonraki ilk fare olayı: \(ms, privacy: .public) ms")
+            EdgelarkLog.shell.debug("First mouse event after install: \(ms, privacy: .public) ms")
         }
         if let at = wake?.at {
             wake?.events += 1
@@ -653,7 +653,7 @@ public final class ZoneManager {
 
         presenter.updatePointerPassthrough(at: point)
         if zone != state.currentZone {
-            PerchLog.shell.debug("Zone: \(zone?.id ?? "yok", privacy: .public) (\(Int(point.x), privacy: .public),\(Int(point.y), privacy: .public))")
+            EdgelarkLog.shell.debug("Zone: \(zone?.id ?? "none", privacy: .public) (\(Int(point.x), privacy: .public),\(Int(point.y), privacy: .public))")
         }
         apply(state.pointerMoved(to: point, zone: zone, at: now), takesFocus: false)
     }
@@ -675,7 +675,7 @@ public final class ZoneManager {
             lastScreen = hit.screen
             // Menü çubuğundaki tıklama (Apple menüsü, saat, Denetim Merkezi) o
             // uygulamanındır; köşe zone'u menü çubuğunun en üst şeridine taştığı
-            // için menü açılırken bir de Perch paneli sabitleniyordu. Notch'ta
+            // için menü açılırken bir de Edgelark paneli sabitleniyordu. Notch'ta
             // menü öğesi yok, orada tıklama pinler.
             guard !isMenuBarItemArea(point, on: hit.screen) else { return }
             apply(state.clicked(in: hit.zone, at: now, allowsUnpin: true))
@@ -718,7 +718,7 @@ public final class ZoneManager {
             if change.phase.isOpen, !takesFocus, !wasOpen { awaitingFocus.insert(change.zone) }
             if change.phase.isOpen, takesFocus { awaitingFocus.remove(change.zone) }
             presenter.apply(change.phase, to: change.zone, module: module, on: currentScreen, takesFocus: takesFocus)
-            PerchLog.shell.debug("Faz: \(change.zone.id, privacy: .public) → \(String(describing: change.phase), privacy: .public)")
+            EdgelarkLog.shell.debug("Phase: \(change.zone.id, privacy: .public) → \(String(describing: change.phase), privacy: .public)")
         }
         if !outcome.changes.isEmpty {
             phases = state.phases
@@ -748,7 +748,7 @@ public final class ZoneManager {
             MainActor.assumeIsolated { [weak self] in
                 guard let self else { return }
                 let late = Int((self.clock() - deadline) * 1000)
-                if late > 50 { PerchLog.shell.debug("Zamanlayıcı \(late, privacy: .public) ms geç attı") }
+                if late > 50 { EdgelarkLog.shell.debug("Timer fired \(late, privacy: .public) ms late") }
                 self.apply(self.state.advance(to: self.clock()), takesFocus: false)
             }
         }
@@ -763,7 +763,7 @@ public final class ZoneManager {
     }
 
     private func screensDidChange() {
-        PerchLog.shell.info("Ekran yapılandırması değişti, zone'lar yeniden kuruldu")
+        EdgelarkLog.shell.info("Display configuration changed, zones rebuilt")
         apply(state.reset())
         presenter.screensDidChange { [weak self] zone in
             self?.registry.module(for: zone)

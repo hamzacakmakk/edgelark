@@ -60,7 +60,7 @@ nonisolated public enum AccessibilityPermission {
                 try? await Task.sleep(for: .seconds(interval))
                 if Task.isCancelled { return }
                 if isTrusted {
-                    PerchLog.shell.info("Erişilebilirlik izni verildi, kenar izleme başlıyor")
+                    EdgelarkLog.shell.info("Accessibility access granted, starting edge tracking")
                     onGranted()
                     return
                 }

@@ -116,7 +116,7 @@ public final class UsageStore {
         providers: [any UsageProvider] = UsageStore.defaultProviders(),
         pollInterval: TimeInterval = UsageStore.defaultPollInterval,
         backoff: ProviderBackoff = .shared,
-        cacheDirectory: URL = PerchPaths.applicationSupport,
+        cacheDirectory: URL = EdgelarkPaths.applicationSupport,
         fetchDeadline: TimeInterval = UsageStore.defaultFetchDeadline
     ) {
         self.providers = providers
@@ -128,12 +128,12 @@ public final class UsageStore {
         restoreCache()
     }
 
-    /// Perch'in varsayılan sağlayıcı dizilimi. Claude Code önce gelir: ürünün
+    /// Edgelark'ın varsayılan sağlayıcı dizilimi. Claude Code önce gelir: ürünün
     /// ilk kancası odur. Resmî kota kaynakları **yalnız burada** bağlanır;
     /// testler sağlayıcıları yerel/sahte kaynaklarla kurar.
     public static func defaultProviders() -> [any UsageProvider] {
-        let claudeRoot = PerchPaths.home.appendingPathComponent(".claude", isDirectory: true)
-        let codexRoot = PerchPaths.home.appendingPathComponent(".codex", isDirectory: true)
+        let claudeRoot = EdgelarkPaths.home.appendingPathComponent(".claude", isDirectory: true)
+        let codexRoot = EdgelarkPaths.home.appendingPathComponent(".codex", isDirectory: true)
         return [
             ClaudeCodeProvider(root: claudeRoot, official: .live(configDirectory: claudeRoot)),
             CodexProvider(root: codexRoot, official: .live(root: codexRoot)),
@@ -263,8 +263,8 @@ public final class UsageStore {
 
         if !force, await !backoff.mayFetch(id) {
             let state = await backoff.state(for: id)
-            PerchLog.provider.debug(
-                "\(id.rawValue, privacy: .public): geri çekilme sürüyor (\(Int(state.delay), privacy: .public) sn)"
+            EdgelarkLog.provider.debug(
+                "\(id.rawValue, privacy: .public): backing off (\(Int(state.delay), privacy: .public) s)"
             )
             return
         }
@@ -285,7 +285,7 @@ public final class UsageStore {
     private func perform(_ provider: any UsageProvider, trigger: FetchTrigger) async {
         let id = provider.id
         if abandoned[id] != nil {
-            PerchLog.provider.error("\(id.rawValue, privacy: .public): önceki yoklama hâlâ asılı, atlanıyor")
+            EdgelarkLog.provider.error("\(id.rawValue, privacy: .public): previous poll still hanging, skipping")
             return
         }
         // `fetch()` nonisolated async'tir: MainActor'dan çıkıp havuzda koşar.
@@ -295,15 +295,15 @@ public final class UsageStore {
             await backoff.recordSuccess(id)
             apply(snapshot, displayName: provider.displayName)
         } catch is CancellationError {
-            PerchLog.provider.debug("\(id.rawValue, privacy: .public): yoklama iptal edildi")
+            EdgelarkLog.provider.debug("\(id.rawValue, privacy: .public): poll cancelled")
         } catch {
             if case ProviderError.timedOut = error { abandon(work, for: id) }
             let state = await backoff.recordFailure(id)
-            PerchLog.provider.error(
+            EdgelarkLog.provider.error(
                 """
-                \(id.rawValue, privacy: .public) yoklaması başarısız: \
+                \(id.rawValue, privacy: .public) poll failed: \
                 \(error.localizedDescription, privacy: .public) — \
-                sonraki deneme \(Int(state.delay), privacy: .public) sn sonra
+                next attempt in \(Int(state.delay), privacy: .public) s
                 """
             )
             degrade(id, error: error)
@@ -368,7 +368,7 @@ public final class UsageStore {
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let self else { return }
             self.scheduledReset = nil
-            PerchLog.store.debug("\(id.rawValue, privacy: .public): sıfırlanma anı geçti, yeniden yoklanıyor")
+            EdgelarkLog.store.debug("\(id.rawValue, privacy: .public): reset time passed, polling again")
             await self.refresh(id, force: true)
         }
     }
@@ -380,7 +380,7 @@ public final class UsageStore {
 
         if case ProviderError.notAuthenticated(let what) = error {
             snapshot.status = .needsAuth
-            snapshot.authHint = "\(what) için oturum açılmamış."
+            snapshot.authHint = String(localized: "Not signed in to \(what).")
         } else if snapshot.limits.contains(where: { $0.consumption != nil }) || !snapshot.sessions.isEmpty {
             // Elimizde gerçek bir okuma var: sil yerine "eski" olarak işaretle.
             snapshot.status = .stale(since: snapshot.capturedAt)
@@ -434,7 +434,7 @@ public final class UsageStore {
     // MARK: - Dosya izleme
 
     private func startWatching() {
-        let home = PerchPaths.home
+        let home = EdgelarkPaths.home
         let paths = [
             home.appendingPathComponent(".claude/sessions").path,
             home.appendingPathComponent(".claude/projects").path,
@@ -467,7 +467,7 @@ public final class UsageStore {
                 fidelity: provider.fidelity,
                 status: .stale(since: .distantPast),
                 capturedAt: .distantPast,
-                note: "Henüz okunmadı."
+                note: String(localized: "Not read yet.")
             )
         }
     }
@@ -481,7 +481,7 @@ public final class UsageStore {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let cached = try? decoder.decode([ProviderSnapshot].self, from: data) else {
-            PerchLog.store.error("Kullanım önbelleği çözümlenemedi, yok sayılıyor")
+            EdgelarkLog.store.error("Couldn't decode usage cache, ignoring it")
             return
         }
         for var snapshot in cached {

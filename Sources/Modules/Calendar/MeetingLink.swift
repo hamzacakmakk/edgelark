@@ -18,7 +18,7 @@ nonisolated public enum MeetingService: String, Sendable, CaseIterable {
         case .teams: "Microsoft Teams"
         case .webex: "Webex"
         case .faceTime: "FaceTime"
-        case .web: "bağlantı"
+        case .web: String(localized: "link")
         }
     }
 }

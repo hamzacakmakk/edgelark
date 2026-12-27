@@ -52,9 +52,9 @@ nonisolated public struct CopilotQuota: Hashable, Sendable {
     /// Kullanıcıya gösterilen Türkçe etiket.
     public var localizedLabel: String {
         switch id {
-        case "chat": "Sohbet"
-        case "completions": "Tamamlama"
-        case "premium_interactions": "Premium etkileşim"
+        case "chat": String(localized: "Chat")
+        case "completions": String(localized: "Completions")
+        case "premium_interactions": String(localized: "Premium requests")
         default: id
         }
     }
@@ -92,10 +92,10 @@ nonisolated public enum CopilotParsing {
     /// `gh api /copilot_internal/user` yanıtını çözer.
     public static func account(from data: Data) throws -> CopilotAccount {
         guard let root = try? JSONDecoder().decode(JSONValue.self, from: data), case .object = root else {
-            throw ProviderError.schemaChanged("`gh api` yanıtı JSON nesnesi değil")
+            throw ProviderError.schemaChanged(String(localized: "`gh api` response isn't a JSON object"))
         }
         guard case .object(let snapshots)? = root["quota_snapshots"] else {
-            throw ProviderError.schemaChanged("`quota_snapshots` alanı yok")
+            throw ProviderError.schemaChanged(String(localized: "`quota_snapshots` field is missing"))
         }
 
         let quotas: [CopilotQuota] = snapshots.map { key, node in
@@ -130,7 +130,7 @@ nonisolated public enum CopilotParsing {
         )
     }
 
-    /// Hesabı Perch limit satırlarına çevirir.
+    /// Hesabı Edgelark limit satırlarına çevirir.
     ///
     /// `has_quota == false` olan kayıtlar (bu hesapta `premium_interactions`)
     /// **atlanır** — hakkı olmayan bir kalemi %0 diye göstermek yanıltıcı olurdu.
@@ -201,7 +201,7 @@ nonisolated public struct CopilotProvider: UsageProvider {
             return .needsAuth(
                 Self.id,
                 fidelity: fidelity,
-                hint: "GitHub CLI kurulu değil: `brew install gh`.",
+                hint: String(localized: "GitHub CLI isn't installed: `brew install gh`."),
                 at: now
             )
         }
@@ -211,7 +211,7 @@ nonisolated public struct CopilotProvider: UsageProvider {
             return .needsAuth(
                 Self.id,
                 fidelity: fidelity,
-                hint: "GitHub oturumu yok: `gh auth login`.",
+                hint: String(localized: "Not signed in to GitHub: `gh auth login`."),
                 at: now
             )
         }
@@ -238,13 +238,13 @@ nonisolated public struct CopilotProvider: UsageProvider {
                 providerID: Self.id,
                 fidelity: fidelity,
                 status: limits.isEmpty
-                    ? .error("Bu hesapta etkin Copilot kotası bulunamadı.")
+                    ? .error(String(localized: "No active Copilot quota on this account."))
                     : .ok,
                 limits: limits,
                 // Copilot yerel bir agent oturumu kavramı sunmuyor.
                 sessions: [],
                 capturedAt: now,
-                note: account.plan.map { "Plan: \($0)" }
+                note: account.plan.map { String(localized: "Plan: \($0)") }
             )
         } catch {
             return ProviderSnapshot(

@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Pencere başlığı ayrıştırıcılarının testleri.
 ///
@@ -11,15 +11,15 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     // MARK: - VS Code ailesi (VS Code / Cursor / Antigravity / Windsurf)
 
     func testVSCodeStandardTitle() {
-        let hint = WindowTitleParser.parseVSCode("WorkContext.swift — perch")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseVSCode("WorkContext.swift — edgelark")
+        XCTAssertEqual(hint.projectName, "edgelark")
         XCTAssertEqual(hint.fileName, "WorkContext.swift")
         XCTAssertNil(hint.path)
     }
 
     func testVSCodeDirtyMarkerIsStripped() {
-        let hint = WindowTitleParser.parseVSCode("● PanelWindow.swift — perch")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseVSCode("● PanelWindow.swift — edgelark")
+        XCTAssertEqual(hint.projectName, "edgelark")
         XCTAssertEqual(hint.fileName, "PanelWindow.swift")
     }
 
@@ -30,8 +30,8 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     }
 
     func testCursorTitle() {
-        let hint = WindowTitleParser.parseVSCode("ContextEngine.swift — perch")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseVSCode("ContextEngine.swift — edgelark")
+        XCTAssertEqual(hint.projectName, "edgelark")
     }
 
     func testWindsurfTitleWithAppSuffix() {
@@ -41,8 +41,8 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     }
 
     func testAntigravityTitleWithAppSuffix() {
-        let hint = WindowTitleParser.parseVSCode("main.go — perch — Antigravity")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseVSCode("main.go — edgelark — Antigravity")
+        XCTAssertEqual(hint.projectName, "edgelark")
     }
 
     func testVSCodeRemoteTagIsStripped() {
@@ -56,8 +56,8 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     }
 
     func testVSCodeFolderOnly() {
-        let hint = WindowTitleParser.parseVSCode("perch")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseVSCode("edgelark")
+        XCTAssertEqual(hint.projectName, "edgelark")
         XCTAssertNil(hint.fileName)
     }
 
@@ -69,22 +69,22 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     }
 
     func testVSCodeRootPathTitle() {
-        let hint = WindowTitleParser.parseVSCode("settings.json — ~/Developer/perch")
-        XCTAssertEqual(hint.path, "~/Developer/perch")
+        let hint = WindowTitleParser.parseVSCode("settings.json — ~/Developer/edgelark")
+        XCTAssertEqual(hint.path, "~/Developer/edgelark")
         XCTAssertNil(hint.projectName)
     }
 
     // MARK: - Xcode
 
     func testXcodeProjectAndFile() {
-        let hint = WindowTitleParser.parseXcode("Perch — WorkContext.swift")
-        XCTAssertEqual(hint.projectName, "Perch")
+        let hint = WindowTitleParser.parseXcode("Edgelark — WorkContext.swift")
+        XCTAssertEqual(hint.projectName, "Edgelark")
         XCTAssertEqual(hint.fileName, "WorkContext.swift")
     }
 
     func testXcodeProjectPackageExtensionStripped() {
-        let hint = WindowTitleParser.parseXcode("Perch.xcodeproj")
-        XCTAssertEqual(hint.projectName, "Perch")
+        let hint = WindowTitleParser.parseXcode("Edgelark.xcodeproj")
+        XCTAssertEqual(hint.projectName, "Edgelark")
     }
 
     func testXcodeWorkspaceTitle() {
@@ -94,8 +94,8 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     }
 
     func testXcodeEditedSuffixIgnored() {
-        let hint = WindowTitleParser.parseXcode("Perch — ContextEngine.swift — Edited")
-        XCTAssertEqual(hint.projectName, "Perch")
+        let hint = WindowTitleParser.parseXcode("Edgelark — ContextEngine.swift — Edited")
+        XCTAssertEqual(hint.projectName, "Edgelark")
         XCTAssertEqual(hint.fileName, "ContextEngine.swift")
     }
 
@@ -108,15 +108,15 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     // MARK: - JetBrains
 
     func testJetBrainsEnDashTitle() {
-        let hint = WindowTitleParser.parseJetBrains("perch – Main.kt")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseJetBrains("edgelark – Main.kt")
+        XCTAssertEqual(hint.projectName, "edgelark")
         XCTAssertEqual(hint.fileName, "Main.kt")
     }
 
     func testJetBrainsBracketPathIsPreferred() {
-        let hint = WindowTitleParser.parseJetBrains("perch [~/Developer/perch] – src/Main.java")
-        XCTAssertEqual(hint.path, "~/Developer/perch")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseJetBrains("edgelark [~/Developer/edgelark] – src/Main.java")
+        XCTAssertEqual(hint.path, "~/Developer/edgelark")
+        XCTAssertEqual(hint.projectName, "edgelark")
         XCTAssertEqual(hint.fileName, "Main.java")
     }
 
@@ -134,19 +134,19 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     // MARK: - Terminal.app
 
     func testAppleTerminalFolderName() {
-        let hint = WindowTitleParser.parseAppleTerminal("perch — -zsh — 80×24")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseAppleTerminal("edgelark — -zsh — 80×24")
+        XCTAssertEqual(hint.projectName, "edgelark")
         XCTAssertNil(hint.path)
     }
 
     func testAppleTerminalFullPath() {
-        let hint = WindowTitleParser.parseAppleTerminal("~/Desktop/main/github/perch — -zsh — 120×30")
-        XCTAssertEqual(hint.path, "~/Desktop/main/github/perch")
+        let hint = WindowTitleParser.parseAppleTerminal("~/Desktop/main/github/edgelark — -zsh — 120×30")
+        XCTAssertEqual(hint.path, "~/Desktop/main/github/edgelark")
     }
 
     func testAppleTerminalUserHostPrefix() {
-        let hint = WindowTitleParser.parseAppleTerminal("hamza@MacBook-Pro: ~/src/perch")
-        XCTAssertEqual(hint.path, "~/src/perch")
+        let hint = WindowTitleParser.parseAppleTerminal("hamza@MacBook-Pro: ~/src/edgelark")
+        XCTAssertEqual(hint.path, "~/src/edgelark")
     }
 
     func testAppleTerminalProcessOnlyTitleIsEmpty() {
@@ -155,20 +155,20 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     }
 
     func testAppleTerminalRunningCommandKeepsFolder() {
-        let hint = WindowTitleParser.parseAppleTerminal("perch — claude — 120×30")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseAppleTerminal("edgelark — claude — 120×30")
+        XCTAssertEqual(hint.projectName, "edgelark")
     }
 
     // MARK: - iTerm2
 
     func testITermWindowNumberPrefixIsStripped() {
-        let hint = WindowTitleParser.parseITerm("1. ~/Desktop/main/github/perch")
-        XCTAssertEqual(hint.path, "~/Desktop/main/github/perch")
+        let hint = WindowTitleParser.parseITerm("1. ~/Desktop/main/github/edgelark")
+        XCTAssertEqual(hint.path, "~/Desktop/main/github/edgelark")
     }
 
     func testITermFolderAndJob() {
-        let hint = WindowTitleParser.parseITerm("perch — zsh")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseITerm("edgelark — zsh")
+        XCTAssertEqual(hint.projectName, "edgelark")
     }
 
     func testITermShellIntegrationTitle() {
@@ -184,18 +184,18 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     // MARK: - Ghostty / Alacritty / kitty / WezTerm
 
     func testGhosttyPathTitle() {
-        let hint = WindowTitleParser.parseGenericTerminal("~/Desktop/perch")
-        XCTAssertEqual(hint.path, "~/Desktop/perch")
+        let hint = WindowTitleParser.parseGenericTerminal("~/Desktop/edgelark")
+        XCTAssertEqual(hint.path, "~/Desktop/edgelark")
     }
 
     func testKittyFolderAndJobTitle() {
-        let hint = WindowTitleParser.parseGenericTerminal("perch: zsh")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseGenericTerminal("edgelark: zsh")
+        XCTAssertEqual(hint.projectName, "edgelark")
     }
 
     func testWezTermUserHostTitle() {
-        let hint = WindowTitleParser.parseGenericTerminal("hamza@mac: ~/src/perch")
-        XCTAssertEqual(hint.path, "~/src/perch")
+        let hint = WindowTitleParser.parseGenericTerminal("hamza@mac: ~/src/edgelark")
+        XCTAssertEqual(hint.path, "~/src/edgelark")
     }
 
     func testAlacrittyDefaultTitleIsEmpty() {
@@ -204,8 +204,8 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     }
 
     func testNeovimInTerminalExposesPath() {
-        let hint = WindowTitleParser.parseGenericTerminal("WorkContext.swift (~/Desktop/perch) - NVIM")
-        XCTAssertEqual(hint.path, "~/Desktop/perch")
+        let hint = WindowTitleParser.parseGenericTerminal("WorkContext.swift (~/Desktop/edgelark) - NVIM")
+        XCTAssertEqual(hint.path, "~/Desktop/edgelark")
     }
 
     // MARK: - Bozuk / beklenmedik başlıklar (asla çökmemeli)
@@ -240,8 +240,8 @@ nonisolated final class ProjectResolverTests: XCTestCase {
     }
 
     func testTitleWithNewlinesIsNormalized() {
-        let hint = WindowTitleParser.parseVSCode("WorkContext.swift\n — \tperch")
-        XCTAssertEqual(hint.projectName, "perch")
+        let hint = WindowTitleParser.parseVSCode("WorkContext.swift\n — \tedgelark")
+        XCTAssertEqual(hint.projectName, "edgelark")
     }
 
     func testUnknownFamilyNeverResolves() {
@@ -273,8 +273,8 @@ nonisolated final class ProjectResolverTests: XCTestCase {
 
     /// Aynı projede dosya değiştirmek proje adını değiştirmez.
     func testSwitchingFilesKeepsSameProject() {
-        let first = WindowTitleParser.parseVSCode("● ContextEngine.swift — perch")
-        let second = WindowTitleParser.parseVSCode("ProjectIndex.swift — perch")
+        let first = WindowTitleParser.parseVSCode("● ContextEngine.swift — edgelark")
+        let second = WindowTitleParser.parseVSCode("ProjectIndex.swift — edgelark")
         XCTAssertEqual(first.projectName, second.projectName)
         XCTAssertNotEqual(first.fileName, second.fileName)
     }
@@ -334,14 +334,14 @@ nonisolated final class ProjectResolverTests: XCTestCase {
         let output = """
         p4210
         fcwd
-        n/Users/hamza/Desktop/main/github/perch
+        n/Users/ada/Desktop/main/github/edgelark
         p4288
         fcwd
-        n/Users/hamza/src/dmv
+        n/Users/ada/src/dmv
         """
         let directories = ProjectResolver.parseLsofWorkingDirectories(output)
-        XCTAssertEqual(directories[4210], "/Users/hamza/Desktop/main/github/perch")
-        XCTAssertEqual(directories[4288], "/Users/hamza/src/dmv")
+        XCTAssertEqual(directories[4210], "/Users/ada/Desktop/main/github/edgelark")
+        XCTAssertEqual(directories[4288], "/Users/ada/src/dmv")
     }
 
     func testLsofParsingIgnoresRelativeAndMalformedLines() {
@@ -355,13 +355,13 @@ nonisolated final class ProjectResolverTests: XCTestCase {
         XCTAssertEqual(ProjectIndex.normalize("My Project"), "myproject")
         XCTAssertEqual(ProjectIndex.normalize("my-project"), "myproject")
         XCTAssertEqual(ProjectIndex.normalize("my_project"), "myproject")
-        XCTAssertEqual(ProjectIndex.normalize("Perch"), "perch")
+        XCTAssertEqual(ProjectIndex.normalize("Edgelark"), "edgelark")
         XCTAssertEqual(ProjectIndex.normalize("  "), "")
     }
 
     func testRepositoryRootLookupOnTemporaryRepo() throws {
         let base = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("perch-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("edgelark-tests-\(UUID().uuidString)", isDirectory: true)
         let repo = base.appendingPathComponent("sample-repo", isDirectory: true)
         let nested = repo.appendingPathComponent("Sources/Deep", isDirectory: true)
         try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
@@ -381,7 +381,7 @@ nonisolated final class ProjectResolverTests: XCTestCase {
 
     func testIndexScanFindsRepositoriesAndSkipsNoise() throws {
         let base = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("perch-scan-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("edgelark-scan-\(UUID().uuidString)", isDirectory: true)
         let fileManager = FileManager.default
         let repo = base.appendingPathComponent("group/alpha", isDirectory: true)
         try fileManager.createDirectory(

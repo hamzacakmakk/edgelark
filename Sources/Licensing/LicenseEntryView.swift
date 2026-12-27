@@ -3,7 +3,7 @@ import SwiftUI
 /// Ayarlar > Hakkında içindeki lisans bölümü: durum, anahtar giriş alanı,
 /// Etkinleştir / Kaldır düğmeleri. System Settings dili: `Form` + `LabeledContent`.
 ///
-/// Lisans sistemi devre dışıysa (`PerchPolarOrganizationID` boş) yalnız kısa bir
+/// Lisans sistemi devre dışıysa (`EdgelarkPolarOrganizationID` boş) yalnız kısa bir
 /// bilgi satırı gösterir — geliştirme sürümünde boş bir form görünmesin.
 public struct LicenseEntryView: View {
     private let manager: LicenseManager
@@ -20,23 +20,23 @@ public struct LicenseEntryView: View {
                 statusSection
                 entrySection
             } else {
-                LabeledContent("Lisans") {
-                    Text("Bu derlemede tüm özellikler açık.")
+                LabeledContent("License") {
+                    Text("Every feature is unlocked in this build.")
                         .foregroundStyle(.secondary)
                 }
             }
         }
         .formStyle(.grouped)
         .confirmationDialog(
-            "Lisans anahtarı bu Mac'ten kaldırılsın mı?",
+            String(localized: "Remove the license key from this Mac?"),
             isPresented: $showsRemoveConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Kaldır", role: .destructive) {
+            Button("Remove", role: .destructive) {
                 Task { await manager.deactivate() }
             }
         } message: {
-            Text("Pro özellikleri kapanır. Anahtarı daha sonra yeniden girebilirsiniz.")
+            Text("Pro features will turn off. You can enter the key again later.")
         }
     }
 
@@ -44,7 +44,7 @@ public struct LicenseEntryView: View {
 
     private var statusSection: some View {
         Section {
-            LabeledContent("Durum") {
+            LabeledContent("Status") {
                 HStack(spacing: 6) {
                     Image(systemName: statusSymbol)
                         .symbolRenderingMode(.hierarchical)
@@ -54,11 +54,11 @@ public struct LicenseEntryView: View {
                 .accessibilityElement(children: .combine)
             }
             if let displayKey = manager.displayKey, manager.hasStoredKey {
-                LabeledContent("Anahtar", value: displayKey)
+                LabeledContent("Key", value: displayKey)
                     .font(.body.monospaced())
             }
             if let lastValidatedAt = manager.lastValidatedAt {
-                LabeledContent("Son doğrulama") {
+                LabeledContent("Last verified") {
                     Text(lastValidatedAt, format: .relative(presentation: .named))
                         .foregroundStyle(.secondary)
                 }
@@ -70,38 +70,38 @@ public struct LicenseEntryView: View {
         Section {
             if manager.hasStoredKey {
                 HStack {
-                    Button("Yeniden Doğrula") {
+                    Button("Verify Again") {
                         Task { await manager.refresh() }
                     }
                     .disabled(manager.isValidating)
                     Spacer()
-                    Button("Anahtarı Kaldır…", role: .destructive) {
+                    Button("Remove Key…", role: .destructive) {
                         showsRemoveConfirmation = true
                     }
                     .disabled(manager.isValidating)
                 }
             } else {
-                TextField("Lisans anahtarı", text: $keyInput, prompt: Text("PERCH-XXXX-XXXX-XXXX"))
+                TextField("License key", text: $keyInput, prompt: Text("EDGELARK-XXXX-XXXX-XXXX"))
                     .textFieldStyle(.roundedBorder)
                     .font(.body.monospaced())
                     .autocorrectionDisabled()
                     .onSubmit(activate)
-                    .accessibilityLabel("Lisans anahtarı")
+                    .accessibilityLabel("License key")
                 HStack {
                     if manager.isValidating {
                         ProgressView()
                             .controlSize(.small)
-                        Text("Doğrulanıyor…")
+                        Text("Verifying…")
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Etkinleştir", action: activate)
+                    Button("Activate", action: activate)
                         .keyboardShortcut(.defaultAction)
                         .disabled(keyInput.trimmingCharacters(in: .whitespaces).isEmpty || manager.isValidating)
                 }
             }
         } footer: {
-            Text("Anahtar yalnız bu Mac'in anahtar zincirinde saklanır ve günde bir kez Polar ile doğrulanır.")
+            Text("The key is stored only in this Mac's keychain and verified with Polar once a day.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -121,12 +121,12 @@ public struct LicenseEntryView: View {
     private var statusText: String {
         switch manager.state {
         case .free:
-            "Ücretsiz — Agent HUD ve Notlar"
+            String(localized: "Free — Agent HUD and Notes")
         case .pro(let expires):
             if let expires {
-                "Pro · \(expires.formatted(date: .abbreviated, time: .omitted)) tarihine kadar"
+                String(localized: "Pro · until \(expires.formatted(date: .abbreviated, time: .omitted))")
             } else {
-                "Pro · Ömür boyu"
+                String(localized: "Pro · Lifetime")
             }
         case .invalid(let reason):
             reason
@@ -150,7 +150,7 @@ public struct LicenseEntryView: View {
     }
 }
 
-#Preview("Devre dışı") {
+#Preview("Disabled") {
     LicenseEntryView(manager: LicenseManager(organizationID: ""))
         .frame(width: 460)
 }

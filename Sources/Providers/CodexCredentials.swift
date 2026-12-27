@@ -10,7 +10,7 @@ import Foundation
 //
 // `access_token` bir JWT'dir; `exp` iddiası yerel süre denetimi için okunur.
 // `id_token` iddialarında `https://api.openai.com/auth` → `chatgpt_plan_type`
-// ("plus", "pro", …) ve `email` vardır. Perch belirteci **yenilemez**; Codex
+// ("plus", "pro", …) ve `email` vardır. Edgelark belirteci **yenilemez**; Codex
 // kendi kullanımı sırasında yeniler ve dosyayı yeniden yazar.
 
 /// Codex'in ChatGPT oturumu. Yalnız okunur.
@@ -54,13 +54,13 @@ nonisolated public enum CodexCredentialError: Error, Hashable, Sendable {
     public var authHint: String {
         switch self {
         case .notFound, .signedOut:
-            "Codex oturumu açık değil: terminalde `codex login` çalıştır."
+            String(localized: "Not signed in to Codex: run `codex login` in a terminal.")
         case .apiKeyOnly:
-            "Codex API anahtarı modunda; ChatGPT kotası için `codex login` ile ChatGPT hesabına gir."
+            String(localized: "Codex is in API key mode; run `codex login` with a ChatGPT account to see the ChatGPT quota.")
         case .malformed:
-            "Codex kimlik bilgisi çözülemedi: terminalde `codex login` çalıştır."
+            String(localized: "Couldn't decode Codex credentials: run `codex login` in a terminal.")
         case .expired:
-            "Codex belirtecinin süresi dolmuş: terminalde `codex` çalıştırıp girişi yenile."
+            String(localized: "Codex token expired: run `codex` in a terminal to sign in again.")
         }
     }
 }

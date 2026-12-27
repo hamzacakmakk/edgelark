@@ -1,8 +1,8 @@
-# Perch — marka
+# Edgelark — marka
 
 ## İşaret
 
-**Perch = tünek.** İşaret, **ikonu boydan boya kesen parlak bir kenar çizgisine
+**Edgelark = edge + lark:** ekranın kenarına konan ötücü kuş. İşaret, **ikonu boydan boya kesen parlak bir kenar çizgisine
 tünemiş ötücü kuş**. Çizgi ekranın kenarıdır: araçlar orada yaşar (kenar sistemi) ve
 sessizce bekler (tünek). Çizginin altı hafifçe aydınlık — ekranın camı. Metin veya
 harf yok.
@@ -11,6 +11,12 @@ harf yok.
 - Ayaklar çizginin ortasına basar; kuş kenarın parçasıdır.
 - Büyük boyutta göz (zemini gösteren delik), kanat tonu, kuş gölgesi ve çizgi
   parıltısı var. 64 px ve altında bunlar atılır, çizgi ve bacaklar kalınlaşır.
+
+## Ad
+
+Ad her yerde tek biçimde yazılır: **Edgelark** (paket kimliğinde `edgelark`).
+Uygulama 2026-12-27'ye kadar "Perch" adını taşıyordu; aynı işi yapan aynı adlı
+bir uygulama olduğu için değiştirildi.
 
 ## Tarihçe
 
@@ -56,8 +62,8 @@ denendi (ince çerçeveli monitör, trafik ışıklı macOS penceresi, yalnız k
 | `Scripts/render-icon.swift` | Tüm geometri ve renkler; tek doğruluk kaynağı |
 | `Sources/App/Assets.xcassets/AppIcon.appiconset/` | Klasik mac seti 16…512@2x (10 PNG) |
 | `Sources/App/Assets.xcassets/MenuBarMark.imageset/` | 18 / 36 px template |
-| `Sources/Settings/Onboarding/OnboardingView.swift` | `EdgeSystemIllustration` + `PerchBirdShape` (aynı kuş noktaları, SwiftUI) |
-| `perch-site/icon.png`, `perch-site/favicon.png` | 256 / 64 px, landing |
+| `Sources/Settings/Onboarding/OnboardingView.swift` | `EdgeSystemIllustration` + `EdgelarkBirdShape` (aynı kuş noktaları, SwiftUI) |
+| `edgelark-site/icon.png`, `edgelark-site/favicon.png` | 256 / 64 px, landing |
 
 `project.yml` → `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`. Derleme ürününde
 `Contents/Resources/AppIcon.icns` + `Assets.car` oluşur, `Info.plist`'e
@@ -70,12 +76,12 @@ denendi (ince çerçeveli monitör, trafik ışıklı macOS penceresi, yalnız k
 swift Scripts/render-icon.swift
 
 # Aynısı + landing görselleri
-swift Scripts/render-icon.swift --site ../perch-site
+swift Scripts/render-icon.swift --site ../edgelark-site
 
 # Tek görsel (önizleme)
-swift Scripts/render-icon.swift icon /tmp/perch.png 1024
+swift Scripts/render-icon.swift icon /tmp/edgelark.png 1024
 swift Scripts/render-icon.swift menubar /tmp/menubar.png 36
 ```
 
-Kuşun şekli değişirse `birdPath` (script) ve `PerchBirdShape` (onboarding) birlikte
+Kuşun şekli değişirse `birdPath` (script) ve `EdgelarkBirdShape` (onboarding) birlikte
 güncellenir; noktalar birebir aynıdır.

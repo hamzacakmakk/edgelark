@@ -2,7 +2,7 @@
 // açılıp kapandığını pencere sunucusundan (CGWindowList) doğrular.
 //
 // Doğrudan çalıştırılmaz: sentetik fare olayı Erişilebilirlik izni ister ve
-// terminalin bu izni çoğu zaman yoktur. Perch Debug derlemesi bu aracı kendi alt
+// terminalin bu izni çoğu zaman yoktur. Edgelark Debug derlemesi bu aracı kendi alt
 // süreci olarak başlatır, izin ondan miras kalır (bkz. Sources/App/DebugHarness.swift).
 //
 //   make edge-test
@@ -33,7 +33,7 @@ func glide(to p: CGPoint, steps: Int = 12, dt: Double = 0.012) {
     }
 }
 struct Win { let num: Int; let bounds: CGRect; let alpha: Double; let layer: Int }
-func perchWindows() -> [Win] {
+func edgelarkWindows() -> [Win] {
     let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
     return list.compactMap { d in
         guard (d[kCGWindowOwnerPID as String] as? Int32) == pid else { return nil }
@@ -46,7 +46,7 @@ func perchWindows() -> [Win] {
     }
 }
 // "Panel" = geniş/yüksek pencere (şerit değil, menü çubuğu öğesi değil)
-func panels() -> [Win] { perchWindows().filter { $0.bounds.width >= 150 && $0.bounds.height >= 80 } }
+func panels() -> [Win] { edgelarkWindows().filter { $0.bounds.width >= 150 && $0.bounds.height >= 80 } }
 
 func waitFor(_ timeout: Double, _ cond: () -> Bool) -> Double? {
     let s = now()

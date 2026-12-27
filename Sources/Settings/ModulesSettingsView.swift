@@ -36,10 +36,10 @@ public struct ModulesSettingsView: View {
 
     private func subtitle(for module: ModuleDescriptor) -> String {
         guard model.isModuleEnabled(module.id) else {
-            return String(localized: "Kapalı — kenarda görünmez, yerleşimi korunur.")
+            return String(localized: "Off — hidden from the edge, keeps its place.")
         }
         guard let zone = model.zone(for: module.id) else {
-            return String(localized: "Bir kenara yerleşmemiş.")
+            return String(localized: "Not placed on an edge.")
         }
         return zone.localizedTitle
     }
@@ -76,12 +76,12 @@ private struct NotesOptions: View {
 
     var body: some View {
         LabeledContent {
-            Button(String(localized: "Finder'da Göster")) {
+            Button(String(localized: "Show in Finder")) {
                 NSWorkspace.shared.activateFileViewerSelecting([model.notesDirectory])
             }
-            Button(String(localized: "Seç…")) { chooseDirectory() }
+            Button(String(localized: "Choose…")) { chooseDirectory() }
         } label: {
-            Text(String(localized: "Klasör"))
+            Text(String(localized: "Folder"))
             Text(abbreviatedPath)
                 .truncationMode(.middle)
                 .lineLimit(1)
@@ -89,10 +89,10 @@ private struct NotesOptions: View {
 
         if !model.usesDefaultNotesDirectory {
             LabeledContent {
-                Button(String(localized: "Varsayılana Dön")) { model.resetNotesDirectory() }
+                Button(String(localized: "Restore Default")) { model.resetNotesDirectory() }
             } label: {
-                Text(String(localized: "Varsayılan klasör"))
-                Text(String(localized: "Notlar Belgeler › Perch klasörüne geri taşınır."))
+                Text(String(localized: "Default folder"))
+                Text(String(localized: "Notes move back to Documents › Edgelark."))
             }
         }
 
@@ -101,8 +101,8 @@ private struct NotesOptions: View {
                 Text(Self.format(milliseconds: milliseconds)).tag(milliseconds)
             }
         } label: {
-            Text(String(localized: "Otomatik Kaydetme"))
-            Text(String(localized: "Yazma durduktan sonra not bu kadar süre içinde diske yazılır."))
+            Text(String(localized: "Autosave"))
+            Text(String(localized: "The note is written to disk this long after you stop typing."))
         }
     }
 
@@ -128,10 +128,10 @@ private struct NotesOptions: View {
             return String(localized: "\(milliseconds) ms")
         }
         if milliseconds % 1000 == 0 {
-            return String(localized: "\(milliseconds / 1000) sn")
+            return String(localized: "\(milliseconds / 1000) s")
         }
         let seconds = Double(milliseconds) / 1000
-        return String(localized: "\(seconds.formatted(.number.precision(.fractionLength(1)))) sn")
+        return String(localized: "\(seconds.formatted(.number.precision(.fractionLength(1)))) s")
     }
 
     private func chooseDirectory() {
@@ -141,8 +141,8 @@ private struct NotesOptions: View {
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = model.notesDirectory
-        panel.prompt = String(localized: "Seç")
-        panel.message = String(localized: "Notların tutulacağı klasörü seçin. Mevcut notlar oraya taşınır; aynı adlı dosya varsa üzerine yazılmaz.")
+        panel.prompt = String(localized: "Choose")
+        panel.message = String(localized: "Choose where to keep your notes. Existing notes move there; files with the same name aren't overwritten.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         model.setNotesDirectory(url)
     }
@@ -156,24 +156,24 @@ private struct AgentHUDOptions: View {
 
     var body: some View {
         Toggle(isOn: $preferences.notifyOnSessionEnd) {
-            Text(String(localized: "Oturum Bitince Bildir"))
-            Text(String(localized: "Sistem bildirimi gönderilir."))
+            Text(String(localized: "Notify When a Session Ends"))
+            Text(String(localized: "Sends a system notification."))
         }
         Toggle(isOn: $preferences.autoExpandOnSessionEnd) {
-            Text(String(localized: "Paneli Kendiliğinden Aç"))
-            Text(String(localized: "Panel imleç beklemeden açılır; ilgilenmezseniz kendiliğinden kapanır."))
+            Text(String(localized: "Open the Panel Automatically"))
+            Text(String(localized: "The panel opens without the pointer and closes by itself if you ignore it."))
         }
         Toggle(isOn: $preferences.activateHostAppOnSessionEnd) {
-            Text(String(localized: "Uygulamayı Öne Al"))
-            Text(String(localized: "Agent'ın koştuğu editör ya da terminal öne getirilir."))
+            Text(String(localized: "Bring the App Forward"))
+            Text(String(localized: "Brings forward the editor or terminal the agent runs in."))
         }
         Toggle(isOn: $preferences.showsLivePeek) {
-            Text(String(localized: "Koşarken Kenar Şeridi Canlansın"))
-            Text(String(localized: "Bir agent çalışırken şerit boyunca bir parlaklık gezinir. Kapalıyken koşma bilgisi yalnız şeridin renginden okunur."))
+            Text(String(localized: "Animate the Edge Strip While Running"))
+            Text(String(localized: "A glow travels along the strip while an agent works. When off, only the strip's color tells you it's running."))
         }
         Toggle(isOn: $preferences.playSound) {
-            Text(String(localized: "Ses Çal"))
-            Text(String(localized: "Bildirimle birlikte sistem sesi. Varsayılan kapalı."))
+            Text(String(localized: "Play Sound"))
+            Text(String(localized: "A system sound with the notification. Off by default."))
         }
         ApprovalSettingsRows(preferences: preferences)
     }
@@ -182,7 +182,7 @@ private struct AgentHUDOptions: View {
 // MARK: - Önizleme
 
 #if DEBUG
-#Preview("Modüller") {
+#Preview("Modules") {
     ModulesSettingsView(model: .preview)
         .frame(width: 520, height: 480)
 }

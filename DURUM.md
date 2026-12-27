@@ -1,4 +1,15 @@
-# Perch — Durum
+# Edgelark — Durum
+
+## 2026-12-27 — Ad değişti, açık kaynağa hazırlık
+
+- **Perch → Edgelark.** Aynı adla aynı işi yapan bir uygulama vardı. Paket kimliği `com.hamzacakmak.edgelark`.
+- İmza `Config/Signing.xcconfig`'e taşındı: varsayılan ad-hoc, kişisel Team ID
+  repoya girmeyen `Config/Signing.local.xcconfig`'te.
+- MIT lisansı, İngilizce README (`docs/media/demo.gif`) + `README.tr.md`.
+- **Varsayılan dil İngilizce.** Kaynak metinler İngilizce, Türkçe `Sources/Resources/Localizable.xcstrings`'te.
+  Tarih/saat `AppLocale.current` ile. Test şeması Türkçe koşar (beklentiler çeviriyi doğrular).
+- Site İngilizce, Türkçesi `/tr/` altında.
+- Yeni paket kimliği yeni TCC kaydı demek: Erişilebilirlik izni bir kez daha verilir.
 
 ## 2026-09-21 (gece) — Faz 4-5 main'de, ikinci dalga tamam
 
@@ -11,11 +22,11 @@ Debug'da hata verebilir, Finder'dan Raf'a sürükleme, Spotify açıkken Çalan.
 ### Bugün eklenenler (ikinci dalga, 5 paralel agent)
 | Katman | Durum | Not |
 |---|---|---|
-| Session (Deep Work) | ✅ | Zaman damgalı süre, `active.json` kurtarma, `.git/logs/HEAD` commit izleme, Kısayol ile DND (`shortcuts run`), planlanan süre bildirimi, `DailySummary`; özet "Notlara ekle" → `.perchNotesAppendRequest` |
+| Session (Deep Work) | ✅ | Zaman damgalı süre, `active.json` kurtarma, `.git/logs/HEAD` commit izleme, Kısayol ile DND (`shortcuts run`), planlanan süre bildirimi, `DailySummary`; özet "Notlara ekle" → `.edgelarkNotesAppendRequest` |
 | Now Playing | ✅ | Spotify + Müzik **AppleEvents** (`NSAppleScript`, derlenmiş+önbellekli, 2 sn timeout, tek script'te tüm alanlar); Automation izni ilk panel açılışında; proje başına "bu projede çalıyordu" preset; artwork LRU + disk önbelleği |
 | Shelf | ✅ | Dosya/link/metin/görsel; `index.json` + blob; dışa sürükleme; ⌘⇧V; QuickLook thumbnail. `Shell/DragReveal.swift`: Finder'dan modülün zone'una sürükleyince 150 ms'de açılır, bırakılmazsa 2 sn'de kapanır |
-| Dağıtım | ✅ | Sparkle SPM + `UpdateController` (EdDSA anahtarı boşken kapalı), `Perch.entitlements`, `build-release/notarize/make-dmg/make-appcast/release.sh` (`DRY_RUN=1` geçti), `docs/RELEASE.md`, `CHANGELOG.md` |
-| Lisans | ✅ | Polar `license-keys/validate`, Keychain, 24 sa yeniden doğrulama, 7 gün offline grace; `FeatureGate` — free: Agent HUD + Notlar; Pro: Çalan, Raf, Oturum, Radar. `PerchPolarOrganizationID` boşken her şey free |
+| Dağıtım | ✅ | Sparkle SPM + `UpdateController` (EdDSA anahtarı boşken kapalı), `Edgelark.entitlements`, `build-release/notarize/make-dmg/make-appcast/release.sh` (`DRY_RUN=1` geçti), `docs/RELEASE.md`, `CHANGELOG.md` |
+| Lisans | ✅ | Polar `license-keys/validate`, Keychain, 24 sa yeniden doğrulama, 7 gün offline grace; `FeatureGate` — free: Agent HUD + Notlar; Pro: Çalan, Raf, Oturum, Radar. `EdgelarkPolarOrganizationID` boşken her şey free |
 | Ayarlar + Onboarding | ✅ | System Settings dili: Genel (girişte başlat, menü simgesi, 4 hover kaydırıcısı) / Kenarlar (8 zone haritası, sürükle-bırak, NSMenu) / Modüller (aç-kapa, Notlar klasörü, HUD tercihleri) / İzinler (AX, Otomasyon, Bildirim — sormadan okunur) / Hakkında. 4 adımlı onboarding; izin isteği artık orada. Kapalı modül zone'unu korur |
 
 ### Üçüncü dalga (gece) — Pano, Ekran görüntüsü → Raf, Takvim, marka
@@ -35,7 +46,7 @@ Yerleşim (Dock alttayken alt-orta boş):
   1 MB üstü atlanır; içerik loglanmaz; dosyalar chmod 600.
 - Takvim izni panel ilk açılışında; hardened runtime için `personal-information.calendars` entitlement'ı.
 - Marka: ikon (gece mavisi→menekşe, ekranın kenarına tünemiş kuş), menü çubuğu işareti,
-  onboarding çizimi, landing (`perch-site`). Rehber: `docs/design/brand.md`;
+  onboarding çizimi, landing (`edgelark-site`). Rehber: `docs/design/brand.md`;
   `swift Scripts/render-icon.swift` yeniden üretir.
 - `make build` / `make test` artık hatada sıfır olmayan kodla çıkar (iki kez bozuk commit push'lanmıştı).
 - **503 test** (283 XCTest + 220 Swift Testing).
@@ -55,10 +66,10 @@ Yerleşim (Dock alttayken alt-orta boş):
 ### Tasarım geçişi (akşam)
 - Paneller içeriği sarar (`hugsContent`, `HuggingScrollView`); `intrinsicSize` üst sınır.
 - İki agent, "görmeden düzeltme yok" kuralıyla (offscreen render → PNG → bak):
-  DesignSystem'e `PerchBadge`, `PerchSectionHeader`, `PerchEmptyState`,
-  `PeekStripLayout`, `perchPrimaryAction`; HUD/Session/Çalan/Raf/Notlar satır dili
+  DesignSystem'e `EdgelarkBadge`, `EdgelarkSectionHeader`, `EdgelarkEmptyState`,
+  `PeekStripLayout`, `edgelarkPrimaryAction`; HUD/Session/Çalan/Raf/Notlar satır dili
   tek; Çalan Müzik mini-oynatıcı düzeni; Ayarlar ve onboarding System Settings dili.
-- Snapshot testleri: `TEST_RUNNER_PERCH_SNAPSHOT_DIR=<dizin> make test` (Ayarlar
+- Snapshot testleri: `TEST_RUNNER_EDGELARK_SNAPSHOT_DIR=<dizin> make test` (Ayarlar
   gerçek pencere açar, isteğe bağlı; paneller offscreen, hep koşar).
 - Üst kenar: notch ∪ orta bant tetikler; kenara 48 pt yaklaşınca konum 30 Hz yoklanır
   (menü çubuğu/notch üzerinde mouseMoved gelmiyor); fırlat→dur→açılır.
@@ -71,10 +82,10 @@ macOS TCC, Accessibility kaydını **imza + bundle ID + yol** üçlüsüne bağl
 bunu silemiyor. Sonraki imzalı build'ler o hayalet kayda takıldı: liste "açık"
 gösterdi, `AXIsProcessTrusted()` false döndü, prompt yeni satır açmadı. Ayrıca
 Sistem Ayarları listesi açıkken **bayat** kalıyor; taze okumak için kapatıp aç.
-Çözüm (kalıcı): Apple Development imzası + Debug için `com.hamzacakmak.perch.debug`
-+ `~/Applications/Perch Dev.app` sabit yol (`make run`). Hayalet satır listeden
+Çözüm (kalıcı): Apple Development imzası + Debug için `com.hamzacakmak.edgelark.debug`
++ `~/Applications/Edgelark Dev.app` sabit yol (`make run`). Hayalet satır listeden
 "−" ile kaldırılır. Teşhis araçları: `AXIsProcessTrusted` menüde "izin gerekli"
-satırı; `log stream --predicate 'subsystem == "com.hamzacakmak.perch"'` (info
+satırı; `log stream --predicate 'subsystem == "com.hamzacakmak.edgelark"'` (info
 kayıtları `log show`'da görünmez); `SecCodeCheckValidityWithErrors` ile TCC'nin
 imza denetimi taklit edilebilir.
 
@@ -90,22 +101,20 @@ imza denetimi taklit edilebilir.
    mantığı: deinit'i olmayan her `class`). **Kural: yeni MainActor sınıfına açık deinit yaz.**
 
 ### Yayın altyapısı
-- `github.com/hamzacakmakk/perch-site` (public): landing + `appcast.xml` →
-  `https://hamzacakmakk.github.io/perch-site/appcast.xml` (HTTP 200). `make appcast`
+- `github.com/hamzacakmakk/edgelark-site` (public): landing + `appcast.xml` →
+  `https://hamzacakmakk.github.io/edgelark-site/appcast.xml` (HTTP 200). `make appcast`
   oraya kopyalar; yayın için orada `git push`.
 - Kullanıcıdan bekleyenler (`docs/RELEASE.md`): Apple Developer Program + Developer ID
   sertifikası, `notarytool` profili, `generate_keys` → `SUPublicEDKey`, Polar Org ID.
-  DMG'ler için private repo Releases herkese açık değil — ilk beta'da `perch-site`'a
-  veya R2'ye.
 
 ### Sıradaki
 1. Canlı dogfood: AX izni, Finder'dan Raf'a sürükleme, Spotify açıkken Çalan, Oturum
 2. Faz 6: Project Radar (GitHub Actions/PR), komut paleti, Günün Özeti kartı
-3. `noteEdited` sinyali (Notes → Session), Now Playing'in `perchSessionDidStart`'ı dinlemesi
+3. `noteEdited` sinyali (Notes → Session), Now Playing'in `edgelarkSessionDidStart`'ı dinlemesi
 
 ### Faz 0-3 (öğlen/akşam) — özet
 Detay git geçmişinde. Core/DesignSystem/Shell/Context/Notes/Providers+HUD beş agent'la yazıldı, 215 testle main'e girdi.
 
 ### Faz 0 (öğlen)
 Repo, XcodeGen, çekirdek sözleşmeler, `docs/design/design-system-api.md`.
-Kararlar: Perch · min macOS 15 · Context Engine önce · Developer ID + Polar (MAS yok).
+Kararlar: Edgelark · min macOS 15 · Context Engine önce · Developer ID + Polar (MAS yok).

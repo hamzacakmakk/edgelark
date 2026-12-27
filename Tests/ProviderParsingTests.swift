@@ -1,5 +1,5 @@
 import XCTest
-@testable import Perch
+@testable import Edgelark
 
 /// Sağlayıcı ayrıştırıcılarının testleri.
 ///
@@ -14,7 +14,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
     /// Gerçek `~/.claude/sessions/14147.json` satırı.
     private let claudeSessionJSON = """
     {"pid":14147,"sessionId":"1655416b-48dd-4c21-859b-23fbb04f6202",\
-    "cwd":"/Users/hamzacakmak/Desktop/main/github","startedAt":1789988506568,\
+    "cwd":"/Users/ada/Desktop/main/github","startedAt":1789988506568,\
     "procStart":"Mon Sep 21 11:01:46 2026","version":"2.1.276","peerProtocol":1,\
     "peerFeatures":["notify_idle","reply_across_default_dirs","artifact_yield"],\
     "kind":"interactive","entrypoint":"cli","pidDomain":"darwin",\
@@ -27,7 +27,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
         let record = try ClaudeCodeParsing.sessionRecord(from: Data(claudeSessionJSON.utf8))
         XCTAssertEqual(record.pid, 14147)
         XCTAssertEqual(record.sessionId, "1655416b-48dd-4c21-859b-23fbb04f6202")
-        XCTAssertEqual(record.cwd, "/Users/hamzacakmak/Desktop/main/github")
+        XCTAssertEqual(record.cwd, "/Users/ada/Desktop/main/github")
         XCTAssertEqual(record.status, "busy")
         XCTAssertEqual(record.entrypoint, "cli")
         XCTAssertEqual(record.name, "github-5f")
@@ -77,7 +77,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
     "service_tier":"standard"}},"apiBlockIndex":0,"requestId":"req_011Cf",\
     "type":"assistant","uuid":"12f9580b","timestamp":"2026-09-21T11:11:21.650Z",\
     "advisorModel":"claude-opus-5","effort":"high","sessionId":"1655416b",\
-    "userType":"external","entrypoint":"cli","cwd":"/Users/hamzacakmak/Desktop/main/github",\
+    "userType":"external","entrypoint":"cli","cwd":"/Users/ada/Desktop/main/github",\
     "version":"2.1.276","gitBranch":"HEAD"}
     """
 
@@ -94,7 +94,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
     "isNetworkDown":false,"rateLimits":null,"noResponse":null},"retryInMs":609,\
     "retryAttempt":1,"maxRetries":10,"source":"request_retry",\
     "timestamp":"2026-09-16T18:04:02.265Z","uuid":"b2982bb5","userType":"external",\
-    "entrypoint":"claude-desktop","cwd":"/Users/hamzacakmak/Desktop/main/github/nabla",\
+    "entrypoint":"claude-desktop","cwd":"/Users/ada/Desktop/main/github/nabla",\
     "sessionId":"027525e8","version":"2.1.271","gitBranch":"main"}
     """
 
@@ -111,7 +111,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
         XCTAssertEqual(tokens.total, 2 + 639 + 12409 + 24448)
 
         XCTAssertEqual(digest.aiTitle, "macOS productivity app ekosistemi")
-        XCTAssertEqual(digest.cwd, "/Users/hamzacakmak/Desktop/main/github")
+        XCTAssertEqual(digest.cwd, "/Users/ada/Desktop/main/github")
         XCTAssertEqual(digest.gitBranch, "HEAD")
         XCTAssertEqual(digest.malformedLineCount, 0)
         XCTAssertNil(digest.rateLimitHit, "`rateLimits: null` bir sınır çarpması sayılmamalı")
@@ -183,14 +183,14 @@ nonisolated final class ProviderParsingTests: XCTestCase {
 
     func testHistoryParsesRealLines() {
         let lines = [
-            #"{"display":"/model","pastedContents":{},"timestamp":1789989915104,"project":"/Users/hamzacakmak/Desktop/main/github","sessionId":"1655416b"}"#,
-            #"{"display":"/effort","pastedContents":{},"timestamp":1789989934820,"project":"/Users/hamzacakmak/Desktop/main/github","sessionId":"1655416b"}"#,
+            #"{"display":"/model","pastedContents":{},"timestamp":1789989915104,"project":"/Users/ada/Desktop/main/github","sessionId":"1655416b"}"#,
+            #"{"display":"/effort","pastedContents":{},"timestamp":1789989934820,"project":"/Users/ada/Desktop/main/github","sessionId":"1655416b"}"#,
             "bozuk",
         ]
         let map = ClaudeCodeParsing.lastPromptByProject(historyLines: lines)
         XCTAssertEqual(map.count, 1)
         XCTAssertEqual(
-            map["/Users/hamzacakmak/Desktop/main/github"],
+            map["/Users/ada/Desktop/main/github"],
             Date(timeIntervalSince1970: 1_789_989_934.820)
         )
     }
@@ -211,15 +211,15 @@ nonisolated final class ProviderParsingTests: XCTestCase {
     func testProjectDirectoryDecodingIsBestEffortOnly() {
         // Kodlama kayıplı: `.` ve `/` ikisi de `-` olur.
         XCTAssertEqual(
-            ClaudeCodeParsing.decodeProjectDirectoryName("-Users-hamzacakmak-Desktop-main-github"),
-            "/Users/hamzacakmak/Desktop/main/github"
+            ClaudeCodeParsing.decodeProjectDirectoryName("-Users-ada-Desktop-main-github"),
+            "/Users/ada/Desktop/main/github"
         )
     }
 
     // MARK: - Claude Code · sağlayıcı davranışı
 
     func testClaudeProviderReportsNeedsAuthWhenNotInstalled() async throws {
-        let missing = URL(fileURLWithPath: "/tmp/perch-tests-yok-\(UUID().uuidString)")
+        let missing = URL(fileURLWithPath: "/tmp/edgelark-tests-yok-\(UUID().uuidString)")
         let provider = ClaudeCodeProvider(root: missing, tokenBudget: nil)
         let snapshot = try await provider.fetch()
         XCTAssertEqual(snapshot.status, .needsAuth)
@@ -284,7 +284,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
     {"timestamp":"2026-09-11T19:16:43.922Z","type":"session_meta",\
     "payload":{"session_id":"01a090ff-045e-7ac1-ab38-f8993a4a490b",\
     "id":"01a091e6-98a8-7ef1-9613-354bd3cc1d27","timestamp":"2026-09-11T19:16:43.850Z",\
-    "cwd":"/Users/hamzacakmak/Desktop/main/github/nabla","originator":"Codex Desktop",\
+    "cwd":"/Users/ada/Desktop/main/github/nabla","originator":"Codex Desktop",\
     "cli_version":"0.153.4","model_provider":"openai"}}
     """
 
@@ -292,7 +292,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
         let digest = CodexParsing.digest(
             rolloutLines: [codexSessionMetaLine, codexTokenCountLine]
         )
-        XCTAssertEqual(digest.cwd, "/Users/hamzacakmak/Desktop/main/github/nabla")
+        XCTAssertEqual(digest.cwd, "/Users/ada/Desktop/main/github/nabla")
         XCTAssertEqual(digest.originator, "Codex Desktop")
         XCTAssertEqual(digest.threadID, "01a091e6-98a8-7ef1-9613-354bd3cc1d27")
         XCTAssertEqual(digest.malformedLineCount, 0)
@@ -372,7 +372,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
     }
 
     func testCodexProviderNeedsAuthWithoutInstall() async throws {
-        let missing = URL(fileURLWithPath: "/tmp/perch-tests-codex-\(UUID().uuidString)")
+        let missing = URL(fileURLWithPath: "/tmp/edgelark-tests-codex-\(UUID().uuidString)")
         let snapshot = try await CodexProvider(root: missing).fetch()
         XCTAssertEqual(snapshot.status, .needsAuth)
         XCTAssertNil(snapshot.consumptionRatio)
@@ -479,7 +479,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
 
     func testCursorProviderNeedsAuthWhenNotInstalled() async throws {
         let provider = CursorProvider(candidateDirectories: [
-            URL(fileURLWithPath: "/tmp/perch-tests-cursor-\(UUID().uuidString)")
+            URL(fileURLWithPath: "/tmp/edgelark-tests-cursor-\(UUID().uuidString)")
         ])
         let snapshot = try await provider.fetch()
         XCTAssertEqual(snapshot.status, .needsAuth)
@@ -513,8 +513,8 @@ nonisolated final class ProviderParsingTests: XCTestCase {
                 AgentSession(
                     id: "s1",
                     providerID: .claudeCode,
-                    title: "perch",
-                    projectPath: "/tmp/perch",
+                    title: "edgelark",
+                    projectPath: "/tmp/edgelark",
                     startedAt: Date(timeIntervalSince1970: 1_789_200_000),
                     updatedAt: Date(timeIntervalSince1970: 1_789_200_600),
                     state: .running
@@ -613,7 +613,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
 
     func testTailLinesOnMissingFileReturnsEmpty() {
         XCTAssertTrue(
-            ProviderIO.tailLines(of: URL(fileURLWithPath: "/tmp/perch-yok-\(UUID().uuidString)")).isEmpty
+            ProviderIO.tailLines(of: URL(fileURLWithPath: "/tmp/edgelark-yok-\(UUID().uuidString)")).isEmpty
         )
     }
 
@@ -642,7 +642,7 @@ nonisolated final class ProviderParsingTests: XCTestCase {
 
     private func makeTemporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("perch-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("edgelark-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         return url
@@ -732,7 +732,7 @@ nonisolated final class ProviderIOTests: XCTestCase {
 
     private func makeTemporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("perch-io-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("edgelark-io-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         return url

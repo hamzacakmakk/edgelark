@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Dosya adı türetme
 
@@ -23,7 +23,7 @@ struct NoteFileNamingTests {
     @Test("Aynı proje her seferinde aynı dosyayı alır")
     func stableAcrossCalls() {
         var index = NotesIndex()
-        let project = Project(root: URL(fileURLWithPath: "/Users/h/code/perch"), name: "perch")
+        let project = Project(root: URL(fileURLWithPath: "/Users/h/code/edgelark"), name: "edgelark")
         let first = index.resolveFileName(for: project)
         let second = index.resolveFileName(for: project)
         #expect(first == second)
@@ -98,10 +98,10 @@ struct NoteFileConflictTests {
     @Test("Büyük/küçük harf farkı çakışma sayılır")
     func caseInsensitiveCollision() {
         var index = NotesIndex()
-        let first = Project(root: URL(fileURLWithPath: "/a/Perch"), name: "Perch")
-        let second = Project(root: URL(fileURLWithPath: "/b/perch"), name: "perch")
-        #expect(index.resolveFileName(for: first) == "Perch.md")
-        #expect(index.resolveFileName(for: second) != "perch.md")
+        let first = Project(root: URL(fileURLWithPath: "/a/Edgelark"), name: "Edgelark")
+        let second = Project(root: URL(fileURLWithPath: "/b/edgelark"), name: "edgelark")
+        #expect(index.resolveFileName(for: first) == "Edgelark.md")
+        #expect(index.resolveFileName(for: second) != "edgelark.md")
     }
 }
 
@@ -363,20 +363,20 @@ struct FileStoreTests {
 
     @Test("Disk düzeni: notlar kullanıcının klasöründe, dahili veri ayrı")
     func diskLayout() {
-        #expect(FileStore.supportRoot.path.contains("Application Support/Perch"))
-        #expect(FileStore.defaultNotesDirectory.path.hasSuffix("Documents/Perch/Notes"))
-        #expect(FileStore.dataDirectory.path.hasSuffix("Perch/Data"))
+        #expect(FileStore.supportRoot.path.contains("Application Support/Edgelark"))
+        #expect(FileStore.defaultNotesDirectory.path.hasSuffix("Documents/Edgelark/Notes"))
+        #expect(FileStore.dataDirectory.path.hasSuffix("Edgelark/Data"))
     }
 }
 
 // MARK: - Ayarlar
 
-@Suite("PerchDefaults")
-struct PerchDefaultsTests {
+@Suite("EdgelarkDefaults")
+struct EdgelarkDefaultsTests {
     @Test("Zone ataması yazılır, okunur ve tek zone'da kalır")
     func zoneAssignment() throws {
-        let suite = try #require(UserDefaults(suiteName: "perch.tests.\(UUID().uuidString)"))
-        let settings = PerchSettings(defaults: suite)
+        let suite = try #require(UserDefaults(suiteName: "edgelark.tests.\(UUID().uuidString)"))
+        let settings = EdgelarkSettings(defaults: suite)
 
         settings.assign(.notes, to: Zone(.leading, .center))
         #expect(settings.moduleID(in: Zone(.leading, .center)) == .notes)
@@ -398,13 +398,13 @@ struct PerchDefaultsTests {
 
     @Test("Not klasörü varsayılanı ve geçersiz kılma")
     func notesDirectoryOverride() throws {
-        let suite = try #require(UserDefaults(suiteName: "perch.tests.\(UUID().uuidString)"))
-        let settings = PerchSettings(defaults: suite)
+        let suite = try #require(UserDefaults(suiteName: "edgelark.tests.\(UUID().uuidString)"))
+        let settings = EdgelarkSettings(defaults: suite)
 
         #expect(settings.usesDefaultNotesDirectory)
         #expect(settings.notesDirectory == FileStore.defaultNotesDirectory)
 
-        let custom = URL(fileURLWithPath: "/tmp/perch-notlar")
+        let custom = URL(fileURLWithPath: "/tmp/edgelark-notlar")
         settings.notesDirectory = custom
         #expect(!settings.usesDefaultNotesDirectory)
         #expect(settings.notesDirectory == custom.standardizedFileURL)
@@ -415,8 +415,8 @@ struct PerchDefaultsTests {
 
     @Test("Otomatik kaydetme gecikmesi 800 ms")
     func autosaveDelayDefault() throws {
-        let suite = try #require(UserDefaults(suiteName: "perch.tests.\(UUID().uuidString)"))
-        let settings = PerchSettings(defaults: suite)
+        let suite = try #require(UserDefaults(suiteName: "edgelark.tests.\(UUID().uuidString)"))
+        let settings = EdgelarkSettings(defaults: suite)
         #expect(settings.notesAutosaveDelayMilliseconds == 800)
     }
 }
@@ -429,7 +429,7 @@ private final class TemporaryDirectory {
 
     init() throws {
         url = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appending(path: "perch-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "edgelark-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }
 

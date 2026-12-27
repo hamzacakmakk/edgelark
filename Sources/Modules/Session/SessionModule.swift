@@ -20,7 +20,7 @@ public final class SessionModule: WorkspaceModule {
     // MARK: WorkspaceModule
 
     public static let id = ModuleID.session
-    public let title = "Oturum"
+    public let title = String(localized: "Session")
     public let symbolName = "timer"
     public let preferredZones: [Zone] = [Zone(.top, .start)]
     public let intrinsicSize = PanelSize(width: PanelSize.compact.width, height: 320)
@@ -118,7 +118,7 @@ struct SessionPeekView: View {
                         .offset(x: dotOffset.width, y: dotOffset.height)
                 }
             } else if engine.recovered != nil {
-                PeekStrip(edge: module.hostEdge, symbol: module.symbolName, tint: .orange, badge: "yarım")
+                PeekStrip(edge: module.hostEdge, symbol: module.symbolName, tint: .orange, badge: String(localized: "interrupted"))
             } else {
                 PeekStrip(edge: module.hostEdge, symbol: module.symbolName)
             }
@@ -227,18 +227,18 @@ nonisolated public enum SessionEmptyState {
     ///   - projectName: Aktif projenin adı; çözümlenmediyse `nil`.
     ///   - hasFocusShortcut: Rahatsız Etmeyin kısayolu kurulu mu?
     ///     (``SessionPreferences/isFocusShortcutConfigured``)
-    public static func idle(projectName: String?, hasFocusShortcut: Bool) -> PerchEmptyStateContent {
-        PerchEmptyStateContent(
-            title: String(localized: "Oturum yok"),
+    public static func idle(projectName: String?, hasFocusShortcut: Bool) -> EdgelarkEmptyStateContent {
+        EdgelarkEmptyStateContent(
+            title: String(localized: "No session"),
             symbol: "timer",
             description: projectName.map {
-                String(localized: "Başlayınca commit'lerin ve biten agent'ların \($0) oturumuna yazılır.")
-            } ?? String(localized: "Proje çözümlenmedi; oturum genel olarak kaydedilir."),
+                String(localized: "Once you start, your commits and finished agents are logged to the \($0) session.")
+            } ?? String(localized: "No project detected; the session is saved as general."),
             // Sayaç dönmüyorken hiçbir olay kaydedilmiyor: nokta sönük kalır.
-            status: PerchEmptyStateStatus(String(localized: "Sayaç durdu"), isLive: false),
+            status: EdgelarkEmptyStateStatus(String(localized: "Timer stopped"), isLive: false),
             hint: hasFocusShortcut
-                ? PerchEmptyStateHint(String(localized: "başlat: Rahatsız Etmeyin açılır, sayaç döner"), keys: "↩")
-                : PerchEmptyStateHint(String(localized: "başlat, sayaç dönsün"), keys: "↩")
+                ? EdgelarkEmptyStateHint(String(localized: "start: Do Not Disturb turns on, the timer runs"), keys: "↩")
+                : EdgelarkEmptyStateHint(String(localized: "start the timer"), keys: "↩")
         )
     }
 }
@@ -249,7 +249,7 @@ private struct IdleContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.grid) {
-            PerchEmptyState(SessionEmptyState.idle(
+            EdgelarkEmptyState(SessionEmptyState.idle(
                 projectName: engine.context.project?.name,
                 hasFocusShortcut: engine.preferences.isFocusShortcutConfigured
             )) {
@@ -258,9 +258,9 @@ private struct IdleContent: View {
 
             if let message = engine.errorMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.red)
-                    .accessibilityLabel("Hata: \(message)")
+                    .accessibilityLabel("Error: \(message)")
             }
         }
     }
@@ -271,10 +271,10 @@ private struct PlannedDurationPicker: View {
     let engine: SessionEngine
 
     var body: some View {
-        Picker("Planlanan süre", selection: selection) {
+        Picker("Planned time", selection: selection) {
             ForEach(SessionPreferences.plannedMinuteChoices, id: \.self) { choice in
                 Text(SessionFormatting.plannedLabel(choice))
-                    .accessibilityLabel(choice.map { "\($0) dakika" } ?? "Açık uçlu")
+                    .accessibilityLabel(choice.map { String(localized: "\($0) minutes") } ?? String(localized: "Open-ended"))
                     .tag(choice)
             }
         }
@@ -283,7 +283,7 @@ private struct PlannedDurationPicker: View {
         .fixedSize()
         // Boş durum ortalı; seçici sola yaslıyken panel yamuk duruyordu.
         .frame(maxWidth: .infinity, alignment: .center)
-        .accessibilityLabel("Planlanan süre")
+        .accessibilityLabel("Planned time")
     }
 
     private var selection: Binding<Int?> {
@@ -308,8 +308,8 @@ private struct ActiveSessionContent: View {
             HStack(alignment: .center, spacing: Metrics.grid) {
                 counter
                 if session.isPaused {
-                    Text("Duraklatıldı")
-                        .font(.perchCaption)
+                    Text("Paused")
+                        .font(.edgelarkCaption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -326,7 +326,7 @@ private struct ActiveSessionContent: View {
             .contentTransition(.numericText())
             .animation(Motion.adaptive(Motion.value, reduceMotion: reduceMotion), value: engine.elapsed)
             .lineLimit(1)
-            .accessibilityLabel("Geçen süre")
+            .accessibilityLabel("Elapsed time")
             .accessibilityValue(SessionFormatting.spokenDuration(engine.elapsed))
             .accessibilityAddTraits(.updatesFrequently)
     }
@@ -343,7 +343,7 @@ private struct ActiveSessionContent: View {
                 label: ringLabel(remaining: remaining)
             )
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Planlanan süre")
+            .accessibilityLabel("Planned time")
             .accessibilityValue(ringAccessibilityValue(progress: progress, remaining: remaining))
         }
     }
@@ -356,8 +356,8 @@ private struct ActiveSessionContent: View {
 
     private func ringAccessibilityValue(progress: Double, remaining: TimeInterval) -> String {
         let percent = progress.formatted(.percent.precision(.fractionLength(0)))
-        guard remaining > 0 else { return "\(percent), planlanan süre doldu" }
-        return "\(percent), \(SessionFormatting.duration(remaining)) kaldı"
+        guard remaining > 0 else { return String(localized: "\(percent), planned time is up") }
+        return String(localized: "\(percent), \(SessionFormatting.duration(remaining)) left")
     }
 }
 
@@ -369,9 +369,9 @@ private struct EventFeed: View {
         HuggingScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(events) { event in
-                    PerchRow(event.kind.localizedDescription, symbol: event.kind.symbolName) {
+                    EdgelarkRow(event.kind.localizedDescription, symbol: event.kind.symbolName) {
                         Text(event.at, style: .relative)
-                            .font(.perchMono)
+                            .font(.edgelarkMono)
                             .lineLimit(1)
                     }
                 }
@@ -379,7 +379,7 @@ private struct EventFeed: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Olaylar")
+        .accessibilityLabel("Events")
     }
 }
 
@@ -392,17 +392,17 @@ private struct SummaryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.grid / 2) {
             HStack(spacing: Metrics.grid * 2) {
-                Stat(value: SessionFormatting.duration(session.elapsed()), label: "odak", symbol: "timer")
-                Stat(value: "\(session.commitCount)", label: "commit", symbol: "arrow.triangle.branch")
-                Stat(value: "\(session.finishedAgentCount)", label: "agent", symbol: "checkmark.circle")
+                Stat(value: SessionFormatting.duration(session.elapsed()), label: String(localized: "focus"), symbol: "timer")
+                Stat(value: "\(session.commitCount)", label: String(localized: "commits"), symbol: "arrow.triangle.branch")
+                Stat(value: "\(session.finishedAgentCount)", label: String(localized: "agents"), symbol: "checkmark.circle")
             }
             Text(subtitle)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Oturum özeti")
+        .accessibilityLabel("Session summary")
     }
 
     private var subtitle: String {
@@ -425,7 +425,7 @@ private struct Stat: View {
                 .font(.system(.title3, design: .rounded).monospacedDigit())
                 .lineLimit(1)
             Label(label, systemImage: symbol)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .labelStyle(.titleAndIcon)
         }
@@ -443,15 +443,15 @@ private struct RecoveryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.grid / 2) {
-            Label("Yarım kalan oturum", systemImage: "exclamationmark.triangle")
-                .font(.perchRowTitle)
+            Label("Interrupted session", systemImage: "exclamationmark.triangle")
+                .font(.edgelarkRowTitle)
                 .symbolRenderingMode(.hierarchical)
             Text(detail)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-            Text("Perch kapanırken bu oturum sürüyordu. Kaldığın yerden devam edilsin mi?")
-                .font(.perchCaption)
+            Text("This session was running when Edgelark quit. Pick up where you left off?")
+                .font(.edgelarkCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -477,53 +477,53 @@ private struct SessionActions: View {
     var body: some View {
         if engine.recovered != nil {
             Spacer(minLength: 0)
-            Button("Bitir") { engine.discardRecovered() }
-                .accessibilityLabel("Yarım oturumu bitir")
-            Button("Devam et") { engine.resumeRecovered() }
-                .perchPrimaryAction()
-                .accessibilityLabel("Yarım oturuma devam et")
+            Button("End") { engine.discardRecovered() }
+                .accessibilityLabel("End the interrupted session")
+            Button("Pick Up") { engine.resumeRecovered() }
+                .edgelarkPrimaryAction()
+                .accessibilityLabel("Pick up the interrupted session")
         } else if let session = engine.session {
             statusLabel
             Spacer(minLength: 0)
-            Button(session.isPaused ? "Devam" : "Duraklat") { engine.togglePause() }
-                .accessibilityLabel(session.isPaused ? "Oturuma devam et" : "Oturumu duraklat")
-            Button("Bitir") { engine.end() }
-                .perchPrimaryAction(session.hasReachedPlannedDuration)
-                .accessibilityLabel("Oturumu bitir")
+            Button(session.isPaused ? String(localized: "Resume") : String(localized: "Pause")) { engine.togglePause() }
+                .accessibilityLabel(session.isPaused ? String(localized: "Resume the session") : String(localized: "Pause the session"))
+            Button("End") { engine.end() }
+                .edgelarkPrimaryAction(session.hasReachedPlannedDuration)
+                .accessibilityLabel("End the session")
         } else if engine.lastEnded != nil {
             statusLabel
             Spacer(minLength: 0)
-            Button("Tamam") { engine.dismissSummary() }
-                .accessibilityLabel("Özeti kapat")
+            Button("OK") { engine.dismissSummary() }
+                .accessibilityLabel("Close summary")
             Button {
                 engine.appendLastSessionToNotes()
             } label: {
-                Label("Notlara ekle", systemImage: "note.text.badge.plus")
+                Label("Add to Notes", systemImage: "note.text.badge.plus")
             }
-            .perchPrimaryAction()
-            .accessibilityLabel("Özeti notlara ekle")
+            .edgelarkPrimaryAction()
+            .accessibilityLabel("Add the summary to Notes")
         } else {
             if engine.needsFocusShortcutHint {
                 Button {
                     showsShortcutHint.toggle()
                 } label: {
-                    Label("Focus için bir Kısayol bağla", systemImage: "moon")
+                    Label("Connect a Shortcut for Focus", systemImage: "moon")
                 }
-                .font(.perchCaption)
-                .accessibilityLabel("Focus için bir Kısayol bağla")
-                .accessibilityHint("Rahatsız Etmeyin kısayolunun nasıl kurulacağını gösterir")
+                .font(.edgelarkCaption)
+                .accessibilityLabel("Connect a Shortcut for Focus")
+                .accessibilityHint("Shows how to set up the Do Not Disturb shortcut")
                 .popover(isPresented: $showsShortcutHint, arrowEdge: .bottom) {
                     FocusShortcutPopover(engine: engine)
                 }
             }
             Spacer(minLength: 0)
-            Button("Başla") {
+            Button("Start") {
                 let minutes = engine.preferences.lastPlannedMinutes
                 engine.begin(plannedDuration: minutes.map { TimeInterval($0 * 60) })
             }
-            .perchPrimaryAction()
+            .edgelarkPrimaryAction()
             .keyboardShortcut(.defaultAction)
-            .accessibilityLabel("Oturumu başlat")
+            .accessibilityLabel("Start the session")
         }
     }
 
@@ -531,13 +531,13 @@ private struct SessionActions: View {
     private var statusLabel: some View {
         if let message = engine.errorMessage {
             Label(message, systemImage: "exclamationmark.triangle")
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.red)
                 .lineLimit(1)
-                .accessibilityLabel("Hata: \(message)")
+                .accessibilityLabel("Error: \(message)")
         } else if let message = engine.statusMessage {
             Text(message)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -552,14 +552,14 @@ private struct FocusShortcutPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.grid) {
-            Text("Rahatsız Etmeyin için Kısayol")
-                .font(.perchPanelTitle)
+            Text("Shortcut for Do Not Disturb")
+                .font(.edgelarkPanelTitle)
                 .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: Metrics.grid / 2) {
                 ForEach(Array(FocusShortcuts.setupInstructions.enumerated()), id: \.offset) { index, line in
                     Text("\(index + 1). \(line)")
-                        .font(.perchCaption)
+                        .font(.edgelarkCaption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -567,40 +567,40 @@ private struct FocusShortcutPopover: View {
             Divider()
 
             if !engine.isShortcutsToolAvailable {
-                Label("`shortcuts` aracı bulunamadı", systemImage: "exclamationmark.triangle")
-                    .font(.perchCaption)
+                Label("The `shortcuts` tool wasn't found", systemImage: "exclamationmark.triangle")
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
             } else if engine.availableShortcuts.isEmpty {
                 Text(engine.isLoadingShortcuts
-                    ? String(localized: "Kısayollar listeleniyor…")
-                    : String(localized: "Kısayollar'da hiç kısayol yok; yukarıdaki adımlarla bir tane kur."))
-                    .font(.perchCaption)
+                    ? String(localized: "Listing shortcuts…")
+                    : String(localized: "There are no shortcuts yet; set one up with the steps above."))
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
             } else {
-                Picker("Kısayol", selection: nameBinding) {
-                    Text("Seçilmedi").tag("")
+                Picker("Shortcut", selection: nameBinding) {
+                    Text("None selected").tag("")
                     ForEach(engine.availableShortcuts, id: \.self) { name in
                         Text(name).tag(name)
                     }
                 }
                 .pickerStyle(.menu)
-                .accessibilityLabel("Kısayol seç")
+                .accessibilityLabel("Choose a shortcut")
             }
 
-            TextField("Kısayol adı", text: nameBinding)
+            TextField("Shortcut name", text: nameBinding)
                 .textFieldStyle(.roundedBorder)
-                .font(.perchRowTitle)
-                .accessibilityLabel("Kısayol adı")
+                .font(.edgelarkRowTitle)
+                .accessibilityLabel("Shortcut name")
 
             HStack {
                 Spacer(minLength: 0)
                 Button {
                     Task { await engine.refreshShortcuts() }
                 } label: {
-                    Label("Listeyi yenile", systemImage: "arrow.clockwise")
+                    Label("Refresh list", systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.borderless)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .disabled(engine.isLoadingShortcuts || !engine.isShortcutsToolAvailable)
             }
         }

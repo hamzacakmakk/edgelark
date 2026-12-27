@@ -1,0 +1,38 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark talks to Spotify and Music to show and control the current track."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark, çalan parçayı gösterip kontrol edebilmek için Spotify ve Müzik uygulamasıyla konuşur."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark reads your calendar to show your next meeting at the edge and let you join in one click."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark, sıradaki toplantını kenarda göstermek ve tek tıkla katılmanı sağlamak için takvimini okur."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

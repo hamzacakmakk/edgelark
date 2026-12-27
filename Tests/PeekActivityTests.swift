@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import Perch
+@testable import Edgelark
 
 /// Kenar şeridinin canlılık kuralı.
 ///
@@ -39,7 +39,7 @@ struct PeekActivityTests {
     /// Tercih varsayılanı açık; kullanıcı hiç dokunmadan görsün.
     @Test("Varsayılan açık")
     func defaultsToOn() {
-        let suite = "perch.tests.peek.\(UUID().uuidString)"
+        let suite = "edgelark.tests.peek.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -49,7 +49,7 @@ struct PeekActivityTests {
 
     @Test("Tercih diske yazılır ve geri okunur")
     func preferenceRoundTrips() {
-        let suite = "perch.tests.peek.\(UUID().uuidString)"
+        let suite = "edgelark.tests.peek.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
 

@@ -14,7 +14,7 @@ public final class ModuleRegistry {
     nonisolated deinit {}
 
     /// Yerleşimin saklandığı `UserDefaults` anahtarı.
-    nonisolated public static let assignmentsDefaultsKey = "perch.shell.zoneAssignments"
+    nonisolated public static let assignmentsDefaultsKey = "edgelark.shell.zoneAssignments"
 
     /// Kayıtlı modüller.
     public private(set) var modules: [ModuleID: any WorkspaceModule] = [:]
@@ -67,7 +67,7 @@ public final class ModuleRegistry {
         guard let id = assignments[zone.id] else { return nil }
         // Kullanıcının kapattığı modül zone'unu korur ama panel üretmez;
         // yeniden açınca aynı yere döner.
-        guard PerchSettings.shared.isModuleEnabled(id) else { return nil }
+        guard EdgelarkSettings.shared.isModuleEnabled(id) else { return nil }
         return modules[id]
     }
 
@@ -127,8 +127,8 @@ public final class ModuleRegistry {
         for module in modules.values {
             module.contextDidChange(context)
         }
-        PerchLog.shell.debug(
-            "Bağlam yayıldı: \(context.project?.name ?? "—", privacy: .public)"
+        EdgelarkLog.shell.debug(
+            "Context broadcast: \(context.project?.name ?? "—", privacy: .public)"
         )
     }
 
@@ -144,7 +144,7 @@ public final class ModuleRegistry {
         guard !assignments.values.contains(id) else { return }
         let candidates = preferred + Zone.all
         guard let zone = candidates.first(where: { assignments[$0.id] == nil }) else {
-            PerchLog.shell.notice("Boş zone kalmadı, \(id.rawValue, privacy: .public) yerleştirilemedi")
+            EdgelarkLog.shell.notice("No free zone left, couldn't place \(id.rawValue, privacy: .public)")
             return
         }
         assignments[zone.id] = id

@@ -67,8 +67,8 @@ nonisolated public struct ClipboardSections: Equatable, Sendable {
 /// - `start()` açılışta, `stop()` kapanışta çağrılır (izleyici).
 /// - Panel açılırken `panelWillAppear(on:)` arama alanına odak ister, ⌘1–⌘9 / ok
 ///   tuşları / Return için yerel klavye monitörünü kurar; kapanırken kaldırır.
-/// - Geri koyduktan sonra `.perchModuleRequestsDismiss` (`moduleID = "clipboard"`) yollar.
-/// - "Rafa gönder" `.perchShelfAddRequest` yollar; Raf tarafı dinleyici eklemeli.
+/// - Geri koyduktan sonra `.edgelarkModuleRequestsDismiss` (`moduleID = "clipboard"`) yollar.
+/// - "Rafa gönder" `.edgelarkShelfAddRequest` yollar; Raf tarafı dinleyici eklemeli.
 @Observable
 public final class ClipboardModule: WorkspaceModule {
     // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
@@ -78,7 +78,7 @@ public final class ClipboardModule: WorkspaceModule {
     // MARK: WorkspaceModule
 
     public static let id: ModuleID = .clipboard
-    public let title = "Pano"
+    public let title = String(localized: "Clipboard")
     public let symbolName = "doc.on.clipboard"
     /// Sağ-alt köşe; alt orta Dock'undur.
     public var preferredZones: [Zone] { [Zone(.bottom, .end)] }
@@ -166,8 +166,8 @@ public final class ClipboardModule: WorkspaceModule {
         self.watcher = ClipboardWatcher(
             pasteboard: pasteboard,
             ignoredBundleIDs: {
-                let raw = [String].perchRead(from: defaults, key: PerchDefaultsKeys.clipboardIgnoredBundleIDs.name)
-                    ?? PerchDefaultsKeys.clipboardIgnoredBundleIDs.defaultValue
+                let raw = [String].edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.clipboardIgnoredBundleIDs.name)
+                    ?? EdgelarkDefaultsKeys.clipboardIgnoredBundleIDs.defaultValue
                 return Set(raw)
             },
             frontmostBundleID: frontmostBundleID
@@ -190,8 +190,8 @@ public final class ClipboardModule: WorkspaceModule {
 
     /// `clipboard.maximumItemCount`; 10–5000 arasına kırpılır.
     public var maximumItemCount: Int {
-        let value = Int.perchRead(from: defaults, key: PerchDefaultsKeys.clipboardMaximumItemCount.name)
-            ?? PerchDefaultsKeys.clipboardMaximumItemCount.defaultValue
+        let value = Int.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.clipboardMaximumItemCount.name)
+            ?? EdgelarkDefaultsKeys.clipboardMaximumItemCount.defaultValue
         return max(10, min(value, 5_000))
     }
 
@@ -285,7 +285,7 @@ public final class ClipboardModule: WorkspaceModule {
     /// Kullanıcı ardından ⌘V ile yapıştırır.
     public func restore(_ item: ClipboardItem) {
         guard ClipboardPasteboardWriter.write(item, to: pasteboard) else {
-            errorMessage = "Dosya bulunamadı"
+            errorMessage = String(localized: "File not found")
             return
         }
         // Kendi yazdığımız değişiklik yeni kopya sayılmaz.
@@ -300,9 +300,9 @@ public final class ClipboardModule: WorkspaceModule {
             }
         }
         center.post(
-            name: .perchModuleRequestsDismiss,
+            name: .edgelarkModuleRequestsDismiss,
             object: nil,
-            userInfo: [PerchModuleNotification.moduleIDKey: Self.id.rawValue]
+            userInfo: [EdgelarkModuleNotification.moduleIDKey: Self.id.rawValue]
         )
     }
 
@@ -384,22 +384,22 @@ public final class ClipboardModule: WorkspaceModule {
         item.kind != .image
     }
 
-    /// Öğeyi Raf'a göndermek için `.perchShelfAddRequest` yollar.
+    /// Öğeyi Raf'a göndermek için `.edgelarkShelfAddRequest` yollar.
     public func sendToShelf(_ item: ClipboardItem) {
-        var info: [String: String] = [PerchShelfAddRequestKey.sourceModuleID: Self.id.rawValue]
+        var info: [String: String] = [EdgelarkShelfAddRequestKey.sourceModuleID: Self.id.rawValue]
         switch item.content {
         case let .text(text):
-            info[PerchShelfAddRequestKey.text] = text
+            info[EdgelarkShelfAddRequestKey.text] = text
         case let .link(url):
-            info[PerchShelfAddRequestKey.url] = url.absoluteString
+            info[EdgelarkShelfAddRequestKey.url] = url.absoluteString
         case .file:
             guard let url = item.resolvedFileURL() else { return }
-            info[PerchShelfAddRequestKey.url] = url.absoluteString
+            info[EdgelarkShelfAddRequestKey.url] = url.absoluteString
         case .image:
             return
         }
-        center.post(name: .perchShelfAddRequest, object: nil, userInfo: info)
-        showTransient("Rafa gönderildi")
+        center.post(name: .edgelarkShelfAddRequest, object: nil, userInfo: info)
+        showTransient(String(localized: "Sent to Shelf"))
     }
 
     /// Satırın dışarıya sürüklenirken sunduğu içerik.
@@ -432,9 +432,9 @@ public final class ClipboardModule: WorkspaceModule {
     /// Panelin kapanmasını ister (Escape).
     public func requestDismiss() {
         center.post(
-            name: .perchModuleRequestsDismiss,
+            name: .edgelarkModuleRequestsDismiss,
             object: nil,
-            userInfo: [PerchModuleNotification.moduleIDKey: Self.id.rawValue]
+            userInfo: [EdgelarkModuleNotification.moduleIDKey: Self.id.rawValue]
         )
     }
 
@@ -539,7 +539,7 @@ public final class ClipboardModule: WorkspaceModule {
         } else {
             errorMessage = error.localizedDescription
         }
-        PerchLog.store.error("Pano: \(error.localizedDescription, privacy: .public)")
+        EdgelarkLog.store.error("Clipboard: \(error.localizedDescription, privacy: .public)")
     }
 
     /// Disk işlerini sıraya alır; kayıt ve silme birbirinin üstüne binmez.

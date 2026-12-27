@@ -37,11 +37,11 @@ nonisolated public struct NoteTask: Sendable, Equatable, Identifiable {
 
     /// VoiceOver için okunabilir etiket. Başlık boşsa satır numarası söylenir.
     public var accessibilityLabel: String {
-        title.isEmpty ? "Boş görev, satır \(lineNumber + 1)" : title
+        title.isEmpty ? String(localized: "Empty task, line \(lineNumber + 1)") : title
     }
 
     /// VoiceOver değeri.
-    public var accessibilityValue: String { isDone ? "İşaretli" : "İşaretsiz" }
+    public var accessibilityValue: String { isDone ? String(localized: "Checked") : String(localized: "Unchecked") }
 }
 
 // MARK: - Metin düzenlemesi
@@ -403,13 +403,13 @@ nonisolated public enum NoteMarkdown {
 
 // MARK: - Çakışma çözümü
 
-/// Not dosyası Perch dışında değiştiğinde ne olacağını belirler.
+/// Not dosyası Edgelark dışında değiştiğinde ne olacağını belirler.
 ///
 /// Kural: **disk kazanır**, ama kullanıcının yazılmamış metni asla silinmez —
 /// çakışma varsa diskteki metnin altına kurtarma başlığıyla eklenir.
 nonisolated public enum NoteMerge {
     /// Kurtarılan metnin altına eklendiği başlık.
-    public static let rescueHeading = "## Perch'ten kurtarılan"
+    public static let rescueHeading = String(localized: "## Rescued by Edgelark")
 
     /// Yeniden yükleme sonucunda ne yapılacağı.
     public enum Resolution: Sendable, Equatable {

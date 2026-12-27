@@ -1,12 +1,12 @@
 import Foundation
 
-/// Perch'in disk üzerindeki kalıcı dosyalarının yerleri.
-nonisolated public enum PerchPaths {
-    /// `~/Library/Application Support/Perch` — yoksa oluşturulur.
+/// Edgelark'ın disk üzerindeki kalıcı dosyalarının yerleri.
+nonisolated public enum EdgelarkPaths {
+    /// `~/Library/Application Support/Edgelark` — yoksa oluşturulur.
     public static var applicationSupport: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        let directory = base.appendingPathComponent("Perch", isDirectory: true)
+        let directory = base.appendingPathComponent("Edgelark", isDirectory: true)
         if !FileManager.default.fileExists(atPath: directory.path) {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
@@ -26,7 +26,7 @@ nonisolated public enum ProviderDefaults {
     /// Claude Code için 5 saatlik token bütçesi. Anthropic kotayı yerel olarak
     /// yayımlamadığı için oran ancak kullanıcı bir sayı verirse hesaplanır;
     /// tanımsızken halka boş kalır ve uydurma yapılmaz.
-    public static let claudeTokenBudgetKey = "perch.provider.claude.tokenBudget"
+    public static let claudeTokenBudgetKey = "edgelark.provider.claude.tokenBudget"
 
     /// Tanımlıysa bütçe, değilse `nil`.
     public static var claudeTokenBudget: Int? {
@@ -98,7 +98,7 @@ public actor ProviderBackoff {
     private var loaded = false
 
     /// - Parameter directory: durum dosyasının yazılacağı dizin.
-    public init(directory: URL = PerchPaths.applicationSupport) {
+    public init(directory: URL = EdgelarkPaths.applicationSupport) {
         self.fileURL = directory.appendingPathComponent("provider-backoff.json")
     }
 

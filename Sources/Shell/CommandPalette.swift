@@ -6,14 +6,14 @@ import SwiftUI
 
 /// Paletin çalıştırabileceği tek bir iş.
 @MainActor
-public struct PerchCommand: Identifiable {
+public struct EdgelarkCommand: Identifiable {
     public let id: String
     public let title: String
     /// Sağda soluk gösterilen bağlam (modülün zone'u, kısayolu vb.).
     public let subtitle: String?
     public let symbolName: String
     /// Eylemin global kısayolu; satırın sağında rozet olarak görünür.
-    public let shortcut: PerchShortcut?
+    public let shortcut: EdgelarkShortcut?
     public let run: () -> Void
 
     public init(
@@ -21,7 +21,7 @@ public struct PerchCommand: Identifiable {
         title: String,
         subtitle: String? = nil,
         symbolName: String,
-        shortcut: PerchShortcut? = nil,
+        shortcut: EdgelarkShortcut? = nil,
         run: @escaping () -> Void
     ) {
         self.id = id
@@ -78,7 +78,7 @@ public final class CommandPaletteModel {
     nonisolated deinit {}
 
     /// Tüm komutlar; palet her açıldığında yeniden üretilir.
-    public private(set) var commands: [PerchCommand] = []
+    public private(set) var commands: [EdgelarkCommand] = []
     /// Arama metni.
     public var query: String = "" {
         didSet {
@@ -96,7 +96,7 @@ public final class CommandPaletteModel {
     public init() {}
 
     /// Aramaya göre süzülmüş ve sıralanmış liste.
-    public var results: [PerchCommand] {
+    public var results: [EdgelarkCommand] {
         commands
             .filter { $0.matches(query) }
             .enumerated()
@@ -109,7 +109,7 @@ public final class CommandPaletteModel {
     }
 
     /// Paleti yeni komutlarla doldurur ve aramayı sıfırlar.
-    public func reload(_ commands: [PerchCommand]) {
+    public func reload(_ commands: [EdgelarkCommand]) {
         self.commands = commands
         query = ""
         selection = 0
@@ -130,7 +130,7 @@ public final class CommandPaletteModel {
         command.run()
     }
 
-    public func run(_ command: PerchCommand) {
+    public func run(_ command: EdgelarkCommand) {
         onDismiss?()
         command.run()
     }

@@ -14,18 +14,18 @@ public struct GeneralSettingsView: View {
         Form {
             Section {
                 Toggle(isOn: launchAtLoginBinding) {
-                    Text(String(localized: "Girişte Başlat"))
+                    Text(String(localized: "Launch at Login"))
                     Text(launchAtLoginDescription)
                 }
 
                 if model.launchAtLoginStatus == .requiresApproval {
                     LabeledContent {
-                        Button(String(localized: "Giriş Öğelerini Aç")) {
+                        Button(String(localized: "Open Login Items")) {
                             SMAppService.openSystemSettingsLoginItems()
                         }
                     } label: {
-                        Text(String(localized: "Onay bekliyor"))
-                        Text(String(localized: "Sistem Ayarları › Genel › Giriş Öğeleri'nde Perch'i açın."))
+                        Text(String(localized: "Waiting for approval"))
+                        Text(String(localized: "Turn on Edgelark in System Settings › General › Login Items."))
                     }
                 }
 
@@ -35,13 +35,13 @@ public struct GeneralSettingsView: View {
                 }
 
                 Toggle(isOn: hideIconBinding) {
-                    Text(String(localized: "Menü Çubuğu Simgesini Gizle"))
-                    Text(String(localized: "Ayarlar'a Perch'i Finder ya da Spotlight'tan yeniden açarak ulaşırsınız."))
+                    Text(String(localized: "Hide Menu Bar Icon"))
+                    Text(String(localized: "To reach Settings, open Edgelark again from Finder or Spotlight."))
                 }
 
                 Toggle(isOn: liveStatusBinding) {
-                    Text(String(localized: "Menü Çubuğunda Canlı Durum"))
-                    Text(String(localized: "Süren oturumun kalan süresi işaretin yanında, kota kritikse işaret uyarı renginde."))
+                    Text(String(localized: "Live Status in Menu Bar"))
+                    Text(String(localized: "Shows the time left in a session next to the icon, and tints the icon when a quota is critical."))
                 }
                 // Simge gizliyken gösterilecek bir işaret yok; satır sönük durur.
                 .disabled(model.hidesMenuBarIcon)
@@ -49,61 +49,61 @@ public struct GeneralSettingsView: View {
 
             Section {
                 DurationRow(
-                    title: String(localized: "Peek gecikmesi"),
-                    subtitle: String(localized: "İpucu şeridinin belirmesi."),
+                    title: String(localized: "Peek delay"),
+                    subtitle: String(localized: "Before the hint strip appears."),
                     value: $model.peekDelay,
-                    range: PerchSettings.hoverPeekDelayRange,
+                    range: EdgelarkSettings.hoverPeekDelayRange,
                     step: 0.01,
                     unit: .milliseconds
                 )
                 DurationRow(
-                    title: String(localized: "Açılma gecikmesi"),
-                    subtitle: String(localized: "Şeritte durunca panelin açılması."),
+                    title: String(localized: "Open delay"),
+                    subtitle: String(localized: "Before the panel opens while you rest on the strip."),
                     value: $model.expandDelay,
-                    range: PerchSettings.hoverExpandDelayRange,
+                    range: EdgelarkSettings.hoverExpandDelayRange,
                     step: 0.01,
                     unit: .milliseconds
                 )
                 DurationRow(
-                    title: String(localized: "Kapanma payı"),
-                    subtitle: String(localized: "İmleç çıkınca panelin açık kalması."),
+                    title: String(localized: "Close grace"),
+                    subtitle: String(localized: "How long the panel stays after the pointer leaves."),
                     value: $model.graceInterval,
-                    range: PerchSettings.hoverGraceIntervalRange,
+                    range: EdgelarkSettings.hoverGraceIntervalRange,
                     step: 0.05,
                     unit: .milliseconds
                 )
                 DurationRow(
-                    title: String(localized: "Kendiliğinden açılan panel"),
-                    subtitle: String(localized: "Agent bitince açılan panelin kalma süresi."),
+                    title: String(localized: "Self-opening panel"),
+                    subtitle: String(localized: "How long a panel opened by a finished agent stays."),
                     value: $model.revealHoldDuration,
-                    range: PerchSettings.revealHoldDurationRange,
+                    range: EdgelarkSettings.revealHoldDurationRange,
                     step: 1,
                     unit: .seconds
                 )
                 LabeledContent {
-                    Button(String(localized: "Varsayılanlara Dön")) {
+                    Button(String(localized: "Restore Defaults")) {
                         model.resetTuning()
                     }
                     .disabled(model.usesDefaultTuning)
                 } label: {
-                    Text(String(localized: "Varsayılan süreler"))
+                    Text(String(localized: "Default timings"))
                 }
             } header: {
-                Text(String(localized: "Kenar Hassasiyeti"))
+                Text(String(localized: "Edge Sensitivity"))
             } footer: {
-                Text(String(localized: "Değişiklikler kenarlara hemen uygulanır."))
+                Text(String(localized: "Changes apply to the edges right away."))
             }
         }
         .formStyle(.grouped)
         .onAppear { model.refreshLaunchAtLogin() }
         .alert(
-            String(localized: "Menü çubuğu simgesi gizlensin mi?"),
+            String(localized: "Hide the menu bar icon?"),
             isPresented: $confirmHideIcon
         ) {
-            Button(String(localized: "Gizle")) { model.hidesMenuBarIcon = true }
-            Button(String(localized: "Vazgeç"), role: .cancel) {}
+            Button(String(localized: "Hide")) { model.hidesMenuBarIcon = true }
+            Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {
-            Text(String(localized: "Simge gizlenince Ayarlar'a ve çıkış komutuna yalnız Perch'i Finder ya da Spotlight'tan yeniden açarak ulaşabilirsiniz. Kenar panelleri çalışmaya devam eder."))
+            Text(String(localized: "With the icon hidden, you can only reach Settings and Quit by opening Edgelark again from Finder or Spotlight. Edge panels keep working."))
         }
     }
 
@@ -130,7 +130,7 @@ public struct GeneralSettingsView: View {
     }
 
     /// Doğrudan tercihe bağlanır: bu anahtarı Shell'e duyurmaya gerek yok,
-    /// `MenuBarPresence` `PerchSettings`'i kendisi gözlüyor.
+    /// `MenuBarPresence` `EdgelarkSettings`'i kendisi gözlüyor.
     private var liveStatusBinding: Binding<Bool> {
         Binding(
             get: { model.settings.menuBarShowsLiveStatus },
@@ -141,13 +141,13 @@ public struct GeneralSettingsView: View {
     private var launchAtLoginDescription: String {
         switch model.launchAtLoginStatus {
         case .enabled:
-            String(localized: "Perch oturum açıldığında menü çubuğunda hazır olur.")
+            String(localized: "Edgelark will be ready in the menu bar when you log in.")
         case .notRegistered:
-            String(localized: "Perch'i her oturumda elle açmanız gerekmez.")
+            String(localized: "Saves you opening Edgelark by hand each time.")
         case .requiresApproval:
-            String(localized: "Kayıt yapıldı; Sistem Ayarları'nda onay bekliyor.")
+            String(localized: "Registered; waiting for approval in System Settings.")
         case .notFound:
-            String(localized: "Bu build giriş öğesi olarak kaydedilemiyor (imzasız ya da Uygulamalar dışında).")
+            String(localized: "This build can't be registered as a login item (unsigned, or outside Applications).")
         }
     }
 }
@@ -191,7 +191,7 @@ private struct DurationRow: View {
         case .milliseconds:
             String(localized: "\(Int((value * 1000).rounded())) ms")
         case .seconds:
-            String(localized: "\(Int(value.rounded())) sn")
+            String(localized: "\(Int(value.rounded())) s")
         }
     }
 }
@@ -199,7 +199,7 @@ private struct DurationRow: View {
 // MARK: - Önizleme
 
 #if DEBUG
-#Preview("Genel") {
+#Preview("General") {
     GeneralSettingsView(model: .preview)
         .frame(width: 520, height: 480)
 }

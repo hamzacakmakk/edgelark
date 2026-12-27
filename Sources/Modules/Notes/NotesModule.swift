@@ -7,13 +7,13 @@ import SwiftUI
 /// Proje-scoped scratch notlar.
 ///
 /// Her projenin kendi `.md` dosyası vardır ve bu dosya **kullanıcının kendi
-/// klasöründe** durur (varsayılan `~/Documents/Perch/Notes/`). Bağlam değiştiğinde
+/// klasöründe** durur (varsayılan `~/Documents/Edgelark/Notes/`). Bağlam değiştiğinde
 /// modül önce yazılmamış değişiklikleri kaydeder, sonra yeni projenin dosyasına geçer;
 /// proje çözümlenemiyorsa `Genel.md` dosyasına düşer.
 ///
 /// Shell'in bilmesi gerekenler:
 /// - Panel açılırken `panelWillAppear()`, kapanırken `panelWillDisappear()` çağrılır.
-/// - `onDismissRequest` kurulmalıdır (ya da `.perchModuleRequestsDismiss` dinlenir).
+/// - `onDismissRequest` kurulmalıdır (ya da `.edgelarkModuleRequestsDismiss` dinlenir).
 /// - Panel penceresi key yapılmalıdır, aksi halde editöre imleç düşmez.
 @Observable
 public final class NotesModule: WorkspaceModule {
@@ -23,7 +23,7 @@ public final class NotesModule: WorkspaceModule {
     // MARK: WorkspaceModule
 
     public static let id: ModuleID = .notes
-    public let title = "Notlar"
+    public let title = String(localized: "Notes")
     public let symbolName = "note.text"
     public var preferredZones: [Zone] { [Zone(.leading, .center)] }
     public var intrinsicSize: PanelSize { .tall }
@@ -75,22 +75,22 @@ public final class NotesModule: WorkspaceModule {
     /// Diskle son senkron olduğumuz metin — çakışma çözümünün referansı.
     @ObservationIgnored private var baseline = ""
     @ObservationIgnored private let fileStore: FileStore
-    @ObservationIgnored private let settings: PerchSettings
+    @ObservationIgnored private let settings: EdgelarkSettings
     @ObservationIgnored private var activeProject: Project?
     @ObservationIgnored private var autosaveTask: Task<Void, Never>?
     @ObservationIgnored private var workQueue: Task<Void, Never>?
     @ObservationIgnored private var appendObserver: (any NSObjectProtocol)?
 
-    public init(fileStore: FileStore = .shared, settings: PerchSettings = .shared) {
+    public init(fileStore: FileStore = .shared, settings: EdgelarkSettings = .shared) {
         self.fileStore = fileStore
         self.settings = settings
 
         // Başka modüller (ör. Session özeti) nota metin ekletmek için bu bildirimi
         // gönderir; Notes kimseyi tanımaz, yalnız metni alır.
         appendObserver = NotificationCenter.default.addObserver(
-            forName: .perchNotesAppendRequest, object: nil, queue: .main
+            forName: .edgelarkNotesAppendRequest, object: nil, queue: .main
         ) { [weak self] note in
-            let text = note.userInfo?[PerchSessionNotificationKey.text] as? String
+            let text = note.userInfo?[EdgelarkSessionNotificationKey.text] as? String
             MainActor.assumeIsolated {
                 guard let self, let text, !text.isEmpty else { return }
                 self.append(line: text)
@@ -142,8 +142,8 @@ public final class NotesModule: WorkspaceModule {
 
     /// Panel açılıyor: imleç hazırlanır, dosya diskten tazelenir.
     ///
-    /// Dosya Perch dışında değiştiyse diskteki hâli kazanır; editörde yazılmamış
-    /// metin varsa kaybolmaz, `## Perch'ten kurtarılan` başlığıyla altına eklenir.
+    /// Dosya Edgelark dışında değiştiyse diskteki hâli kazanır; editörde yazılmamış
+    /// metin varsa kaybolmaz, `## Edgelark'tan kurtarılan` başlığıyla altına eklenir.
     public func panelWillAppear(on edge: ScreenEdge) {
         hostEdge = edge
         panelWillAppear()
@@ -172,9 +172,9 @@ public final class NotesModule: WorkspaceModule {
             guard saved else { return }
             self.onDismissRequest?(Self.id)
             NotificationCenter.default.post(
-                name: .perchModuleRequestsDismiss,
+                name: .edgelarkModuleRequestsDismiss,
                 object: nil,
-                userInfo: [PerchModuleNotification.moduleIDKey: Self.id.rawValue]
+                userInfo: [EdgelarkModuleNotification.moduleIDKey: Self.id.rawValue]
             )
         }
     }
@@ -236,7 +236,7 @@ public final class NotesModule: WorkspaceModule {
             do {
                 let skipped = try await self.fileStore.moveNotes(to: url, movingExistingFiles: movingExistingFiles)
                 if !skipped.isEmpty {
-                    PerchLog.store.notice("Taşınamayan not sayısı: \(skipped.count, privacy: .public)")
+                    EdgelarkLog.store.notice("Notes that couldn't be moved: \(skipped.count, privacy: .public)")
                 }
             } catch {
                 self.report(error)
@@ -332,8 +332,8 @@ public final class NotesModule: WorkspaceModule {
                 text = mergedText
                 isDirty = true
                 recomputeTasks()
-                PerchLog.store.notice(
-                    "Not çakışması birleştirildi: \(url.lastPathComponent, privacy: .public)"
+                EdgelarkLog.store.notice(
+                    "Merged a note conflict: \(url.lastPathComponent, privacy: .public)"
                 )
                 await saveIfNeeded(force: true)
             }
@@ -356,7 +356,7 @@ public final class NotesModule: WorkspaceModule {
         } else {
             errorMessage = error.localizedDescription
         }
-        PerchLog.store.error("Notlar: \(error.localizedDescription, privacy: .public)")
+        EdgelarkLog.store.error("Notes: \(error.localizedDescription, privacy: .public)")
     }
 
     /// Disk işlerini sıraya alır: iki bağlam değişimi üst üste gelse bile

@@ -192,7 +192,7 @@ nonisolated public enum MediaScripts {
 ///
 /// Her gönderimden önce süreç listesine bakılır; uygulama çalışmıyorsa
 /// **hiçbir AppleEvent gönderilmez** — `tell application` çalışmayan uygulamayı
-/// başlatır, Perch bunu asla yapmaz. Bakış iki kez yapılır: burada ve runner'ın
+/// başlatır, Edgelark bunu asla yapmaz. Bakış iki kez yapılır: burada ve runner'ın
 /// kuyruğunda, script tam çalışacakken (kuyrukta beklerken kullanıcı uygulamayı
 /// kapatmış olabilir).
 @MainActor
@@ -224,14 +224,14 @@ final class ScriptedPlayerCore {
             let error = MediaPlayerError(failure)
             switch error {
             case .timeout:
-                PerchLog.media.notice("\(self.id.displayName, privacy: .public) yanıt vermedi (2 sn)")
+                EdgelarkLog.media.notice("\(self.id.displayName, privacy: .public) didn't respond (2 s)")
             case .automationDenied:
-                PerchLog.media.notice("\(self.id.displayName, privacy: .public): Automation izni reddedilmiş")
+                EdgelarkLog.media.notice("\(self.id.displayName, privacy: .public): Automation access denied")
             case .notRunning:
                 break
             case let .scriptFailed(code, message):
-                PerchLog.media.error(
-                    "\(self.id.displayName, privacy: .public) script hatası \(code, privacy: .public): \(message, privacy: .public)"
+                EdgelarkLog.media.error(
+                    "\(self.id.displayName, privacy: .public) script error \(code, privacy: .public): \(message, privacy: .public)"
                 )
             }
             throw error

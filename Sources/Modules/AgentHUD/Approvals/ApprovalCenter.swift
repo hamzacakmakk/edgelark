@@ -6,11 +6,11 @@ import Observation
 /// Akış: kanca betiği isteği `ApprovalServer`'a yollar → burada kuyruğa girer,
 /// Agent'lar paneli çentikten iner → kullanıcı Onayla / Reddet / Terminalde
 /// yanıtla der → yanıt kancaya döner. Karar verilmezse `timeout` sonunda soru
-/// terminale bırakılır; Perch hiçbir isteği kendiliğinden onaylamaz.
+/// terminale bırakılır; Edgelark hiçbir isteği kendiliğinden onaylamaz.
 ///
 /// Tek istisna kullanıcının kendi koyduğu kapsamdır: "bu oturumda hep izin ver"
 /// denen kapsamdaki sonraki istekler o oturum için sormadan onaylanır. Kapsamlar
-/// yalnız bellekte tutulur, Perch kapanınca unutulur, riskli isteklere uygulanmaz.
+/// yalnız bellekte tutulur, Edgelark kapanınca unutulur, riskli isteklere uygulanmaz.
 @MainActor
 @Observable
 public final class ApprovalCenter {
@@ -69,7 +69,7 @@ public final class ApprovalCenter {
     func receive(_ payload: PermissionRequestPayload, id: UUID, respond: @escaping @MainActor (ApprovalDecision) -> Void) {
         // Kullanıcının bu oturum için verdiği kapsam isteği karşılıyorsa sormadan onayla.
         if scopes[payload.sessionID, default: []].contains(where: { $0.covers(payload) }) {
-            PerchLog.ui.info("İzin kapsamdan onaylandı: \(payload.toolName, privacy: .public)")
+            EdgelarkLog.ui.info("Permission approved by scope: \(payload.toolName, privacy: .public)")
             respond(.allow)
             return
         }
@@ -90,7 +90,7 @@ public final class ApprovalCenter {
             guard !Task.isCancelled else { return }
             self?.decide(id, .passToTerminal)
         }
-        PerchLog.ui.info("İzin isteği: \(payload.toolName, privacy: .public) · \(request.projectName ?? "?", privacy: .public)")
+        EdgelarkLog.ui.info("Permission request: \(payload.toolName, privacy: .public) · \(request.projectName ?? "?", privacy: .public)")
         if pending.count == 1 { announce() }
     }
 
@@ -129,9 +129,9 @@ public final class ApprovalCenter {
         if pending.isEmpty, openedPanel {
             openedPanel = false
             center.post(
-                name: .perchModuleRequestsDismiss,
+                name: .edgelarkModuleRequestsDismiss,
                 object: nil,
-                userInfo: [PerchModuleNotification.moduleIDKey: ModuleID.agentHUD.rawValue]
+                userInfo: [EdgelarkModuleNotification.moduleIDKey: ModuleID.agentHUD.rawValue]
             )
         }
     }
@@ -143,9 +143,9 @@ public final class ApprovalCenter {
     private func announce() {
         openedPanel = true
         center.post(
-            name: .perchModuleRequestsOpen,
+            name: .edgelarkModuleRequestsOpen,
             object: nil,
-            userInfo: [PerchModuleNotification.moduleIDKey: ModuleID.agentHUD.rawValue]
+            userInfo: [EdgelarkModuleNotification.moduleIDKey: ModuleID.agentHUD.rawValue]
         )
         if preferences.playSound {
             NSSound(named: "Funk")?.play()

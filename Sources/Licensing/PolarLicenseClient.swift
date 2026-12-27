@@ -5,7 +5,7 @@ import Foundation
 // Polar lisans anahtarı doğrulaması (kimlik doğrulama gerektirmez):
 //
 //   POST https://api.polar.sh/v1/customer-portal/license-keys/validate
-//   {"key": "PERCH-XXXX-…", "organization_id": "…"}
+//   {"key": "EDGELARK-XXXX-…", "organization_id": "…"}
 //
 // 200 (kısaltılmış):
 //   {"id":"…","status":"granted"|"revoked"|"disabled","display_key":"****-ABCD",
@@ -26,7 +26,7 @@ nonisolated public enum PolarLicenseStatus: String, Codable, Sendable {
     case disabled
 }
 
-/// `POST /license-keys/validate` 200 yanıtının Perch'in kullandığı kısmı.
+/// `POST /license-keys/validate` 200 yanıtının Edgelark'ın kullandığı kısmı.
 nonisolated public struct PolarLicenseResponse: Equatable, Sendable {
     public var status: PolarLicenseStatus
     /// `nil` ise ömür boyu lisans.
@@ -134,7 +134,7 @@ nonisolated public struct PolarLicenseClient: LicenseValidating {
         request.timeoutInterval = Self.timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Perch/\(Self.appVersion) macOS", forHTTPHeaderField: "User-Agent")
+        request.setValue("Edgelark/\(Self.appVersion) macOS", forHTTPHeaderField: "User-Agent")
         request.httpBody = try JSONSerialization.data(withJSONObject: [
             "key": key,
             "organization_id": organizationID,
@@ -163,9 +163,9 @@ nonisolated public struct PolarLicenseClient: LicenseValidating {
             }
             return .recognized(parsed)
         case 404:
-            return .rejected(reason: "Bu lisans anahtarı bulunamadı.")
+            return .rejected(reason: String(localized: "This license key wasn't found."))
         case 400 ..< 500:
-            return .rejected(reason: Self.detail(from: body) ?? "Lisans anahtarı kabul edilmedi (\(statusCode)).")
+            return .rejected(reason: Self.detail(from: body) ?? String(localized: "The license key wasn't accepted (\(statusCode))."))
         default:
             throw LicenseValidationError.serverError(statusCode: statusCode)
         }

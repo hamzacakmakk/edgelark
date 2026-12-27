@@ -1,6 +1,6 @@
 import AppKit
 
-// Perch saf AppKit ile başlar.
+// Edgelark saf AppKit ile başlar.
 //
 // Daha önce giriş noktası SwiftUI'nin `App` protokolüydü ve Ayarlar penceresi
 // `Settings` sahnesiydi. Accessory (LSUIElement) bir uygulamada o sahneyi açmanın
@@ -16,7 +16,7 @@ import AppKit
 //
 // Birim testleri uygulamayı test sunucusu olarak başlatır. Orada AppDelegate
 // kurulmaz: yoksa testler gerçek izin soketini (`agent.sock`) silip yeniden açıyor,
-// fare monitörleri ve kısayollar kuruyordu — açık olan Perch'ü bozuyordu.
+// fare monitörleri ve kısayollar kuruyordu — açık olan Edgelark'ı bozuyordu.
 let application = NSApplication.shared
 let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 let appDelegate = isTestHost ? nil : AppDelegate()

@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Global kısayolların modeli: kalıcı biçim, görünen ad, geçerlilik ve eylem
 /// kimlikleri. `HotKeyCenter` sisteme kayıt yaptığı için burada test edilmez;
@@ -10,53 +10,53 @@ import XCTest
 nonisolated final class ShortcutTests: XCTestCase {
     @MainActor
     func testKaliciBicimGidipGeliyor() {
-        let shortcut = PerchShortcut(keyCode: 9, modifiers: [.control, .option])
-        let restored = PerchShortcut(storageString: shortcut.storageString)
+        let shortcut = EdgelarkShortcut(keyCode: 9, modifiers: [.control, .option])
+        let restored = EdgelarkShortcut(storageString: shortcut.storageString)
         XCTAssertEqual(restored, shortcut)
     }
 
     @MainActor
     func testBozukKaliciBicimNilDoner() {
-        XCTAssertNil(PerchShortcut(storageString: ""))
-        XCTAssertNil(PerchShortcut(storageString: "abc"))
-        XCTAssertNil(PerchShortcut(storageString: "1:2:3"))
+        XCTAssertNil(EdgelarkShortcut(storageString: ""))
+        XCTAssertNil(EdgelarkShortcut(storageString: "abc"))
+        XCTAssertNil(EdgelarkShortcut(storageString: "1:2:3"))
     }
 
     /// Yalnız ⌘⌥⌃⇧ saklanır: Caps Lock ya da fn ile kaydedilen bir kısayol
     /// Carbon'a gönderilemez, sessizce düşerdi.
     @MainActor
     func testYalnizIzinliDegistiriciler() {
-        let shortcut = PerchShortcut(keyCode: 9, modifiers: [.command, .capsLock, .function, .numericPad])
+        let shortcut = EdgelarkShortcut(keyCode: 9, modifiers: [.command, .capsLock, .function, .numericPad])
         XCTAssertEqual(shortcut.modifiers, .command)
     }
 
     @MainActor
     func testGorunenAdAppleSirasinda() {
-        let shortcut = PerchShortcut(keyCode: 9, modifiers: [.command, .control, .option, .shift])
+        let shortcut = EdgelarkShortcut(keyCode: 9, modifiers: [.command, .control, .option, .shift])
         XCTAssertEqual(shortcut.displayString, "⌃⌥⇧⌘V")
     }
 
     @MainActor
     func testBosluktusuAdlandirilir() {
-        let shortcut = PerchShortcut(keyCode: 49, modifiers: [.option])
+        let shortcut = EdgelarkShortcut(keyCode: 49, modifiers: [.option])
         XCTAssertEqual(shortcut.displayString, "⌥Boşluk")
     }
 
     /// Değiştiricisiz kısayol her yazarken tetiklenirdi; geçersiz sayılır.
     @MainActor
     func testDegistiricisizKisayolGecersiz() {
-        XCTAssertFalse(PerchShortcut(keyCode: 9, modifiers: []).isValid)
-        XCTAssertTrue(PerchShortcut(keyCode: 9, modifiers: [.command]).isValid)
+        XCTAssertFalse(EdgelarkShortcut(keyCode: 9, modifiers: []).isValid)
+        XCTAssertTrue(EdgelarkShortcut(keyCode: 9, modifiers: [.command]).isValid)
     }
 
     @MainActor
     func testTaninmayanTusGecersiz() {
-        XCTAssertFalse(PerchShortcut(keyCode: 9_999, modifiers: [.command]).isValid)
+        XCTAssertFalse(EdgelarkShortcut(keyCode: 9_999, modifiers: [.command]).isValid)
     }
 
     @MainActor
     func testCarbonDegistiriciMaskesi() {
-        let shortcut = PerchShortcut(keyCode: 9, modifiers: [.command, .option])
+        let shortcut = EdgelarkShortcut(keyCode: 9, modifiers: [.command, .option])
         XCTAssertEqual(shortcut.carbonModifiers & UInt32(cmdKey), UInt32(cmdKey))
         XCTAssertEqual(shortcut.carbonModifiers & UInt32(optionKey), UInt32(optionKey))
         XCTAssertEqual(shortcut.carbonModifiers & UInt32(shiftKey), 0)
@@ -89,8 +89,8 @@ nonisolated final class ShortcutTests: XCTestCase {
     // MARK: Komut paleti araması
 
     @MainActor
-    private func command(_ title: String) -> PerchCommand {
-        PerchCommand(id: title, title: title, symbolName: "square", run: {})
+    private func command(_ title: String) -> EdgelarkCommand {
+        EdgelarkCommand(id: title, title: title, symbolName: "square", run: {})
     }
 
     @MainActor

@@ -4,8 +4,8 @@
 # keychain sorularını önlemek.
 set -euo pipefail
 
-APP_PATH="${1:-build/Build/Products/Debug/Perch.app}"
-CERT_NAME="Perch Local Dev"
+APP_PATH="${1:-build/Build/Products/Debug/Edgelark.app}"
+CERT_NAME="Edgelark Local Dev"
 
 if ! security find-certificate -c "$CERT_NAME" >/dev/null 2>&1; then
   echo "→ '$CERT_NAME' sertifikası yok."
@@ -16,7 +16,7 @@ fi
 
 codesign --force --deep --sign "$CERT_NAME" \
   --options runtime \
-  --entitlements Sources/App/Perch.entitlements \
+  --entitlements Sources/App/Edgelark.entitlements \
   "$APP_PATH" 2>/dev/null || \
 codesign --force --deep --sign "$CERT_NAME" "$APP_PATH"
 

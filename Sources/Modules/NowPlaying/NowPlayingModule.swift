@@ -28,7 +28,7 @@ public final class NowPlayingModule: WorkspaceModule {
     // MARK: WorkspaceModule
 
     public static let id: ModuleID = .nowPlaying
-    public let title = "Çalan"
+    public let title = String(localized: "Now Playing")
     public let symbolName = "music.note"
     public var preferredZones: [Zone] { [Zone(.bottom, .start)] }
 

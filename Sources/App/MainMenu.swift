@@ -28,28 +28,28 @@ enum MainMenu {
         let menu = NSMenu(title: name)
 
         menu.addItem(
-            withTitle: String(localized: "\(name) Hakkında"),
+            withTitle: String(localized: "About \(name)"),
             action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
             keyEquivalent: ""
         )
         menu.addItem(.separator())
 
         menu.addItem(
-            withTitle: String(localized: "Ayarlar…"),
+            withTitle: String(localized: "Settings…"),
             action: AppDelegate.openSettingsAction,
             keyEquivalent: ","
         ).target = target
 
         if showsUpdateCheck {
             menu.addItem(
-                withTitle: String(localized: "Güncellemeleri Denetle…"),
+                withTitle: String(localized: "Check for Updates…"),
                 action: AppDelegate.checkForUpdatesAction,
                 keyEquivalent: ""
             ).target = target
         }
         menu.addItem(.separator())
 
-        let services = NSMenu(title: String(localized: "Servisler"))
+        let services = NSMenu(title: String(localized: "Services"))
         let servicesItem = NSMenuItem(title: services.title, action: nil, keyEquivalent: "")
         servicesItem.submenu = services
         menu.addItem(servicesItem)
@@ -57,25 +57,25 @@ enum MainMenu {
         menu.addItem(.separator())
 
         menu.addItem(
-            withTitle: String(localized: "\(name)'i Gizle"),
+            withTitle: String(localized: "Hide \(name)"),
             action: #selector(NSApplication.hide(_:)),
             keyEquivalent: "h"
         )
         let hideOthers = menu.addItem(
-            withTitle: String(localized: "Diğerlerini Gizle"),
+            withTitle: String(localized: "Hide Others"),
             action: #selector(NSApplication.hideOtherApplications(_:)),
             keyEquivalent: "h"
         )
         hideOthers.keyEquivalentModifierMask = [.command, .option]
         menu.addItem(
-            withTitle: String(localized: "Tümünü Göster"),
+            withTitle: String(localized: "Show All"),
             action: #selector(NSApplication.unhideAllApplications(_:)),
             keyEquivalent: ""
         )
         menu.addItem(.separator())
 
         menu.addItem(
-            withTitle: String(localized: "\(name)'ten Çık"),
+            withTitle: String(localized: "Quit \(name)"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
@@ -90,19 +90,19 @@ enum MainMenu {
     /// Kes/Kopyala/Yapıştır burada olmazsa Ayarlar'daki metin alanları ve lisans
     /// anahtarı kutusu kısayollara yanıt vermez.
     private static func editMenuItem() -> NSMenuItem {
-        let menu = NSMenu(title: String(localized: "Düzen"))
+        let menu = NSMenu(title: String(localized: "Edit"))
 
-        menu.addItem(withTitle: String(localized: "Geri Al"), action: Selector(("undo:")), keyEquivalent: "z")
-        let redo = menu.addItem(withTitle: String(localized: "Yinele"), action: Selector(("redo:")), keyEquivalent: "z")
+        menu.addItem(withTitle: String(localized: "Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = menu.addItem(withTitle: String(localized: "Redo"), action: Selector(("redo:")), keyEquivalent: "z")
         redo.keyEquivalentModifierMask = [.command, .shift]
         menu.addItem(.separator())
 
-        menu.addItem(withTitle: String(localized: "Kes"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        menu.addItem(withTitle: String(localized: "Kopyala"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        menu.addItem(withTitle: String(localized: "Yapıştır"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        menu.addItem(withTitle: String(localized: "Sil"), action: #selector(NSText.delete(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: String(localized: "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        menu.addItem(withTitle: String(localized: "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        menu.addItem(withTitle: String(localized: "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        menu.addItem(withTitle: String(localized: "Delete"), action: #selector(NSText.delete(_:)), keyEquivalent: "")
         menu.addItem(
-            withTitle: String(localized: "Tümünü Seç"),
+            withTitle: String(localized: "Select All"),
             action: #selector(NSText.selectAll(_:)),
             keyEquivalent: "a"
         )
@@ -115,21 +115,21 @@ enum MainMenu {
     // MARK: - Pencere menüsü
 
     private static func windowMenuItem() -> NSMenuItem {
-        let menu = NSMenu(title: String(localized: "Pencere"))
+        let menu = NSMenu(title: String(localized: "Window"))
 
         menu.addItem(
-            withTitle: String(localized: "Simge Durumuna Küçült"),
+            withTitle: String(localized: "Minimize"),
             action: #selector(NSWindow.performMiniaturize(_:)),
             keyEquivalent: "m"
         )
         menu.addItem(
-            withTitle: String(localized: "Kapat"),
+            withTitle: String(localized: "Close"),
             action: #selector(NSWindow.performClose(_:)),
             keyEquivalent: "w"
         )
         menu.addItem(.separator())
         menu.addItem(
-            withTitle: String(localized: "Tümünü Öne Getir"),
+            withTitle: String(localized: "Bring All to Front"),
             action: #selector(NSApplication.arrangeInFront(_:)),
             keyEquivalent: ""
         )
@@ -143,6 +143,6 @@ enum MainMenu {
     private static var appName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
             ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
-            ?? "Perch"
+            ?? "Edgelark"
     }
 }

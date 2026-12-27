@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Raf modülünün AppKit'e bağlı davranışları: bağlam bölümleme, bırakma,
 /// pano ve `PanelWindow` içindeki `NSHostingView`'ın sürükleme türlerini kaydetmesi.
@@ -15,7 +15,7 @@ nonisolated final class ShelfDropTests: XCTestCase {
 
     override func setUpWithError() throws {
         directory = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appending(path: "perch-shelf-drop-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "edgelark-shelf-drop-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
@@ -25,10 +25,10 @@ nonisolated final class ShelfDropTests: XCTestCase {
 
     @MainActor
     private func makeModule() throws -> ShelfModule {
-        let suite = try XCTUnwrap(UserDefaults(suiteName: "perch.tests.shelf.\(UUID().uuidString)"))
+        let suite = try XCTUnwrap(UserDefaults(suiteName: "edgelark.tests.shelf.\(UUID().uuidString)"))
         return ShelfModule(
             store: ShelfStore(directory: directory),
-            settings: PerchSettings(defaults: suite),
+            settings: EdgelarkSettings(defaults: suite),
             thumbnailer: ShelfThumbnailer(),
             center: NotificationCenter()
         )
@@ -115,7 +115,7 @@ nonisolated final class ShelfDropTests: XCTestCase {
     func testAddFromPasteboardReadsStringImageAndFile() async throws {
         let module = try makeModule()
         await module.awaitPendingWork()
-        let pasteboard = NSPasteboard(name: NSPasteboard.Name("perch.tests.\(UUID().uuidString)"))
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("edgelark.tests.\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
 
         pasteboard.clearContents()
@@ -148,7 +148,7 @@ nonisolated final class ShelfDropTests: XCTestCase {
     @MainActor
     func testCopyWritesItemToPasteboard() throws {
         let module = try makeModule()
-        let pasteboard = NSPasteboard(name: NSPasteboard.Name("perch.tests.\(UUID().uuidString)"))
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("edgelark.tests.\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
 
         module.copy(ShelfItem(content: .text("kopya")), to: pasteboard)
@@ -192,7 +192,7 @@ nonisolated final class ShelfDropTests: XCTestCase {
         let window = PanelWindow(
             zone: Zone(.trailing, .center),
             contentRect: CGRect(x: -10_000, y: -10_000, width: 360, height: 560),
-            rootView: AnyView(module.expandedView.perchScreenEdge(.trailing))
+            rootView: AnyView(module.expandedView.edgelarkScreenEdge(.trailing))
         )
         defer { window.close() }
         window.setInteractive(true)

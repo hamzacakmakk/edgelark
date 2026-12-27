@@ -18,10 +18,10 @@ nonisolated public enum MediaAuthorization: String, Sendable, Equatable {
     case denied
 }
 
-public extension PerchDefaultsKeys {
+public extension EdgelarkDefaultsKeys {
     /// Kullanıcı Çalan panelini en az bir kez açtı mı? Automation diyaloğu ancak
     /// bundan sonra çıkabilir (`PLAN.md` §5.10: izin duvarı yok, açılışta soru yok).
-    static let mediaAutomationPrompted = PerchDefaultsKey<Bool>("media.automationPrompted", default: false)
+    static let mediaAutomationPrompted = EdgelarkDefaultsKey<Bool>("media.automationPrompted", default: false)
 }
 
 // MARK: - Koordinatör
@@ -102,8 +102,8 @@ public final class MediaCoordinator {
     ) {
         self.players = players ?? [SpotifyPlayer(), AppleMusicPlayer()]
         self.defaults = defaults
-        self.hasUserOpenedPanel = Bool.perchRead(from: defaults, key: PerchDefaultsKeys.mediaAutomationPrompted.name)
-            ?? PerchDefaultsKeys.mediaAutomationPrompted.defaultValue
+        self.hasUserOpenedPanel = Bool.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.mediaAutomationPrompted.name)
+            ?? EdgelarkDefaultsKeys.mediaAutomationPrompted.defaultValue
         for player in self.players {
             authorization[player.id] = .notDetermined
         }
@@ -137,7 +137,7 @@ public final class MediaCoordinator {
         isPanelVisible = true
         if !hasUserOpenedPanel {
             hasUserOpenedPanel = true
-            true.perchWrite(to: defaults, key: PerchDefaultsKeys.mediaAutomationPrompted.name)
+            true.edgelarkWrite(to: defaults, key: EdgelarkDefaultsKeys.mediaAutomationPrompted.name)
         }
         restartPolling()
     }
@@ -223,7 +223,7 @@ public final class MediaCoordinator {
     }
 
     /// Belirli bir parçayı çalar (focus preset). Oynatıcı çalışmıyorsa uygulama
-    /// açılır ama komut gönderilmez — kullanıcı açıkça istedi, yine de Perch
+    /// açılır ama komut gönderilmez — kullanıcı açıkça istedi, yine de Edgelark
     /// arka planda uygulama başlatıp çalmaya başlamaz.
     public func play(trackID: String, on playerID: MediaPlayerID) {
         guard let player = players.first(where: { $0.id == playerID }) else { return }
@@ -241,7 +241,7 @@ public final class MediaCoordinator {
             return
         }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id.bundleID) else {
-            PerchLog.media.notice("\(id.displayName, privacy: .public) kurulu değil")
+            EdgelarkLog.media.notice("\(id.displayName, privacy: .public) isn't installed")
             return
         }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())

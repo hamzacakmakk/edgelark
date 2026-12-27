@@ -1,7 +1,7 @@
 import CoreGraphics
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Modül isteğiyle açılan panellerin (agent bitti, dosya sürükleniyor) pinlenmeden
 /// gösterilip kendiliğinden kapanması; Escape ve dışarı tıklama davranışı.

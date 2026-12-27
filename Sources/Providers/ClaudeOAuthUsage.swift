@@ -28,11 +28,11 @@ import Foundation
 /// `/api/oauth/usage` yanıtının saf ayrıştırıcısı.
 nonisolated public enum ClaudeOAuthParsing {
 
-    /// Yanıt gövdesini Perch limit satırlarına çevirir. Sıra: oturum, tüm
+    /// Yanıt gövdesini Edgelark limit satırlarına çevirir. Sıra: oturum, tüm
     /// modeller haftalık, sonra model kapsamlı pencereler.
     public static func limits(from data: Data) throws -> [UsageLimit] {
         guard let root = try? JSONDecoder().decode(JSONValue.self, from: data), case .object = root else {
-            throw QuotaEndpointError.malformed("`/api/oauth/usage` yanıtı JSON nesnesi değil")
+            throw QuotaEndpointError.malformed(String(localized: "`/api/oauth/usage` response isn't a JSON object"))
         }
 
         var result: [UsageLimit] = []
@@ -104,14 +104,14 @@ nonisolated public enum ClaudeOAuthParsing {
         switch kind {
         case "session": return LimitWindowKind.rolling5Hours.localizedName
         case "weekly_all": return LimitWindowKind.weekly.localizedName
-        case "weekly_opus": return "\(named.isEmpty ? "Opus" : named) haftalık"
-        case "weekly_sonnet": return "\(named.isEmpty ? "Sonnet" : named) haftalık"
+        case "weekly_opus": return String(localized: "\(named.isEmpty ? "Opus" : named) weekly")
+        case "weekly_sonnet": return String(localized: "\(named.isEmpty ? "Sonnet" : named) weekly")
         default: break
         }
-        if !named.isEmpty { return "\(named) haftalık" }
-        if kind == "weekly_scoped" || kind == "scoped" { return "Modele özel haftalık" }
+        if !named.isEmpty { return String(localized: "\(named) weekly") }
+        if kind == "weekly_scoped" || kind == "scoped" { return String(localized: "Model-specific weekly") }
         if kind.hasPrefix("weekly_") {
-            return "\(String(kind.dropFirst("weekly_".count)).capitalized) haftalık"
+            return String(localized: "\(String(kind.dropFirst("weekly_".count)).capitalized) weekly")
         }
         return kind
     }

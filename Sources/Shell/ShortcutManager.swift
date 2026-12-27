@@ -21,7 +21,7 @@ public final class ShortcutManager {
         public let title: String
         public let symbolName: String
         /// Güncel bileşim; kullanıcı kapattıysa `nil`.
-        public let shortcut: PerchShortcut?
+        public let shortcut: EdgelarkShortcut?
         /// Sistem bu bileşimi vermedi (başka uygulama kullanıyor).
         public let isConflicting: Bool
 
@@ -29,15 +29,15 @@ public final class ShortcutManager {
     }
 
     /// Kutudan çıkan bileşimler.
-    public static let defaults: [ShortcutAction: PerchShortcut] = [
-        .commandPalette: PerchShortcut(keyCode: 49, modifiers: [.option]),            // ⌥Boşluk
-        .openModule(.agentHUD): PerchShortcut(keyCode: 0, modifiers: [.control, .option]),   // ⌃⌥A
-        .openModule(.calendar): PerchShortcut(keyCode: 8, modifiers: [.control, .option]),   // ⌃⌥C
-        .openModule(.notes): PerchShortcut(keyCode: 45, modifiers: [.control, .option]),     // ⌃⌥N
-        .openModule(.nowPlaying): PerchShortcut(keyCode: 46, modifiers: [.control, .option]), // ⌃⌥M
-        .openModule(.session): PerchShortcut(keyCode: 31, modifiers: [.control, .option]),   // ⌃⌥O
-        .openModule(.shelf): PerchShortcut(keyCode: 1, modifiers: [.control, .option]),      // ⌃⌥S
-        .openModule(.clipboard): PerchShortcut(keyCode: 9, modifiers: [.control, .option]),  // ⌃⌥V
+    public static let defaults: [ShortcutAction: EdgelarkShortcut] = [
+        .commandPalette: EdgelarkShortcut(keyCode: 49, modifiers: [.option]),            // ⌥Boşluk
+        .openModule(.agentHUD): EdgelarkShortcut(keyCode: 0, modifiers: [.control, .option]),   // ⌃⌥A
+        .openModule(.calendar): EdgelarkShortcut(keyCode: 8, modifiers: [.control, .option]),   // ⌃⌥C
+        .openModule(.notes): EdgelarkShortcut(keyCode: 45, modifiers: [.control, .option]),     // ⌃⌥N
+        .openModule(.nowPlaying): EdgelarkShortcut(keyCode: 46, modifiers: [.control, .option]), // ⌃⌥M
+        .openModule(.session): EdgelarkShortcut(keyCode: 31, modifiers: [.control, .option]),   // ⌃⌥O
+        .openModule(.shelf): EdgelarkShortcut(keyCode: 1, modifiers: [.control, .option]),      // ⌃⌥S
+        .openModule(.clipboard): EdgelarkShortcut(keyCode: 9, modifiers: [.control, .option]),  // ⌃⌥V
     ]
 
     /// Ayarlar'daki sıra: önce palet, sonra modüller (kayıt sırası).
@@ -55,13 +55,13 @@ public final class ShortcutManager {
     /// Sistem bileşimi vermediği eylemler. Ayarlar bunu uyarı olarak gösterir.
     public private(set) var conflicting: Set<String> = []
 
-    @ObservationIgnored private let settings: PerchSettings
+    @ObservationIgnored private let settings: EdgelarkSettings
     @ObservationIgnored private let center: HotKeyCenter
     @ObservationIgnored private var handler: ((ShortcutAction) -> Void)?
     /// Modül başlığı ve simgesi; Ayarlar satırlarını adlandırmak için.
     @ObservationIgnored private var descriptors: [ModuleID: ModuleDescriptor] = [:]
 
-    public init(settings: PerchSettings = .shared, center: HotKeyCenter = .shared) {
+    public init(settings: EdgelarkSettings = .shared, center: HotKeyCenter = .shared) {
         self.settings = settings
         self.center = center
     }
@@ -84,11 +84,11 @@ public final class ShortcutManager {
     // MARK: Okuma
 
     /// Eylemin güncel bileşimi; kullanıcı kapattıysa `nil`.
-    public func shortcut(for action: ShortcutAction) -> PerchShortcut? {
+    public func shortcut(for action: ShortcutAction) -> EdgelarkShortcut? {
         let stored = settings.shortcutBindings[action.storageKey]
         if let stored {
             // Boş dize = kullanıcı bilerek kapattı.
-            return stored.isEmpty ? nil : PerchShortcut(storageString: stored)
+            return stored.isEmpty ? nil : EdgelarkShortcut(storageString: stored)
         }
         return Self.defaults[action]
     }
@@ -115,14 +115,14 @@ public final class ShortcutManager {
     }
 
     /// Bu bileşim başka bir eyleme mi atanmış? Atanmışsa o eylem döner.
-    public func owner(of shortcut: PerchShortcut, excluding action: ShortcutAction) -> ShortcutAction? {
+    public func owner(of shortcut: EdgelarkShortcut, excluding action: ShortcutAction) -> ShortcutAction? {
         Self.orderedActions.first { $0 != action && self.shortcut(for: $0) == shortcut }
     }
 
     // MARK: Yazma
 
     /// Bileşimi değiştirir. `nil` kısayolu kapatır.
-    public func setShortcut(_ shortcut: PerchShortcut?, for action: ShortcutAction) {
+    public func setShortcut(_ shortcut: EdgelarkShortcut?, for action: ShortcutAction) {
         var bindings = settings.shortcutBindings
         bindings[action.storageKey] = shortcut?.storageString ?? ""
         settings.shortcutBindings = bindings
@@ -157,14 +157,14 @@ public final class ShortcutManager {
         }
         conflicting = failed
         let count = Self.orderedActions.count - failed.count
-        PerchLog.shell.info("Kısayollar kuruldu: \(count, privacy: .public) kayıtlı")
+        EdgelarkLog.shell.info("Shortcuts installed: \(count, privacy: .public) registered")
     }
 
     // MARK: Adlandırma
 
     private func title(for action: ShortcutAction) -> String {
         switch action {
-        case .commandPalette: String(localized: "Komut paleti")
+        case .commandPalette: String(localized: "Command palette")
         case let .openModule(id): descriptors[id]?.title ?? id.rawValue
         }
     }

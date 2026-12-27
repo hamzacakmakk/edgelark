@@ -24,10 +24,10 @@ nonisolated public enum ClipboardItemKind: String, Codable, Sendable, CaseIterab
     /// VoiceOver'ın öğe önizlemesinin önüne eklediği tür sözcüğü.
     public var localizedName: String {
         switch self {
-        case .text: "Metin"
-        case .link: "Bağlantı"
-        case .image: "Görsel"
-        case .file: "Dosya"
+        case .text: String(localized: "Text")
+        case .link: String(localized: "Link")
+        case .image: String(localized: "Image")
+        case .file: String(localized: "File")
         }
     }
 }
@@ -133,7 +133,7 @@ nonisolated public struct ClipboardItem: Identifiable, Equatable, Sendable {
             return url.absoluteString
         case let .image(data):
             let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
-            return "Görsel · \(size)"
+            return String(localized: "Image · \(size)")
         case let .file(url, _):
             return url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
         }
@@ -175,7 +175,7 @@ nonisolated public struct ClipboardItem: Identifiable, Equatable, Sendable {
         switch content {
         case let .text(text): text
         case let .link(url): url.absoluteString
-        case .image: "Görsel"
+        case .image: String(localized: "Image")
         case let .file(url, _): url.path
         }
     }
@@ -255,7 +255,7 @@ nonisolated public struct ClipboardItem: Identifiable, Equatable, Sendable {
         if keywordHits >= 1 && density > 0.03 { return true }
         // Boşluksuz tek parça: sembol yolu (`NSPasteboard.general.changeCount`), `snake_case`
         // ya da `a/b` yolu kod gibi okunur. E-posta ve alan adı (`ad@alan.com`,
-        // `perch.app`) okunmaz.
+        // `edgelark.app`) okunmaz.
         if !sample.contains(where: \.isWhitespace), sample.count > 8, !sample.contains("@") {
             let dots = sample.filter { $0 == "." }.count
             if dots >= 2 || sample.contains("_") || sample.contains("/") || sample.contains("::") {

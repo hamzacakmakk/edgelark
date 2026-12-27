@@ -32,7 +32,7 @@ nonisolated public enum CodexOAuthParsing {
     /// ki resmî ve türetilmiş okumalar arasında satırlar yer değiştirmesin.
     public static func limits(from data: Data, now: Date) throws -> [UsageLimit] {
         guard let root = try? JSONDecoder().decode(JSONValue.self, from: data), case .object = root else {
-            throw QuotaEndpointError.malformed("`/wham/usage` yanıtı JSON nesnesi değil")
+            throw QuotaEndpointError.malformed(String(localized: "`/wham/usage` response isn't a JSON object"))
         }
         guard let rateLimit = root["rate_limit"], case .object = rateLimit else {
             throw QuotaEndpointError.noLimits
@@ -68,9 +68,9 @@ nonisolated public enum CodexOAuthParsing {
         if kind != .unknown {
             label = kind.localizedName
         } else if minutes > 0 {
-            label = "\(minutes) dakikalık pencere"
+            label = String(localized: "\(minutes)-minute window")
         } else {
-            label = id == "primary" ? "oturum penceresi" : "uzun pencere"
+            label = id == "primary" ? String(localized: "session window") : String(localized: "long window")
         }
         let duration: TimeInterval? = windowSeconds > 0 ? windowSeconds : nil
         return UsageLimit(
@@ -132,7 +132,7 @@ nonisolated public struct CodexOfficialQuota: Sendable {
     public let client: CodexOAuthUsageClient
     public let memory: OfficialQuotaMemory
 
-    public static let rejectedHint = "OpenAI belirteci reddetti: terminalde `codex login` çalıştır."
+    public static let rejectedHint = String(localized: "OpenAI rejected the token: run `codex login` in a terminal.")
 
     public init(
         credentials: CodexCredentialStore,
@@ -155,7 +155,7 @@ nonisolated public struct CodexOfficialQuota: Sendable {
     public func read(now: Date, reusingWithin maxAge: TimeInterval? = nil) async throws -> OfficialQuotaOutcome {
         if let until = memory.pausedUntil(at: now) {
             return .unavailable(
-                reason: "OpenAI hız sınırı — \(until.formatted(date: .omitted, time: .shortened)) sonrası yeniden denenecek"
+                reason: String(localized: "OpenAI rate limit — retrying after \(until.formatted(date: .omitted, time: .shortened))")
             )
         }
         if let maxAge, let recent = memory.recentOutcome(within: maxAge, now: now) {
@@ -210,7 +210,7 @@ nonisolated public struct CodexOfficialQuota: Sendable {
         do {
             return .loaded(try credentials.load())
         } catch CodexCredentialError.apiKeyOnly {
-            return .failed(.notApplicable(reason: "API anahtarı modu: ChatGPT kotası yok, yerel kayıt okunuyor."))
+            return .failed(.notApplicable(reason: String(localized: "API key mode: no ChatGPT quota, reading local logs.")))
         } catch let error as CodexCredentialError {
             return .failed(.needsAuth(hint: error.authHint))
         } catch {

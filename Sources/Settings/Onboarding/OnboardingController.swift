@@ -15,10 +15,10 @@ import SwiftUI
 public final class OnboardingController: NSObject, NSWindowDelegate {
     private static var current: OnboardingController?
 
-    private let settings: PerchSettings
+    private let settings: EdgelarkSettings
     private let window: NSWindow
 
-    private init(settings: PerchSettings, registry: ModuleRegistry) {
+    private init(settings: EdgelarkSettings, registry: ModuleRegistry) {
         self.settings = settings
 
         let modules = registry.modules.values.sorted { $0.title < $1.title }
@@ -30,7 +30,7 @@ public final class OnboardingController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = String(localized: "Perch'e Hoş Geldiniz")
+        window.title = String(localized: "Welcome to Edgelark")
         window.isReleasedWhenClosed = false
         window.level = .normal
         window.collectionBehavior = [.moveToActiveSpace]
@@ -53,14 +53,14 @@ public final class OnboardingController: NSObject, NSWindowDelegate {
     /// Kullanıcı akışı daha önce görmediyse pencereyi açar.
     /// - Returns: Gösterilen denetleyici; gerek yoksa `nil`.
     @discardableResult
-    public static func presentIfNeeded(settings: PerchSettings, registry: ModuleRegistry) -> OnboardingController? {
+    public static func presentIfNeeded(settings: EdgelarkSettings, registry: ModuleRegistry) -> OnboardingController? {
         guard !settings.hasCompletedOnboarding else { return nil }
         return present(settings: settings, registry: registry)
     }
 
     /// Akışı koşulsuz açar (ör. Yardım menüsünden "Tanıtımı Yeniden Göster").
     @discardableResult
-    public static func present(settings: PerchSettings, registry: ModuleRegistry) -> OnboardingController {
+    public static func present(settings: EdgelarkSettings, registry: ModuleRegistry) -> OnboardingController {
         if let current {
             current.show()
             return current
@@ -68,7 +68,7 @@ public final class OnboardingController: NSObject, NSWindowDelegate {
         let controller = OnboardingController(settings: settings, registry: registry)
         current = controller
         controller.show()
-        PerchLog.ui.info("Onboarding açıldı")
+        EdgelarkLog.ui.info("Onboarding opened")
         return controller
     }
 
@@ -90,6 +90,6 @@ public final class OnboardingController: NSObject, NSWindowDelegate {
     public func windowWillClose(_ notification: Notification) {
         settings.hasCompletedOnboarding = true
         Self.current = nil
-        PerchLog.ui.info("Onboarding kapandı")
+        EdgelarkLog.ui.info("Onboarding closed")
     }
 }

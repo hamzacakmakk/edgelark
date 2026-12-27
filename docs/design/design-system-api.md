@@ -1,4 +1,4 @@
-# Perch DesignSystem — API sözleşmesi
+# Edgelark DesignSystem — API sözleşmesi
 
 Bu dosya `Sources/DesignSystem/` altındaki tiplerin **bağlayıcı** arayüzüdür.
 Paralel çalışan tüm modüller bu isimlere göre yazar. İmzalar değişirse burası
@@ -51,7 +51,7 @@ macOS 26'da `.glassEffect()`, macOS 15'te `NSVisualEffectView(.hudWindow)`.
 Reduce Transparency açıksa ikisi de opak dolguya düşer.
 
 ```swift
-public struct PerchSurface<Content: View>: View {
+public struct EdgelarkSurface<Content: View>: View {
     public init(cornerRadius: CGFloat = Metrics.cornerOuter,
                 tint: Color? = nil,
                 @ViewBuilder content: () -> Content)
@@ -60,7 +60,7 @@ public struct PerchSurface<Content: View>: View {
 public extension View {
     /// Yakın duran birden fazla cam eleman bu container içinde gruplanır
     /// (macOS 26'da NSGlassEffectContainerView davranışı).
-    func perchGlassGroup(spacing: CGFloat = Metrics.grid) -> some View
+    func edgelarkGlassGroup(spacing: CGFloat = Metrics.grid) -> some View
 }
 ```
 
@@ -83,12 +83,12 @@ public struct UsageRing: View {
 }
 ```
 
-## PerchRow — panel içi satır
+## EdgelarkRow — panel içi satır
 
 System Settings satır dili: solda sembol + başlık, sağda değer.
 
 ```swift
-public struct PerchRow<Trailing: View>: View {
+public struct EdgelarkRow<Trailing: View>: View {
     /// - symbolTint: sembolün rengi; `nil` ikincil. Yalnız durum taşıyan satırlar verir.
     public init(_ title: String,
                 symbol: String? = nil,
@@ -98,39 +98,39 @@ public struct PerchRow<Trailing: View>: View {
 }
 ```
 
-Sol simge 20 pt sabit sütun, başlık `.perchRowTitle`, alt yazı `.perchCaption` ikincil,
+Sol simge 20 pt sabit sütun, başlık `.edgelarkRowTitle`, alt yazı `.edgelarkCaption` ikincil,
 sağdaki değer satır ölçeğinde ve `monospacedDigit`. Modüller kendi satırını uydurmaz;
 olay listeleri, oturumlar ve görevler de bu satırla çizilir.
 
-## PerchSectionHeader — bölüm başlığı
+## EdgelarkSectionHeader — bölüm başlığı
 
 Finder kenar çubuğu dili: büyük harfli ikincil caption, sağda isteğe bağlı rozet.
 
 ```swift
-public struct PerchSectionHeader<Trailing: View>: View {
+public struct EdgelarkSectionHeader<Trailing: View>: View {
     public init(_ title: String, @ViewBuilder trailing: () -> Trailing)
     public init(_ title: String)   // Trailing == EmptyView
 }
 ```
 
-## PerchBadge — rozet
+## EdgelarkBadge — rozet
 
 Tek rozet stili: `.caption2` mono rakam, `tint` metin + soluk dolgu. Peek şeridi,
 bölüm adetleri ve kısa durumlar bunu kullanır.
 
 ```swift
-public struct PerchBadge: View {
+public struct EdgelarkBadge: View {
     public init(_ text: String, tint: Color = .secondary)
 }
 ```
 
-## PerchEmptyState — boş durum
+## EdgelarkEmptyState — boş durum
 
 Simge + tek satır + isteğe bağlı açıklama ve tek `.borderless` düğme. Panel yine
 içeriği kadar kalır.
 
 ```swift
-public struct PerchEmptyState<Action: View>: View {
+public struct EdgelarkEmptyState<Action: View>: View {
     public init(_ title: String, symbol: String, description: String? = nil,
                 @ViewBuilder action: () -> Action)
     public init(_ title: String, symbol: String, description: String? = nil) // düğmesiz
@@ -141,12 +141,12 @@ public struct PerchEmptyState<Action: View>: View {
 
 Her modülün `expandedView`'ı bunun içine sarılır. Başlık, içerik, alt eylem çubuğu.
 Eylem çubuğu `Metrics.actionBar` boyundadır ve yalnız `.borderless` düğme taşır
-(stil çubukta uygulanır); birincil düğme `perchPrimaryAction()` ile accent ve yarı
-kalın olur. Metin mesajları `.perchCaption`.
+(stil çubukta uygulanır); birincil düğme `edgelarkPrimaryAction()` ile accent ve yarı
+kalın olur. Metin mesajları `.edgelarkCaption`.
 
 ```swift
 public extension View {
-    func perchPrimaryAction(_ enabled: Bool = true) -> some View
+    func edgelarkPrimaryAction(_ enabled: Bool = true) -> some View
 }
 ```
 
@@ -188,16 +188,16 @@ public struct PeekStripLayout<Content: View>: View {
 }
 ```
 
-Rozet her yerde `PerchBadge`'dir. Agent HUD çipte 14 pt halkalar (aralık 4) gösterir.
+Rozet her yerde `EdgelarkBadge`'dir. Agent HUD çipte 14 pt halkalar (aralık 4) gösterir.
 
 ## Tipografi
 
 ```swift
 public extension Font {
-    static let perchPanelTitle: Font   // .system(.headline, design: .rounded)
-    static let perchRowTitle: Font     // .system(.body)
-    static let perchCaption: Font      // .system(.caption)
-    static let perchMono: Font         // .system(.caption, design: .monospaced)
+    static let edgelarkPanelTitle: Font   // .system(.headline, design: .rounded)
+    static let edgelarkRowTitle: Font     // .system(.body)
+    static let edgelarkCaption: Font      // .system(.caption)
+    static let edgelarkMono: Font         // .system(.caption, design: .monospaced)
 }
 ```
 

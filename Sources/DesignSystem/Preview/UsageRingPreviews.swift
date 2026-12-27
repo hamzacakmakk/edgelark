@@ -27,7 +27,7 @@ private struct UsageRingGallery: View {
     }
 }
 
-#Preview("UsageRing — durumlar") {
+#Preview("UsageRing — states") {
     UsageRingGallery()
 }
 

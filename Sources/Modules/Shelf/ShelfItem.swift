@@ -28,10 +28,10 @@ nonisolated public enum ShelfItemKind: String, Codable, Sendable, CaseIterable {
     /// VoiceOver'ın öğe adının önüne eklediği tür sözcüğü.
     public var localizedName: String {
         switch self {
-        case .file: "Dosya"
-        case .link: "Bağlantı"
-        case .text: "Metin"
-        case .image: "Görsel"
+        case .file: String(localized: "File")
+        case .link: String(localized: "Link")
+        case .text: String(localized: "Text")
+        case .image: String(localized: "Image")
         }
     }
 }
@@ -173,12 +173,12 @@ nonisolated public struct ShelfItem: Identifiable, Equatable, Sendable {
                 .split(omittingEmptySubsequences: true, whereSeparator: \.isNewline)
                 .first.map(String.init) ?? ""
             let trimmed = firstLine.trimmingCharacters(in: .whitespaces)
-            if trimmed.isEmpty { return "Metin" }
+            if trimmed.isEmpty { return String(localized: "Text") }
             return trimmed.count > Self.maximumDisplayNameLength
                 ? String(trimmed.prefix(Self.maximumDisplayNameLength)) + "…"
                 : trimmed
         case .image:
-            return "Görsel"
+            return String(localized: "Image")
         }
     }
 
@@ -191,7 +191,7 @@ nonisolated public struct ShelfItem: Identifiable, Equatable, Sendable {
         case let .link(url, _):
             return url.host() ?? url.scheme ?? ""
         case let .text(text):
-            return "\(text.count) karakter"
+            return String(localized: "\(text.count) characters")
         case let .image(data):
             return ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
         }
@@ -217,7 +217,7 @@ nonisolated public struct ShelfItem: Identifiable, Equatable, Sendable {
     }
 
     /// Ekran görüntüsü öğelerinin tür sözcüğü.
-    public static let screenshotLocalizedName = "Ekran Görüntüsü"
+    public static let screenshotLocalizedName = String(localized: "Screenshot")
 
     // MARK: Metin tanıma
 

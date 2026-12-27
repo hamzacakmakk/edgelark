@@ -71,11 +71,11 @@ public final class UpdateController {
         var reason: String?
         #if DEBUG
         if !forceEnabled {
-            reason = "Geliştirme derlemesinde güncelleme denetimi kapalı."
+            reason = String(localized: "Update checks are off in development builds.")
         }
         #endif
         if !hasKey {
-            reason = "SUPublicEDKey boş; imzalı sürüm derlemesinde etkinleşir."
+            reason = String(localized: "SUPublicEDKey is empty; it's set in signed release builds.")
         }
 
         let enabled = reason == nil
@@ -103,9 +103,9 @@ public final class UpdateController {
 
         if enabled {
             let feed = bundle.object(forInfoDictionaryKey: "SUFeedURL") as? String ?? "-"
-            PerchLog.app.info("Sparkle başladı; feed: \(feed)")
+            EdgelarkLog.app.info("Sparkle started; feed: \(feed)")
         } else {
-            PerchLog.app.debug("Sparkle devre dışı: \(reason ?? "-")")
+            EdgelarkLog.app.debug("Sparkle disabled: \(reason ?? "-")")
         }
     }
 

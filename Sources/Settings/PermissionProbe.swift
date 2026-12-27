@@ -5,7 +5,7 @@ import UserNotifications
 
 // MARK: - Durum tipleri
 
-/// Bildirim izninin Perch'in ilgilendiği hâlleri.
+/// Bildirim izninin Edgelark'ın ilgilendiği hâlleri.
 public enum NotificationPermissionStatus: Equatable, Sendable {
     /// Henüz sorulmadı — ilk bildirimde sistem sorar.
     case notDetermined
@@ -42,7 +42,7 @@ public struct AutomationTarget: Hashable, Sendable, Identifiable {
     }
 
     public static let spotify = AutomationTarget(bundleID: "com.spotify.client", title: "Spotify")
-    public static let music = AutomationTarget(bundleID: "com.apple.Music", title: "Müzik")
+    public static let music = AutomationTarget(bundleID: "com.apple.Music", title: String(localized: "Music"))
 
     /// Now Playing'in konuştuğu uygulamalar.
     public static let all: [AutomationTarget] = [.spotify, .music]
@@ -126,7 +126,7 @@ public final class LivePermissionProbe: PermissionProbe {
         do {
             _ = try await center.requestAuthorization(options: [.alert, .sound])
         } catch {
-            PerchLog.ui.error("Bildirim izni istenemedi: \(error.localizedDescription, privacy: .public)")
+            EdgelarkLog.ui.error("Couldn't request notification permission: \(error.localizedDescription, privacy: .public)")
         }
         return Self.map(await center.notificationSettings().authorizationStatus)
     }
@@ -153,7 +153,7 @@ public final class LivePermissionProbe: PermissionProbe {
     /// ilki pencereyi dondurur, ikincisi havuzun iş parçacığını yer. `concurrent`,
     /// takılan bir yoklama sıradakini bekletmesin diye.
     private static let probeQueue = DispatchQueue(
-        label: "com.hamzacakmak.perch.permission-probe",
+        label: "com.hamzacakmak.edgelark.permission-probe",
         attributes: .concurrent
     )
 
@@ -178,8 +178,8 @@ public final class LivePermissionProbe: PermissionProbe {
         case Self.errProcNotFound:
             return .appNotRunning
         default:
-            PerchLog.ui.notice(
-                "Otomasyon izni okunamadı (\(bundleID, privacy: .public)): \(status, privacy: .public)"
+            EdgelarkLog.ui.notice(
+                "Couldn't read Automation permission (\(bundleID, privacy: .public)): \(status, privacy: .public)"
             )
             return .notDetermined
         }

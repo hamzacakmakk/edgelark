@@ -32,10 +32,10 @@ public struct PeekStrip: View {
         PeekStripLayout(edge: edge, tint: tint) {
             Image(systemName: symbol)
                 .symbolRenderingMode(.hierarchical)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
             if let badge {
-                PerchBadge(badge, tint: tint)
+                EdgelarkBadge(badge, tint: tint)
             }
         }
     }
@@ -104,7 +104,7 @@ public struct PeekStripLayout<Content: View>: View {
                 }
             }
         }
-        .perchScreenEdge(edge)
+        .edgelarkScreenEdge(edge)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -132,7 +132,7 @@ public struct PeekStripLayout<Content: View>: View {
             // açık duvar kâğıtlarında ikincil renk tek başına eriyordu.
             .shadow(
                 color: Color(nsColor: .shadowColor).opacity(SurfaceInk.contactOpacity),
-                radius: Metrics.shadowContact * PerchElevation.chip.shadowScale
+                radius: Metrics.shadowContact * EdgelarkElevation.chip.shadowScale
             )
     }
 
@@ -193,7 +193,7 @@ public struct PeekStripLayout<Content: View>: View {
     }
 
     private var chip: some View {
-        PerchSurface(cornerRadius: Metrics.cornerInner, elevation: .chip) {
+        EdgelarkSurface(cornerRadius: Metrics.cornerInner, elevation: .chip) {
             Group {
                 if edge.isHorizontal {
                     HStack(spacing: Metrics.grid / 2) { content }

@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import Observation
 
-/// Perch'in omurgası: hangi projede çalışıldığını bilen bağlam motoru.
+/// Edgelark'ın omurgası: hangi projede çalışıldığını bilen bağlam motoru.
 ///
 /// Parçaları birleştirir:
 /// - `FrontmostWatcher` → ön plandaki uygulama + odaklı pencere başlığı
@@ -14,7 +14,7 @@ import Observation
 ///   pencere arasında gezinmek panelleri titretmez.
 /// - Aynı içerikli bağlam yeniden yayımlanmaz (`resolvedAt` dışındaki alanlar
 ///   karşılaştırılır).
-/// - Perch'in kendi panelleri ön plana geldiğinde bağlam **değişmez**.
+/// - Edgelark'ın kendi panelleri ön plana geldiğinde bağlam **değişmez**.
 /// - Erişilebilirlik izni yoksa çalışmaya devam eder, yalnız başlık okuyamaz.
 ///
 /// Gizlilik: hiçbir şey ağa gitmez, hiçbir dosya içeriği okunmaz. Yalnız yol
@@ -76,9 +76,9 @@ public final class ContextEngine {
         self.permission = permission
 
         var ignored = additionalIgnoredBundleIDs
-        // Perch'in kendi panelleri bağlamı asla değiştirmez.
-        ignored.insert(Bundle.main.bundleIdentifier ?? "com.hamzacakmak.perch")
-        ignored.insert("com.hamzacakmak.perch")
+        // Edgelark'ın kendi panelleri bağlamı asla değiştirmez.
+        ignored.insert(Bundle.main.bundleIdentifier ?? "com.hamzacakmak.edgelark")
+        ignored.insert("com.hamzacakmak.edgelark")
         self.ignoredBundleIDs = ignored
     }
 
@@ -113,7 +113,7 @@ public final class ContextEngine {
 
         watcher.start()
         startGitRefreshLoop()
-        PerchLog.context.info("Bağlam motoru başladı")
+        EdgelarkLog.context.info("Context engine started")
     }
 
     /// Motoru durdurur.
@@ -161,7 +161,7 @@ public final class ContextEngine {
     }
 
     private func schedule(_ snapshot: FrontmostSnapshot) {
-        // Perch'in kendi pencereleri bağlamı değiştirmez.
+        // Edgelark'ın kendi pencereleri bağlamı değiştirmez.
         if let bundleID = snapshot.bundleID, ignoredBundleIDs.contains(bundleID) { return }
 
         let hint = WindowTitleParser.parse(title: snapshot.windowTitle, bundleID: snapshot.bundleID)
@@ -283,10 +283,10 @@ public final class ContextEngine {
         current = context
 
         if let source {
-            PerchLog.context.info(
+            EdgelarkLog.context.info(
                 """
-                Bağlam: \(context.frontmostAppName ?? "?", privacy: .public) \
-                → \(context.project?.name ?? "proje yok", privacy: .public) \
+                Context: \(context.frontmostAppName ?? "?", privacy: .public) \
+                → \(context.project?.name ?? "no project", privacy: .public) \
                 (\(source.rawValue, privacy: .public))
                 """
             )

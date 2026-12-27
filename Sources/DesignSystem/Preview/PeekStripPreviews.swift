@@ -14,7 +14,7 @@ private struct PeekStripGallery: View {
     }
 }
 
-#Preview("PeekStrip — dört kenar") {
+#Preview("PeekStrip — four edges") {
     PeekStripGallery()
 }
 

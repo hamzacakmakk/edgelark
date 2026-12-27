@@ -1,4 +1,4 @@
-# Perch — Ürün ve Uygulama Planı
+# Edgelark — Ürün ve Uygulama Planı
 
 Son güncelleme: 2026-09-21
 
@@ -9,7 +9,7 @@ Son güncelleme: 2026-09-21
 Piyasada parçalar tek tek var: Codenotch (AI limit), Raycast (launcher), Dropover
 (shelf), NotchNook (notch), Bartender. Hepsi birbirinden bağımsız.
 
-Perch'in tek farkı:
+Edgelark'ın tek farkı:
 
 > **Bağlam motoru.** Uygulama hangi projede olduğunu bilir ve ekranın *tüm kenarları*
 > o projeye göre yeniden şekillenir.
@@ -115,7 +115,7 @@ aksiyonlarına scoped.
 ## 4. Teknik mimari
 
 ```
-perch/
+edgelark/
 ├── project.yml                  # XcodeGen — .xcodeproj repoda yok
 ├── Makefile                     # gen / build / run / sign / release
 ├── Sources/
@@ -143,7 +143,7 @@ perch/
 ### Module protokolü
 
 Ekosistemi mümkün kılan sözleşme. v3'te üçüncü parti eklenti sistemine dönüşür —
-Codenotch'ta provider'lar hardcoded, Perch baştan açık tasarlanıyor.
+Codenotch'ta provider'lar hardcoded, Edgelark baştan açık tasarlanıyor.
 
 ```swift
 protocol WorkspaceModule: AnyObject {
@@ -214,9 +214,9 @@ Fazlar paralel subagent'larla sürülür; her faz bağımsız klasörlere bölü
 
 **Mac App Store'da abonelik satılamıyor — teknik sebep, tercih değil.**
 
-MAS zorunlu sandbox ister. Perch'in çekirdeği sandbox'ta çalışmaz:
+MAS zorunlu sandbox ister. Edgelark'ın çekirdeği sandbox'ta çalışmaz:
 
-| Perch'in ihtiyacı | Sandbox'ta durumu |
+| Edgelark'ın ihtiyacı | Sandbox'ta durumu |
 |---|---|
 | Accessibility API (başka uygulamaların pencere başlığını okumak) | Yasak — Context Engine tamamen ölür |
 | Global mouse tracking / CGEvent tap | Yasak — Kenar Sistemi'nin tamamı ölür |
@@ -237,7 +237,7 @@ Marj karşılaştırması: MAS %15-30 kesinti · Polar/LS %4-5 kesinti.
 Fiyat: Free (Agent HUD + Notes) / Pro 8 USD ay · 69 USD lifetime.
 
 **Sonra değerlendirilecek:** Setapp (aylık sabit gelir, kurulu kullanıcı tabanı) ve
-MAS'ta yalnız Notes + Shelf içeren kısıtlı "Perch Lite" (huni üstü). İkisi de 1.0'dan
+MAS'ta yalnız Notes + Shelf içeren kısıtlı "Edgelark Lite" (huni üstü). İkisi de 1.0'dan
 sonra.
 
 Lansman: Product Hunt + HN "Show HN" + X'te build-in-public.
@@ -260,7 +260,7 @@ Lansman: Product Hunt + HN "Show HN" + X'te build-in-public.
 
 | Karar | Seçim | Gerekçe |
 |---|---|---|
-| İsim | **Perch** | Araçların ekran kenarına tünediği yer |
+| İsim | **Edgelark** | edge + lark: ekran kenarına konan ötücü kuş; ilk ad "Perch" başka bir uygulamayla çakıştı |
 | Minimum macOS | **15+**, 26'da tam Liquid Glass | Pazarın ~%90'ı, iki görsel yol maliyeti kabul edilebilir |
 | İlk omurga modülü | **Context Engine + Notlar** | Ürünün tek gerçek farkı; önce bu kanıtlanmalı |
 | Dağıtım | Developer ID, doğrudan | MAS sandbox Accessibility/Automation'a izin vermiyor |

@@ -1,4 +1,4 @@
-# Perch — Sürüm çıkarma
+# Edgelark — Sürüm çıkarma
 
 Sıfırdan ilk sürüme kadar her adım, komutuyla. Bir kez yapılanlar (§1–§4) ve her
 sürümde tekrarlananlar (§5) ayrılmıştır.
@@ -10,9 +10,9 @@ Releases). Güncellemeler **Sparkle** ile, EdDSA imzalı appcast **GitHub Pages*
 ```
 make release
   └─ Scripts/release.sh
-       ├─ build-release.sh   xcodegen → archive (Release) → export (developer-id) → dist/Perch.app
+       ├─ build-release.sh   xcodegen → archive (Release) → export (developer-id) → dist/Edgelark.app
        ├─ notarize.sh        notarytool submit --wait → stapler staple
-       ├─ make-dmg.sh        hdiutil (Perch.app + Applications) → codesign → notarize
+       ├─ make-dmg.sh        hdiutil (Edgelark.app + Applications) → codesign → notarize
        ├─ make-appcast.sh    generate_appcast (EdDSA, keychain) → docs/appcast.xml
        └─ git commit + git tag v<sürüm>     (push etmez)
 ```
@@ -58,7 +58,7 @@ DRY_RUN=1 make release
 2. Profili keychain'e kaydet:
 
    ```sh
-   xcrun notarytool store-credentials "perch-notary" \
+   xcrun notarytool store-credentials "edgelark-notary" \
      --apple-id "APPLE_ID_EPOSTANIZ" \
      --team-id "$DEVELOPMENT_TEAM" \
      --password "xxxx-xxxx-xxxx-xxxx"
@@ -67,10 +67,10 @@ DRY_RUN=1 make release
 3. Doğrula (boş liste dönmesi normaldir):
 
    ```sh
-   xcrun notarytool history --keychain-profile "perch-notary"
+   xcrun notarytool history --keychain-profile "edgelark-notary"
    ```
 
-Betikler profili `NOTARY_PROFILE` ortam değişkeninden okur; varsayılan `perch-notary`.
+Betikler profili `NOTARY_PROFILE` ortam değişkeninden okur; varsayılan `edgelark-notary`.
 
 ## 3. Sparkle EdDSA anahtarı ve `SUPublicEDKey` (bir kez)
 
@@ -101,26 +101,22 @@ sürümler yeni güncellemeleri kabul etmez — yedekle.
 3. Özel anahtarı yedekle (şifreli bir yere; repoya asla):
 
    ```sh
-   build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys -x ~/Desktop/perch-sparkle-private.key
+   build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys -x ~/Desktop/edgelark-sparkle-private.key
    ```
 
-   Başka Mac'e taşımak için: `generate_keys -f perch-sparkle-private.key`.
+   Başka Mac'e taşımak için: `generate_keys -f edgelark-sparkle-private.key`.
 
-## 4. Appcast yayını — public `perch-site` deposu (kuruldu)
+## 4. Appcast yayını — public `edgelark-site` deposu (kuruldu)
 
-Uygulama deposu private; ücretsiz hesapta private repoda GitHub Pages çalışmaz.
-Bu yüzden appcast ve landing page ayrı, public bir depoda:
-`github.com/hamzacakmakk/perch-site` → `https://hamzacakmakk.github.io/perch-site/`.
+Appcast ve landing page ayrı bir depoda:
+`github.com/hamzacakmakk/edgelark-site` → `https://hamzacakmakk.github.io/edgelark-site/`.
 
-- `make appcast` çıktıyı otomatik `../perch-site/appcast.xml`'e kopyalar
-  (`PERCH_SITE_DIR` ile yol değiştirilebilir).
-- Yayınlamak için: `cd ../perch-site && git add appcast.xml && git commit -m "appcast vX" && git push`
-- Doğrulama: `curl -sI https://hamzacakmakk.github.io/perch-site/appcast.xml | head -1` → `HTTP/2 200`
+- `make appcast` çıktıyı otomatik `../edgelark-site/appcast.xml`'e kopyalar
+  (`EDGELARK_SITE_DIR` ile yol değiştirilebilir).
+- Yayınlamak için: `cd ../edgelark-site && git add appcast.xml && git commit -m "appcast vX" && git push`
+- Doğrulama: `curl -sI https://hamzacakmakk.github.io/edgelark-site/appcast.xml | head -1` → `HTTP/2 200`
 
-DMG'ler uygulama deposunun GitHub Releases'ında durur; private repoda release
-asset'leri **herkese açık indirilemez**. İlk beta'da DMG'yi de `perch-site`'a
-(veya Cloudflare R2 gibi bir depoya) koy ve `make-appcast.sh --download-url-prefix`'i
-ona göre ayarla.
+DMG'ler uygulama deposunun GitHub Releases'ında durur.
 
 ## 5. Sürüm çıkarma (her sürümde)
 
@@ -142,8 +138,8 @@ ona göre ayarla.
 
    ```sh
    git push origin main --follow-tags
-   gh release create v0.2.0 dist/Perch-0.2.0.dmg --title "Perch 0.2.0" --notes-file <(…)
-   curl -s https://hamzacakmakk.github.io/perch-site/appcast.xml | head -20
+   gh release create v0.2.0 dist/Edgelark-0.2.0.dmg --title "Edgelark 0.2.0" --notes-file <(…)
+   curl -s https://hamzacakmakk.github.io/edgelark-site/appcast.xml | head -20
    ```
 
 5. Eski sürümde menü çubuğu → **Güncellemeleri Denetle…** ile uçtan uca doğrula.
@@ -151,7 +147,7 @@ ona göre ayarla.
 ### Parça parça
 
 ```sh
-make build-release    # yalnız dist/Perch.app
+make build-release    # yalnız dist/Edgelark.app
 make notarize         # yalnız .app notarize + staple
 make dmg              # DMG + imza + notarize
 make appcast          # docs/appcast.xml
@@ -163,8 +159,8 @@ make appcast          # docs/appcast.xml
 |---|---|---|
 | `DEVELOPMENT_TEAM` | — (zorunlu) | Apple Team ID |
 | `SIGNING_IDENTITY` | `Developer ID Application` | codesign kimliği |
-| `NOTARY_PROFILE` | `perch-notary` | notarytool keychain profili |
-| `DOWNLOAD_URL_PREFIX` | `https://github.com/hamzacakmakk/perch/releases/download/v<sürüm>/` | DMG'nin indirileceği kök |
+| `NOTARY_PROFILE` | `edgelark-notary` | notarytool keychain profili |
+| `DOWNLOAD_URL_PREFIX` | `https://github.com/hamzacakmakk/edgelark/releases/download/v<sürüm>/` | DMG'nin indirileceği kök |
 | `SPARKLE_BIN` | otomatik | `generate_appcast`'ın klasörü |
 | `SKIP_NOTARIZE` | `0` | `make-dmg.sh` için; yalnız yerel deneme |
 | `ALLOW_DIRTY` | `0` | kirli ağaçla `release.sh` |
@@ -176,7 +172,7 @@ make appcast          # docs/appcast.xml
   sertifika yanlış keychain'de. `security unlock-keychain login.keychain-db`.
 - **Notarization `Invalid`** — betik `notarytool log` çıktısını gösterir. En sık:
   hardened runtime kapalı, timestamp yok, entitlements eksik. `build-release.sh`
-  bunların hepsini ayarlar; `codesign -dvv --entitlements :- dist/Perch.app` ile bak.
+  bunların hepsini ayarlar; `codesign -dvv --entitlements :- dist/Edgelark.app` ile bak.
 - **Sparkle "update is improperly signed"** — `SUPublicEDKey` ile keychain'deki özel
   anahtar eşleşmiyor. `generate_keys -p` açık anahtarı yazdırır; plist ile karşılaştır.
 - **Appcast'te sürüm görünmüyor** — `docs/appcast.xml` push edildi mi, Pages `docs/`
@@ -186,10 +182,10 @@ make appcast          # docs/appcast.xml
 
 ## 6. Polar lisansı (satış açıldığında)
 
-1. [polar.sh](https://polar.sh) → organizasyon → ürün "Perch Pro" → **Benefits →
+1. [polar.sh](https://polar.sh) → organizasyon → ürün "Edgelark Pro" → **Benefits →
    License Keys** (aktivasyon limiti: 3, süre: abonelik için otomatik).
 2. **Settings → General → Organization ID**'yi `Sources/App/Info.plist` →
-   `PerchPolarOrganizationID`'ye yaz. Boşken lisans sistemi tamamen kapalıdır.
+   `EdgelarkPolarOrganizationID`'ye yaz. Boşken lisans sistemi tamamen kapalıdır.
 3. Doğrulama ucu kimlik gerektirmez: `POST /v1/customer-portal/license-keys/validate`.
    Ağ katmanı `Sources/Licensing/PolarLicenseClient.swift`, testler
    `Tests/LicensingTests.swift`.

@@ -16,7 +16,7 @@ public struct EdgesSettingsView: View {
         VStack(spacing: 0) {
             VStack(spacing: Metrics.grid) {
                 ZoneMapView(model: model, style: .full)
-                Text(String(localized: "Slota tıklayıp modül seçin; sürükleyerek yer değiştirin."))
+                Text(String(localized: "Click a slot to pick a module; drag to move it."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -38,15 +38,15 @@ public struct EdgesSettingsView: View {
                     }
                 }
                 LabeledContent {
-                    Button(String(localized: "Sıfırla…")) {
+                    Button(String(localized: "Reset…")) {
                         model.resetLayout()
                     }
                 } label: {
-                    Text(String(localized: "Varsayılan yerleşim"))
-                    Text(String(localized: "Her modül tercih ettiği kenara döner."))
+                    Text(String(localized: "Default layout"))
+                    Text(String(localized: "Every module returns to its preferred edge."))
                 }
             } header: {
-                Text(String(localized: "Yerleşim"))
+                Text(String(localized: "Layout"))
             }
         }
         .formStyle(.grouped)
@@ -54,7 +54,7 @@ public struct EdgesSettingsView: View {
 
     private func location(of module: ModuleDescriptor) -> String {
         guard let zone = model.zone(for: module.id) else {
-            return String(localized: "Yerleşmemiş")
+            return String(localized: "Not placed")
         }
         return zone.localizedTitle
     }
@@ -63,7 +63,7 @@ public struct EdgesSettingsView: View {
 // MARK: - Önizleme
 
 #if DEBUG
-#Preview("Kenarlar") {
+#Preview("Edges") {
     EdgesSettingsView(model: .preview)
         .frame(width: 520, height: 480)
 }

@@ -8,7 +8,7 @@ import SwiftUI
 /// Üç durum:
 /// - **Parça var**: kapak + başlık/sanatçı + ilerleme (sürüklenerek seek) + ⏮ ⏯ ⏭;
 ///   alt çubukta ses kaydırıcısı.
-/// - **İzin reddedilmiş**: "Perch'in Spotify'ı kontrol etmesine izin ver" + Sistem
+/// - **İzin reddedilmiş**: "Edgelark'ın Spotify'ı kontrol etmesine izin ver" + Sistem
 ///   Ayarları düğmesi.
 /// - **Oynatıcı yok**: "Spotify veya Müzik çalmıyor" + iki açma düğmesi.
 ///
@@ -66,7 +66,7 @@ public struct NowPlayingPanel: View {
         } else {
             Image(systemName: module.symbolName)
                 .symbolRenderingMode(.hierarchical)
-                .font(.perchPanelTitle)
+                .font(.edgelarkPanelTitle)
                 .foregroundStyle(.secondary)
         }
     }
@@ -98,12 +98,12 @@ private struct TrackSection: View {
 
                 VStack(alignment: .leading, spacing: Metrics.grid / 4) {
                     Text(snapshot.title)
-                        .font(.perchRowTitle.weight(.semibold))
+                        .font(.edgelarkRowTitle.weight(.semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Text(snapshot.artist.isEmpty ? snapshot.album : snapshot.artist)
-                        .font(.perchCaption)
+                        .font(.edgelarkCaption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -127,7 +127,7 @@ private struct TrackSection: View {
     private var progress: some View {
         HStack(spacing: Metrics.grid / 2) {
             Text(NowPlayingFormatting.time(currentPosition))
-                .font(.perchMono)
+                .font(.edgelarkMono)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .accessibilityHidden(true)
@@ -146,13 +146,13 @@ private struct TrackSection: View {
                 }
             )
             .controlSize(.mini)
-            .accessibilityLabel("İlerleme")
+            .accessibilityLabel("Progress")
             .accessibilityValue(
                 NowPlayingFormatting.progressAccessibilityValue(position: currentPosition, duration: snapshot.duration)
             )
 
             Text(NowPlayingFormatting.time(snapshot.duration))
-                .font(.perchMono)
+                .font(.edgelarkMono)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .accessibilityHidden(true)
@@ -181,8 +181,8 @@ private struct TrackSection: View {
                     .font(.title3)
             }
             .keyboardShortcut(.leftArrow, modifiers: [])
-            .help("Önceki parça (←)")
-            .accessibilityLabel("Önceki parça")
+            .help("Previous track (←)")
+            .accessibilityLabel("Previous track")
 
             Button {
                 module.coordinator.playPause()
@@ -192,8 +192,8 @@ private struct TrackSection: View {
                     .contentTransition(.symbolEffect(.replace))
             }
             .keyboardShortcut(.space, modifiers: [])
-            .help(snapshot.isPlaying ? "Duraklat (Boşluk)" : "Oynat (Boşluk)")
-            .accessibilityLabel(snapshot.isPlaying ? "Duraklat" : "Oynat")
+            .help(snapshot.isPlaying ? String(localized: "Pause (Space)") : String(localized: "Play (Space)"))
+            .accessibilityLabel(snapshot.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
 
             Button {
                 module.coordinator.next()
@@ -202,8 +202,8 @@ private struct TrackSection: View {
                     .font(.title3)
             }
             .keyboardShortcut(.rightArrow, modifiers: [])
-            .help("Sonraki parça (→)")
-            .accessibilityLabel("Sonraki parça")
+            .help("Next track (→)")
+            .accessibilityLabel("Next track")
         }
         .buttonStyle(.borderless)
         .symbolRenderingMode(.hierarchical)
@@ -231,8 +231,8 @@ private struct VolumeRow: View {
                 .accessibilityHidden(true)
             Slider(value: volumeBinding, in: 0 ... 100)
                 .controlSize(.small)
-                .accessibilityLabel("Ses")
-                .accessibilityValue("Yüzde \(volume)")
+                .accessibilityLabel("Volume")
+                .accessibilityValue("\(volume) percent")
         }
         .frame(maxWidth: .infinity)
     }
@@ -261,17 +261,17 @@ private struct PermissionSection: View {
     let player: MediaPlayerID
 
     var body: some View {
-        PerchEmptyState(
-            String(localized: "\(player.displayName) için izin gerekiyor"),
+        EdgelarkEmptyState(
+            String(localized: "\(player.displayName) needs permission"),
             symbol: "lock.shield",
-            description: String(localized: "Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon altında Perch için \(player.displayName) seçeneğini aç."),
+            description: String(localized: "Turn on \(player.displayName) for Edgelark in System Settings › Privacy & Security › Automation."),
             // İzin yokken oynatıcıya tek bir komut bile gitmiyor; "izliyor" demek yalan olurdu.
-            status: PerchEmptyStateStatus(String(localized: "İzin olmadan okunamıyor"), isLive: false)
+            status: EdgelarkEmptyStateStatus(String(localized: "Can't read without permission"), isLive: false)
         ) {
-            Button("Sistem Ayarları'nı aç") {
+            Button("Open System Settings") {
                 MediaCoordinator.openAutomationSettings()
             }
-            .accessibilityLabel("Sistem Ayarları'nda Otomasyon iznini aç")
+            .accessibilityLabel("Open Automation permission in System Settings")
         }
     }
 }
@@ -294,45 +294,45 @@ nonisolated public enum NowPlayingEmptyState {
         installedPlayers: [MediaPlayerID],
         isWatching: Bool,
         lastError: MediaPlayerError? = nil
-    ) -> PerchEmptyStateContent {
+    ) -> EdgelarkEmptyStateContent {
         // Yoklama yalnız panel açıkken sıklaşır; "izliyor" iddiası oraya dayanır.
         let watching = isWatching
-            ? PerchEmptyStateStatus(String(localized: "Oynatıcıları izliyor"), isLive: true)
-            : PerchEmptyStateStatus(String(localized: "Oynatıcı izlenmiyor"), isLive: false)
+            ? EdgelarkEmptyStateStatus(String(localized: "Watching players"), isLive: true)
+            : EdgelarkEmptyStateStatus(String(localized: "Not watching players"), isLive: false)
 
         guard !installedPlayers.isEmpty else {
-            return PerchEmptyStateContent(
-                title: String(localized: "Spotify ya da Müzik kurulu değil"),
+            return EdgelarkEmptyStateContent(
+                title: String(localized: "Neither Spotify nor Music is installed"),
                 symbol: "music.note",
-                description: String(localized: "İkisinden biri kurulunca çalan parça ve kontroller burada olur.")
+                description: String(localized: "Install either one and the current track and controls live here.")
             )
         }
 
         guard let running = runningPlayers.first else {
             // Yön bildiren söz yok: panel hangi kenarda durursa eylem çubuğu da
             // oraya göre yer değiştiriyor, "aşağıdaki düğme" her zaman doğru olmaz.
-            let names = installedPlayers.map(\.displayName).joined(separator: " ya da ")
-            return PerchEmptyStateContent(
-                title: String(localized: "Oynatıcı açık değil"),
+            let names = installedPlayers.map(\.displayName).joined(separator: String(localized: " or "))
+            return EdgelarkEmptyStateContent(
+                title: String(localized: "No player is open"),
                 symbol: "music.note",
-                description: String(localized: "\(names) aç ve bir şey çal; parça, süre ve kontroller buraya gelir."),
+                description: String(localized: "Open \(names) and play something; the track, time and controls appear here."),
                 status: watching
             )
         }
 
         if lastError == .timeout {
-            return PerchEmptyStateContent(
-                title: String(localized: "\(running.displayName) yanıt vermiyor"),
+            return EdgelarkEmptyStateContent(
+                title: String(localized: "\(running.displayName) isn't responding"),
                 symbol: "music.note",
-                description: String(localized: "Uygulama komutlara geç dönüyor. Yoklama sürüyor; yanıt verince parça burada görünür."),
+                description: String(localized: "The app is slow to answer. Still checking; the track appears here once it responds."),
                 status: watching
             )
         }
 
-        return PerchEmptyStateContent(
-            title: String(localized: "\(running.displayName) açık, parça yok"),
+        return EdgelarkEmptyStateContent(
+            title: String(localized: "\(running.displayName) is open, no track"),
             symbol: "music.note",
-            description: String(localized: "Bir parça çalmaya başla; başlık, ilerleme ve kontroller buraya düşer."),
+            description: String(localized: "Start a track; its title, progress and controls land here."),
             status: watching
         )
     }
@@ -343,7 +343,7 @@ private struct EmptySection: View {
     let module: NowPlayingModule
 
     var body: some View {
-        PerchEmptyState(NowPlayingEmptyState.content(
+        EdgelarkEmptyState(NowPlayingEmptyState.content(
             runningPlayers: module.coordinator.runningPlayers,
             installedPlayers: module.installedPlayers,
             isWatching: module.isWatching,
@@ -362,12 +362,12 @@ private struct OpenPlayerButtons: View {
                 MediaCoordinator.openPlayer(player)
             } label: {
                 Label {
-                    Text("\(player.displayName) aç")
+                    Text("Open \(player.displayName)")
                 } icon: {
                     PlayerIconView(player: player, size: Metrics.grid * 2)
                 }
             }
-            .accessibilityLabel("\(player.displayName) uygulamasını aç")
+            .accessibilityLabel("Open the \(player.displayName) app")
         }
     }
 }
@@ -380,14 +380,14 @@ private struct PresetRow: View {
     let play: () -> Void
 
     var body: some View {
-        PerchRow("Bu projede", symbol: "pin", subtitle: preset.displayLine) {
+        EdgelarkRow(String(localized: "In this project"), symbol: "pin", subtitle: preset.displayLine) {
             Button(action: play) {
                 Image(systemName: "play.fill")
                     .symbolRenderingMode(.hierarchical)
             }
             .buttonStyle(.borderless)
-            .help("Bu projenin parçasını \(preset.playerID.displayName) ile çal")
-            .accessibilityLabel("Bu projenin parçasını çal: \(preset.displayLine)")
+            .help("Play this project's track in \(preset.playerID.displayName)")
+            .accessibilityLabel("Play this project's track: \(preset.displayLine)")
         }
     }
 }

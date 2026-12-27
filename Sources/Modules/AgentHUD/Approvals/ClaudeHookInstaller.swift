@@ -1,14 +1,14 @@
 import Foundation
 
-/// Claude Code'a Perch'in izin kancasını kurar ve kaldırır.
+/// Claude Code'a Edgelark'ın izin kancasını kurar ve kaldırır.
 ///
 /// İki dosyaya dokunur, ikisi de kullanıcının açık isteğiyle (Ayarlar'daki anahtar):
-/// - `~/.claude/hooks/perch-permission.sh` — isteği Perch'in soketine iletir.
+/// - `~/.claude/hooks/edgelark-permission.sh` — isteği Edgelark'ın soketine iletir.
 /// - `~/.claude/settings.json` — `hooks.PermissionRequest` altına tek bir girdi.
 ///   Kullanıcının diğer ayarları ve kancaları olduğu gibi kalır; ilk kurulumda
-///   dosyanın bir kopyası `settings.json.perch-yedek` olarak saklanır.
+///   dosyanın bir kopyası `settings.json.edgelark-backup` olarak saklanır.
 ///
-/// Betik, Perch kapalıysa ya da soket yoksa hiçbir şey yazmadan çıkar; Claude
+/// Betik, Edgelark kapalıysa ya da soket yoksa hiçbir şey yazmadan çıkar; Claude
 /// Code o zaman kendi sorusunu terminalde sorar. Kurulu kalması zararsızdır.
 @MainActor
 public final class ClaudeHookInstaller {
@@ -18,7 +18,7 @@ public final class ClaudeHookInstaller {
     public static let shared = ClaudeHookInstaller()
 
     /// Kanca betiğinin adı; ayarlardaki girdiyi tanımak için de kullanılır.
-    nonisolated static let scriptName = "perch-permission.sh"
+    nonisolated static let scriptName = "edgelark-permission.sh"
     /// Kancanın en uzun bekleme süresi (sn). Süre dolarsa terminal sorar.
     nonisolated static let timeoutSeconds = 600
 
@@ -27,7 +27,7 @@ public final class ClaudeHookInstaller {
     private let fileManager = FileManager.default
 
     public init(
-        claudeDirectory: URL = PerchPaths.home.appendingPathComponent(".claude", isDirectory: true),
+        claudeDirectory: URL = EdgelarkPaths.home.appendingPathComponent(".claude", isDirectory: true),
         socketURL: URL = ApprovalServer.socketURL
     ) {
         self.claudeDirectory = claudeDirectory
@@ -36,7 +36,7 @@ public final class ClaudeHookInstaller {
 
     var settingsURL: URL { claudeDirectory.appendingPathComponent("settings.json") }
     var scriptURL: URL { claudeDirectory.appendingPathComponent("hooks", isDirectory: true).appendingPathComponent(Self.scriptName) }
-    private var backupURL: URL { claudeDirectory.appendingPathComponent("settings.json.perch-yedek") }
+    private var backupURL: URL { claudeDirectory.appendingPathComponent("settings.json.edgelark-backup") }
 
     /// Claude Code kurulu görünüyor mu (`~/.claude` var mı)?
     public var isClaudeCodePresent: Bool {
@@ -71,7 +71,7 @@ public final class ClaudeHookInstaller {
               let data = try? Data(contentsOf: settingsURL), !data.isEmpty,
               let settings = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         else { return false }
-        return containsPerchHook(settings)
+        return containsEdgelarkHook(settings)
     }
 
     // MARK: Kur / kaldır
@@ -85,19 +85,19 @@ public final class ClaudeHookInstaller {
         if fileManager.fileExists(atPath: settingsURL.path), !fileManager.fileExists(atPath: backupURL.path) {
             try fileManager.copyItem(at: settingsURL, to: backupURL)
         }
-        try writeSettings(Self.addingPerchHook(to: settings, command: Self.command(for: scriptURL)))
-        PerchLog.ui.info("Claude Code izin kancası kuruldu")
+        try writeSettings(Self.addingEdgelarkHook(to: settings, command: Self.command(for: scriptURL)))
+        EdgelarkLog.ui.info("Claude Code permission hook installed")
     }
 
     public func uninstall() throws {
         if fileManager.fileExists(atPath: settingsURL.path) {
             let settings = try readSettings()
-            if Self.containsPerchHook(settings) {
-                try writeSettings(Self.removingPerchHook(from: settings))
+            if Self.containsEdgelarkHook(settings) {
+                try writeSettings(Self.removingEdgelarkHook(from: settings))
             }
         }
         try? fileManager.removeItem(at: scriptURL)
-        PerchLog.ui.info("Claude Code izin kancası kaldırıldı")
+        EdgelarkLog.ui.info("Claude Code permission hook removed")
     }
 
     // MARK: Dosya
@@ -122,7 +122,7 @@ public final class ClaudeHookInstaller {
         case unreadableSettings
 
         public var errorDescription: String? {
-            "~/.claude/settings.json okunamadı (geçerli JSON değil). Dosyaya dokunulmadı."
+            String(localized: "Couldn't read ~/.claude/settings.json (not valid JSON). The file was left untouched.")
         }
     }
 
@@ -132,14 +132,14 @@ public final class ClaudeHookInstaller {
     nonisolated static func script(socketPath: String) -> String {
         """
         #!/bin/sh
-        # Perch: Claude Code'un izin sorusunu Perch'in paneline iletir.
-        # Perch kapalıysa hiçbir şey yazmaz; Claude Code soruyu terminalde sorar.
-        # Kaldırmak için: Perch › Ayarlar › Modüller › Agent'lar.
+        # Edgelark: forwards Claude Code's permission prompt to the Edgelark panel.
+        # Prints nothing if Edgelark isn't running; Claude Code then asks in the terminal.
+        # To remove: Edgelark › Settings › Modules › Agents.
         SOCK='\(socketPath.replacingOccurrences(of: "'", with: "'\\''"))'
         [ -S "$SOCK" ] || exit 0
         /usr/bin/curl -s --unix-socket "$SOCK" --max-time \(timeoutSeconds - 10) \\
           -H 'Content-Type: application/json' --data-binary @- \\
-          http://perch/v1/permission || true
+          http://edgelark/v1/permission || true
         exit 0
 
         """
@@ -150,13 +150,13 @@ public final class ClaudeHookInstaller {
         "\"\(script.path)\""
     }
 
-    nonisolated static func containsPerchHook(_ settings: [String: Any]) -> Bool {
+    nonisolated static func containsEdgelarkHook(_ settings: [String: Any]) -> Bool {
         let groups = (settings["hooks"] as? [String: Any])?["PermissionRequest"] as? [[String: Any]] ?? []
-        return groups.contains(where: isPerchGroup)
+        return groups.contains(where: isEdgelarkGroup)
     }
 
-    nonisolated static func addingPerchHook(to settings: [String: Any], command: String) -> [String: Any] {
-        var settings = removingPerchHook(from: settings)
+    nonisolated static func addingEdgelarkHook(to settings: [String: Any], command: String) -> [String: Any] {
+        var settings = removingEdgelarkHook(from: settings)
         var hooks = settings["hooks"] as? [String: Any] ?? [:]
         var groups = hooks["PermissionRequest"] as? [[String: Any]] ?? []
         groups.append([
@@ -168,11 +168,11 @@ public final class ClaudeHookInstaller {
         return settings
     }
 
-    nonisolated static func removingPerchHook(from settings: [String: Any]) -> [String: Any] {
+    nonisolated static func removingEdgelarkHook(from settings: [String: Any]) -> [String: Any] {
         var settings = settings
         guard var hooks = settings["hooks"] as? [String: Any],
               let groups = hooks["PermissionRequest"] as? [[String: Any]] else { return settings }
-        let remaining = groups.filter { !isPerchGroup($0) }
+        let remaining = groups.filter { !isEdgelarkGroup($0) }
         if remaining.isEmpty {
             hooks["PermissionRequest"] = nil
         } else {
@@ -182,7 +182,7 @@ public final class ClaudeHookInstaller {
         return settings
     }
 
-    private nonisolated static func isPerchGroup(_ group: [String: Any]) -> Bool {
+    private nonisolated static func isEdgelarkGroup(_ group: [String: Any]) -> Bool {
         let entries = group["hooks"] as? [[String: Any]] ?? []
         return entries.contains { ($0["command"] as? String)?.contains(scriptName) == true }
     }

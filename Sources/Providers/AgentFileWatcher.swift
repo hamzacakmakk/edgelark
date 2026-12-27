@@ -2,7 +2,7 @@ import Foundation
 
 /// FSEvents geri çağrısı. C fonksiyon işaretçisine dönüşebilmesi için hem
 /// yakalamasız hem `nonisolated` olmak zorundadır.
-private nonisolated func perchFSEventsCallback(
+private nonisolated func edgelarkFSEventsCallback(
     _ stream: ConstFSEventStreamRef,
     _ info: UnsafeMutableRawPointer?,
     _ eventCount: Int,
@@ -37,10 +37,10 @@ nonisolated public final class AgentFileWatcher: @unchecked Sendable {
     private let maxWait: TimeInterval
     private let recheckInterval: TimeInterval
     private let handler: @Sendable ([String]) -> Void
-    private let queue = DispatchQueue(label: "com.hamzacakmak.perch.fsevents", qos: .utility)
+    private let queue = DispatchQueue(label: "com.hamzacakmak.edgelark.fsevents", qos: .utility)
     /// Eksik dizin yoklaması ayrı kuyrukta: akış, kendi geri çağrı kuyruğundan
     /// durdurulmasın.
-    private let recheckQueue = DispatchQueue(label: "com.hamzacakmak.perch.fsevents.recheck", qos: .utility)
+    private let recheckQueue = DispatchQueue(label: "com.hamzacakmak.edgelark.fsevents.recheck", qos: .utility)
     private let lock = NSLock()
     private var stream: FSEventStreamRef?
     private var watched: [String] = []
@@ -118,14 +118,14 @@ nonisolated public final class AgentFileWatcher: @unchecked Sendable {
         )
         guard let created = FSEventStreamCreate(
             kCFAllocatorDefault,
-            perchFSEventsCallback,
+            edgelarkFSEventsCallback,
             &context,
             paths as CFArray,
             FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
             debounce,
             flags
         ) else {
-            Task { @MainActor in PerchLog.provider.error("FSEvents akışı kurulamadı") }
+            Task { @MainActor in EdgelarkLog.provider.error("Couldn't create FSEvents stream") }
             return replaced
         }
         FSEventStreamSetDispatchQueue(created, queue)
@@ -133,7 +133,7 @@ nonisolated public final class AgentFileWatcher: @unchecked Sendable {
         stream = created
         let count = paths.count
         Task { @MainActor in
-            PerchLog.provider.debug("FSEvents izleme başladı: \(count, privacy: .public) dizin")
+            EdgelarkLog.provider.debug("FSEvents watching started: \(count, privacy: .public) directories")
         }
         return replaced
     }

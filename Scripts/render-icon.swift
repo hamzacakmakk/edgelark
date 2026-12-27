@@ -1,5 +1,5 @@
 #!/usr/bin/env swift
-// Perch marka işaretini kodla çizer: uygulama ikonu, menü çubuğu işareti, landing görselleri.
+// Edgelark marka işaretini kodla çizer: uygulama ikonu, menü çubuğu işareti, landing görselleri.
 //
 // İşaret: ikonu boydan boya kesen parlak bir kenar çizgisine tünemiş ötücü kuş.
 // Tüm geometri bu dosyada; hazır görsel yok.
@@ -147,15 +147,15 @@ func drawIcon(size: Int) -> CGImage {
                            startCenter: glowCenter, startRadius: 0, endCenter: glowCenter, endRadius: 420, options: [])
 
     // Kenarın altı: ekranın camı, aşağı doğru sönen hafif aydınlık.
-    let perchY: CGFloat = 700
+    let edgelarkY: CGFloat = 700
     ctx.drawLinearGradient(gradient([CGColor(gray: 1, alpha: 0.13), CGColor(gray: 1, alpha: 0)]),
-                           start: CGPoint(x: 512, y: perchY), end: CGPoint(x: 512, y: 924), options: [])
+                           start: CGPoint(x: 512, y: edgelarkY), end: CGPoint(x: 512, y: 924), options: [])
 
     // Tünek: ikonu boydan boya kesen parlak kenar çizgisi.
     let thickness: CGFloat = small ? 32 : 22
     ctx.saveGState()
     if !small { ctx.setShadow(offset: .zero, blur: 22, color: Palette.mark.cg(0.9)) }
-    ctx.addPath(capsule(CGRect(x: 60, y: perchY - thickness / 2, width: 904, height: thickness)))
+    ctx.addPath(capsule(CGRect(x: 60, y: edgelarkY - thickness / 2, width: 904, height: thickness)))
     ctx.setFillColor(Palette.mark.cg())
     ctx.fillPath()
     ctx.restoreGState()
@@ -170,7 +170,7 @@ func drawIcon(size: Int) -> CGImage {
     ctx.restoreGState()
 
     // Kuş.
-    let bird = CGRect(x: 262, y: 250, width: 500, height: perchY - 250)
+    let bird = CGRect(x: 262, y: 250, width: 500, height: edgelarkY - 250)
     ctx.beginTransparencyLayer(auxiliaryInfo: nil)
     ctx.saveGState()
     if !small {

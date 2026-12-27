@@ -23,7 +23,7 @@ public final class ApprovalServer {
 
     /// Soket yolu. Kanca betiği de aynı yolu kullanır.
     public nonisolated static var socketURL: URL {
-        PerchPaths.applicationSupport.appendingPathComponent("agent.sock")
+        EdgelarkPaths.applicationSupport.appendingPathComponent("agent.sock")
     }
 
     /// Yeniden kurma denemeleri arasındaki en uzun bekleme (sn).
@@ -89,10 +89,10 @@ public final class ApprovalServer {
         case .ready:
             isListening = true
             restartAttempt = 0
-            PerchLog.ui.info("İzin soketi dinleniyor")
+            EdgelarkLog.ui.info("Approval socket listening")
         case .failed(let reason):
             isListening = false
-            PerchLog.ui.error("İzin soketi düştü: \(reason, privacy: .public)")
+            EdgelarkLog.ui.error("Approval socket went down: \(reason, privacy: .public)")
             scheduleRestart()
         case .request(let payload, let id):
             deliver(payload, id: id)
@@ -112,7 +112,7 @@ public final class ApprovalServer {
             guard !Task.isCancelled, let self else { return }
             self.restartTask = nil
             guard self.wantsListening else { return }
-            PerchLog.ui.info("İzin soketi yeniden kuruluyor")
+            EdgelarkLog.ui.info("Rebuilding approval socket")
             self.socket.restart()
         }
     }
@@ -127,7 +127,7 @@ public final class ApprovalServer {
         restartTask = nil
         restartAttempt = 0
         isListening = false
-        PerchLog.ui.info("Uyanış: izin soketi yeniden kuruluyor")
+        EdgelarkLog.ui.info("Wake: rebuilding approval socket")
         socket.restart()
     }
 
@@ -176,7 +176,7 @@ nonisolated final class ApprovalSocket: @unchecked Sendable {
     var onEvent: (@Sendable (Event) -> Void)?
 
     private let socketURL: URL
-    private let queue = DispatchQueue(label: "com.hamzacakmak.perch.approvals", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "com.hamzacakmak.edgelark.approvals", qos: .userInitiated)
     // Aşağıdakilere yalnız `queue` üzerinden dokunulur.
     private var listener: NWListener?
     private var connections: [UUID: NWConnection] = [:]

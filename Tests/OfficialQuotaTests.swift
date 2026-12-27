@@ -1,6 +1,6 @@
 import CryptoKit
 import XCTest
-@testable import Perch
+@testable import Edgelark
 
 /// Resmî kota yolunun testleri: keychain **sahtesi**, `URLProtocol` ile taklit
 /// edilmiş ağ ve mağaza kadansı.
@@ -731,7 +731,7 @@ nonisolated final class OfficialQuotaTests: XCTestCase {
 
     private func makeTemporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("perch-quota-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("edgelark-quota-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         return url

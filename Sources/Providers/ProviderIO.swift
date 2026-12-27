@@ -158,7 +158,7 @@ nonisolated public enum ProviderIO {
 
     /// Bir yardımcı programı olağan kurulum yollarında ve `PATH` içinde arar.
     ///
-    /// Perch bir accessory uygulama olarak Finder'dan açıldığında kabuk `PATH`'i
+    /// Edgelark bir accessory uygulama olarak Finder'dan açıldığında kabuk `PATH`'i
     /// miras almaz; bu yüzden Homebrew yolları elle denenir.
     public static func locateExecutable(_ name: String) -> URL? {
         var candidates = [
@@ -291,7 +291,7 @@ nonisolated public enum ProviderIO {
         public var errorLine: String {
             String(decoding: standardError, as: UTF8.self)
                 .split(separator: "\n").first.map(String.init)?
-                .trimmingCharacters(in: .whitespaces) ?? "bilinmeyen hata"
+                .trimmingCharacters(in: .whitespaces) ?? "unknown error"
         }
     }
 
@@ -322,7 +322,7 @@ nonisolated public enum ProviderIO {
         } catch {
             // Kilitli olabilir — anlık kopya üzerinden oku.
             let copy = FileManager.default.temporaryDirectory
-                .appendingPathComponent("perch-\(UUID().uuidString).sqlite")
+                .appendingPathComponent("edgelark-\(UUID().uuidString).sqlite")
             defer { try? FileManager.default.removeItem(at: copy) }
             try FileManager.default.copyItem(at: url, to: copy)
             return try readKeyValueTableDirect(
@@ -346,7 +346,7 @@ nonisolated public enum ProviderIO {
         let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI
         guard sqlite3_open_v2(path, &handle, flags, nil) == SQLITE_OK, let database = handle else {
             if handle != nil { sqlite3_close(handle) }
-            throw ProviderError.schemaChanged("SQLite açılamadı")
+            throw ProviderError.schemaChanged(String(localized: "Couldn't open SQLite"))
         }
         defer { sqlite3_close(database) }
 
@@ -359,7 +359,7 @@ nonisolated public enum ProviderIO {
 
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK, let query = statement else {
-            throw ProviderError.schemaChanged("`\(table)` tablosu okunamadı")
+            throw ProviderError.schemaChanged(String(localized: "Couldn't read table `\(table)`"))
         }
         defer { sqlite3_finalize(query) }
 

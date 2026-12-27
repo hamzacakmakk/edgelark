@@ -17,12 +17,12 @@ nonisolated public enum SessionFormatting {
     /// Süreyi "42 sn" / "12 dk" / "2 sa 5 dk" biçiminde yazar.
     public static func duration(_ interval: TimeInterval) -> String {
         let seconds = Int(max(0, interval))
-        if seconds < 60 { return "\(seconds) sn" }
+        if seconds < 60 { return String(localized: "\(seconds) s") }
         let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes) dk" }
+        if minutes < 60 { return String(localized: "\(minutes) min") }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest == 0 ? "\(hours) sa" : "\(hours) sa \(rest) dk"
+        return rest == 0 ? String(localized: "\(hours) h") : String(localized: "\(hours) h \(rest) min")
     }
 
     /// VoiceOver için okunabilir süre: "25 dakika 4 saniye".
@@ -32,28 +32,28 @@ nonisolated public enum SessionFormatting {
         let minutes = (total % 3600) / 60
         let seconds = total % 60
         var parts: [String] = []
-        if hours > 0 { parts.append("\(hours) saat") }
-        if minutes > 0 || hours > 0 { parts.append("\(minutes) dakika") }
-        parts.append("\(seconds) saniye")
+        if hours > 0 { parts.append(String(localized: "\(hours) hours")) }
+        if minutes > 0 || hours > 0 { parts.append(String(localized: "\(minutes) minutes")) }
+        parts.append(String(localized: "\(seconds) seconds"))
         return parts.joined(separator: " ")
     }
 
     /// Süre seçicideki etiket: "25 dk", "90 dk", açık uçlu için "∞".
     public static func plannedLabel(_ minutes: Int?) -> String {
         guard let minutes, minutes > 0 else { return "∞" }
-        return "\(minutes) dk"
+        return String(localized: "\(minutes) min")
     }
 
     /// Bir oturumun "Notlara ekle" için markdown özeti.
     ///
     /// Başlık satırı + kısa maddeler. Zaman aralığı ve süre, commit ve agent sayısı;
     /// commit konuları varsa alt madde olarak listelenir. Not dosyası kullanıcıya ait
-    /// olduğu için biçim düz ve okunabilir tutulur, Perch'e özel işaret yoktur.
+    /// olduğu için biçim düz ve okunabilir tutulur, Edgelark'a özel işaret yoktur.
     public static func markdownSummary(
         for session: WorkSession,
         now: Date = .now,
         calendar: Calendar = .autoupdatingCurrent,
-        locale: Locale = Locale(identifier: "tr_TR")
+        locale: Locale = AppLocale.current
     ) -> String {
         let end = session.endedAt ?? now
         let formatter = DateFormatter()
@@ -66,22 +66,22 @@ nonisolated public enum SessionFormatting {
         let range = "\(formatter.string(from: session.startedAt))–\(formatter.string(from: end))"
 
         var lines: [String] = []
-        lines.append("## Oturum — \(day) \(range) · \(duration(session.elapsed(at: now)))")
+        lines.append(String(localized: "## Session — \(day) \(range) · \(duration(session.elapsed(at: now)))"))
         if let project = session.projectName, !project.isEmpty {
-            lines.append("- Proje: \(project)")
+            lines.append(String(localized: "- Project: \(project)"))
         }
         if let planned = session.plannedDuration {
-            lines.append("- Planlanan: \(duration(planned))")
+            lines.append(String(localized: "- Planned: \(duration(planned))"))
         }
-        lines.append("- Commit: \(session.commitCount)")
-        lines.append("- Biten agent: \(session.finishedAgentCount)")
+        lines.append(String(localized: "- Commits: \(session.commitCount)"))
+        lines.append(String(localized: "- Finished agents: \(session.finishedAgentCount)"))
 
         let commits = session.events.compactMap { event -> String? in
             if case let .commit(subject) = event.kind { return subject }
             return nil
         }
         if !commits.isEmpty {
-            lines.append("- Commit'ler:")
+            lines.append(String(localized: "- Commit list:"))
             for subject in commits { lines.append("  - \(subject)") }
         }
         return lines.joined(separator: "\n")

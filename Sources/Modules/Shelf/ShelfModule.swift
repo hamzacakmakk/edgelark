@@ -15,16 +15,16 @@ import UniformTypeIdentifiers
 /// Shell'in bilmesi gerekenler:
 /// - Panel açılırken `panelWillAppear(on:)`, kapanırken `panelWillDisappear()` çağrılır.
 /// - Panel açıkken ⌘⇧V panodakini rafa ekler (yerel klavye monitörü).
-/// - `.perchDragSessionDidBegin/End` bildirimleri peek şeridini vurgular.
+/// - `.edgelarkDragSessionDidBegin/End` bildirimleri peek şeridini vurgular.
 /// - `start()` ekran görüntüsü izleyicisini kurar; `stop()` bırakır. Yeni ekran
-///   görüntüsünde (tercih açıksa) `.perchModuleRequestsExpand` yollanır,
+///   görüntüsünde (tercih açıksa) `.edgelarkModuleRequestsExpand` yollanır,
 ///   `userInfo["reason"] == "screenshot"`.
 @Observable
 public final class ShelfModule: WorkspaceModule {
     // MARK: WorkspaceModule
 
     public static let id: ModuleID = .shelf
-    public let title = "Raf"
+    public let title = String(localized: "Shelf")
     public let symbolName = "tray.full"
     public var preferredZones: [Zone] { [Zone(.trailing, .center)] }
     public var intrinsicSize: PanelSize { .tall }
@@ -39,9 +39,9 @@ public final class ShelfModule: WorkspaceModule {
         ))
     }
 
-    /// `.perchModuleRequestsExpand` gerekçesi: yeni ekran görüntüsü rafa girdi.
+    /// `.edgelarkModuleRequestsExpand` gerekçesi: yeni ekran görüntüsü rafa girdi.
     public static let screenshotExpandReason = "screenshot"
-    /// `.perchModuleRequestsExpand` gerekçe anahtarı (diğer modüllerle aynı ad).
+    /// `.edgelarkModuleRequestsExpand` gerekçe anahtarı (diğer modüllerle aynı ad).
     public static let expandReasonKey = "reason"
     /// Yeni ekran görüntüsü rozetinin peek'te kaldığı süre.
     public static let freshScreenshotBadgeDuration: Duration = .seconds(5)
@@ -90,7 +90,7 @@ public final class ShelfModule: WorkspaceModule {
     // MARK: İç durum
 
     @ObservationIgnored private let store: ShelfStore
-    @ObservationIgnored private let settings: PerchSettings
+    @ObservationIgnored private let settings: EdgelarkSettings
     @ObservationIgnored private let thumbnailer: ShelfThumbnailer
     @ObservationIgnored private let ocr: ShelfOCR
     @ObservationIgnored private let center: NotificationCenter
@@ -114,7 +114,7 @@ public final class ShelfModule: WorkspaceModule {
     ///   - makeScreenshotWatcher: `start()`'ta kurulan izleyici.
     public init(
         store: ShelfStore = .shared,
-        settings: PerchSettings = .shared,
+        settings: EdgelarkSettings = .shared,
         thumbnailer: ShelfThumbnailer = .shared,
         ocr: ShelfOCR = .shared,
         center: NotificationCenter = .default,
@@ -146,9 +146,9 @@ public final class ShelfModule: WorkspaceModule {
     /// Başka modüllerin (ör. Pano'nun "Rafa gönder"i) rafa öğe eklemesi. Modüller
     /// birbirini tanımaz; yalnız metin/URL gönderir.
     private func installAddRequestObserver() {
-        observers.append(center.addObserver(forName: .perchShelfAddRequest, object: nil, queue: .main) { [weak self] note in
-            let text = note.userInfo?[PerchShelfAddRequestKey.text] as? String
-            let urlString = note.userInfo?[PerchShelfAddRequestKey.url] as? String
+        observers.append(center.addObserver(forName: .edgelarkShelfAddRequest, object: nil, queue: .main) { [weak self] note in
+            let text = note.userInfo?[EdgelarkShelfAddRequestKey.text] as? String
+            let urlString = note.userInfo?[EdgelarkShelfAddRequestKey.url] as? String
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if let urlString, let url = URL(string: urlString) {
@@ -227,10 +227,10 @@ public final class ShelfModule: WorkspaceModule {
         markFresh(item.id)
         if settings.shelfRevealsOnScreenshot {
             center.post(
-                name: .perchModuleRequestsExpand,
+                name: .edgelarkModuleRequestsExpand,
                 object: nil,
                 userInfo: [
-                    PerchModuleNotification.moduleIDKey: Self.id.rawValue,
+                    EdgelarkModuleNotification.moduleIDKey: Self.id.rawValue,
                     Self.expandReasonKey: Self.screenshotExpandReason,
                 ]
             )
@@ -284,7 +284,7 @@ public final class ShelfModule: WorkspaceModule {
                 text = try await ocr.recognizeText(in: source)
             } catch {
                 // Okunamayan görsel "metin yok" sayılır; her açılışta yeniden denenmez.
-                PerchLog.store.notice("Raf OCR: \(error.localizedDescription, privacy: .public)")
+                EdgelarkLog.store.notice("Shelf OCR: \(error.localizedDescription, privacy: .public)")
                 text = ""
             }
             recognizingItemID = nil
@@ -316,12 +316,12 @@ public final class ShelfModule: WorkspaceModule {
     /// Öğenin tanınan metnini panoya kopyalar. Metin yoksa hiçbir şey yapmaz.
     public func copyRecognizedText(_ item: ShelfItem, to pasteboard: NSPasteboard = .general) {
         guard let text = item.recognizedText, !text.isEmpty else {
-            showTransient("Görselde metin yok")
+            showTransient(String(localized: "No text in the image"))
             return
         }
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
-        showTransient("Metin kopyalandı")
+        showTransient(String(localized: "Text copied"))
     }
 
     /// Aramaya uyan öğeler (ad + OCR metni + içerik), en yeni başta.
@@ -398,11 +398,11 @@ public final class ShelfModule: WorkspaceModule {
     public func addFromPasteboard(_ pasteboard: NSPasteboard = .general) {
         let drafts = ShelfPasteboardReader.drafts(from: pasteboard)
         guard !drafts.isEmpty else {
-            showTransient("Panoda uygun içerik yok")
+            showTransient(String(localized: "Nothing usable on the clipboard"))
             return
         }
         for entry in drafts { add(entry.draft, title: entry.title) }
-        showTransient(drafts.count == 1 ? "Panodan eklendi" : "\(drafts.count) öğe eklendi")
+        showTransient(drafts.count == 1 ? String(localized: "Added from clipboard") : String(localized: "\(drafts.count) items added"))
     }
 
     /// Panele bırakılan sağlayıcıları işler. Senkron olarak kabul/ret döner;
@@ -466,7 +466,7 @@ public final class ShelfModule: WorkspaceModule {
         case let .image(data):
             pasteboard.setData(data, forType: .png)
         }
-        showTransient("Kopyalandı")
+        showTransient(String(localized: "Copied"))
     }
 
     /// Dosyayı Finder'da seçili gösterir; dosya değilse hiçbir şey yapmaz.
@@ -554,16 +554,16 @@ public final class ShelfModule: WorkspaceModule {
     private func installDragSessionObservers() {
         // `Notification` Sendable değil; kimlik closure sınırını geçmeden çıkarılır.
         observers.append(center.addObserver(
-            forName: .perchDragSessionDidBegin, object: nil, queue: .main
+            forName: .edgelarkDragSessionDidBegin, object: nil, queue: .main
         ) { [weak self] note in
-            let raw = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+            let raw = note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String
             MainActor.assumeIsolated {
                 guard let self, raw == Self.id.rawValue else { return }
                 self.isDragSessionActive = true
             }
         })
         observers.append(center.addObserver(
-            forName: .perchDragSessionDidEnd, object: nil, queue: .main
+            forName: .edgelarkDragSessionDidEnd, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.isDragSessionActive = false
@@ -593,7 +593,7 @@ public final class ShelfModule: WorkspaceModule {
         } else {
             errorMessage = error.localizedDescription
         }
-        PerchLog.store.error("Raf: \(error.localizedDescription, privacy: .public)")
+        EdgelarkLog.store.error("Shelf: \(error.localizedDescription, privacy: .public)")
     }
 
     /// Disk işlerini sıraya alır; ekleme ve silme birbirinin üstüne binmez.

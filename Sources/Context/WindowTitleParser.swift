@@ -120,7 +120,7 @@ public nonisolated enum WindowTitleParser {
     /// VS Code / Cursor / Windsurf / Antigravity / VSCodium / Trae.
     ///
     /// Varsayılan macOS biçimi `${dirty}${activeEditorShort} — ${rootName}`:
-    /// `● WorkContext.swift — perch`. Kullanıcı biçimi değiştirebildiği için
+    /// `● WorkContext.swift — edgelark`. Kullanıcı biçimi değiştirebildiği için
     /// uygulama adı soneki, uzak bağlantı `[SSH: …]` etiketi ve `(Workspace)`
     /// eki temizlenir; kalan son bileşen kök addır.
     public static func parseVSCode(_ title: String) -> TitleHint {
@@ -191,7 +191,7 @@ public nonisolated enum WindowTitleParser {
 
     /// IntelliJ / PyCharm / WebStorm / Android Studio: `ProjeAdı – dosya` (kısa tire
     /// değil **en dash**). Eski sürümler kök yolu köşeli parantezle verir:
-    /// `perch [~/Developer/perch] – src/Main.java` — bu biçim en güvenilir olandır.
+    /// `edgelark [~/Developer/edgelark] – src/Main.java` — bu biçim en güvenilir olandır.
     public static func parseJetBrains(_ title: String) -> TitleHint {
         var text = normalize(title)
         guard !text.isEmpty else { return .empty }
@@ -217,7 +217,7 @@ public nonisolated enum WindowTitleParser {
         if parts.count >= 2 {
             let second = parts[1]
             hint.fileName = (second as NSString).lastPathComponent
-            // `perch – ~/Developer/perch/src/Main.java` biçiminde kök yolu türetilebilir.
+            // `edgelark – ~/Developer/edgelark/src/Main.java` biçiminde kök yolu türetilebilir.
             if hint.path == nil, looksLikePath(second), let name = hint.projectName {
                 hint.path = enclosingPath(of: second, projectName: name)
             }
@@ -228,12 +228,12 @@ public nonisolated enum WindowTitleParser {
     // MARK: - Terminaller
 
     /// Terminal.app: `klasör — -zsh — 80×24`. "Yolu göster" seçeneği açıksa
-    /// ilk bileşen tam yoldur: `~/Desktop/perch — -zsh — 120×30`.
+    /// ilk bileşen tam yoldur: `~/Desktop/edgelark — -zsh — 120×30`.
     public static func parseAppleTerminal(_ title: String) -> TitleHint {
         parseTerminalTitle(title, appNames: ["Terminal"])
     }
 
-    /// iTerm2: pencere numarası öneki taşıyabilir (`1. ~/src/perch`), kabuk
+    /// iTerm2: pencere numarası öneki taşıyabilir (`1. ~/src/edgelark`), kabuk
     /// tümleştirmesiyle `kullanıcı@makine: ~/yol` biçimini kullanır.
     ///
     /// Başlık iTerm'de tamamen kullanıcı yapılandırmasına bağlıdır; bu yüzden
@@ -269,7 +269,7 @@ public nonisolated enum WindowTitleParser {
 
         var hint = TitleHint()
 
-        // `dosya.swift (~/Desktop/perch) - NVIM` biçimi: parantez içi yol.
+        // `dosya.swift (~/Desktop/edgelark) - NVIM` biçimi: parantez içi yol.
         if let bracket = parenContent(in: text), looksLikePath(bracket) {
             hint.path = bracket
             return hint
@@ -279,7 +279,7 @@ public nonisolated enum WindowTitleParser {
         for rawPart in splitOnDash(text) {
             // Kabuk adı eki gibi artıklar burada temizlenir: `~/src/dmv (zsh)`.
             let part = cleanComponent(rawPart)
-            // `kullanıcı@makine: ~/yol` ve `perch: zsh` biçimleri.
+            // `kullanıcı@makine: ~/yol` ve `edgelark: zsh` biçimleri.
             if let colon = part.range(of: ": ") {
                 let left = String(part[part.startIndex..<colon.lowerBound]).trimmedWhitespace
                 let right = String(part[colon.upperBound...]).trimmedWhitespace
@@ -428,8 +428,8 @@ public nonisolated enum WindowTitleParser {
         text.range(of: #"^\d+\s*[×x]\s*\d+$"#, options: .regularExpression) != nil
     }
 
-    /// Dosya yolundan proje kökünü türetir: `~/dev/perch/src/a.swift` + `perch`
-    /// → `~/dev/perch`.
+    /// Dosya yolundan proje kökünü türetir: `~/dev/edgelark/src/a.swift` + `edgelark`
+    /// → `~/dev/edgelark`.
     static func enclosingPath(of filePath: String, projectName: String) -> String? {
         if filePath.hasSuffix("/" + projectName) { return filePath }
         guard let range = filePath.range(of: "/" + projectName + "/") else { return nil }

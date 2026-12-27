@@ -4,7 +4,7 @@ import OSLog
 
 // MARK: - Oynatıcı kimliği
 
-/// Perch'in konuşabildiği medya oynatıcılar.
+/// Edgelark'ın konuşabildiği medya oynatıcılar.
 ///
 /// macOS 15.4'ten sonra `MediaRemote` üçüncü partiye kapandı; bu yüzden
 /// oynatıcılarla **doğrudan AppleEvents** üzerinden konuşulur. Her oynatıcının
@@ -26,7 +26,7 @@ nonisolated public enum MediaPlayerID: String, CaseIterable, Codable, Sendable, 
     public var displayName: String {
         switch self {
         case .spotify: "Spotify"
-        case .appleMusic: "Müzik"
+        case .appleMusic: String(localized: "Music")
         }
     }
 
@@ -168,7 +168,7 @@ nonisolated public struct NowPlayingSnapshot: Sendable, Equatable {
 /// Oynatıcıyla konuşurken çıkabilecek hatalar. Hiçbiri yutulmaz; arayüz duruma
 /// göre "izin ver" ya da "çalmıyor" gösterir.
 nonisolated public enum MediaPlayerError: Error, Sendable, Equatable {
-    /// Uygulama çalışmıyor. Perch onu **başlatmaz**.
+    /// Uygulama çalışmıyor. Edgelark onu **başlatmaz**.
     case notRunning
     /// Kullanıcı Automation iznini reddetmiş (`-1743`).
     case automationDenied
@@ -183,7 +183,7 @@ nonisolated public enum MediaPlayerError: Error, Sendable, Equatable {
         case .automationDenied: self = .automationDenied
         case .timeout: self = .timeout
         case .targetNotRunning: self = .notRunning
-        case .noSuchObject: self = .scriptFailed(code: -1728, message: "Nesne bulunamadı")
+        case .noSuchObject: self = .scriptFailed(code: -1728, message: String(localized: "Object not found"))
         case let .compileFailed(message): self = .scriptFailed(code: 0, message: message)
         case let .scriptError(code, message): self = .scriptFailed(code: code, message: message)
         }
@@ -228,7 +228,7 @@ public protocol MediaPlayer: AnyObject {
 
 // MARK: - Log
 
-public extension PerchLog {
+public extension EdgelarkLog {
     /// Medya katmanı: AppleEvents, artwork, yoklama.
-    nonisolated static let media = Logger(subsystem: "com.hamzacakmak.perch", category: "media")
+    nonisolated static let media = Logger(subsystem: "com.hamzacakmak.edgelark", category: "media")
 }

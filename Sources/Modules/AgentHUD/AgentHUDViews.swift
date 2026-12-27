@@ -8,33 +8,33 @@ nonisolated public enum AgentHUDFormatting {
     /// Süreyi "42 sn" / "12 dk" / "2 sa 5 dk" biçiminde yazar.
     public static func duration(_ interval: TimeInterval) -> String {
         let seconds = Int(max(0, interval))
-        if seconds < 60 { return "\(seconds) sn" }
+        if seconds < 60 { return String(localized: "\(seconds) s") }
         let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes) dk" }
+        if minutes < 60 { return String(localized: "\(minutes) min") }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest == 0 ? "\(hours) sa" : "\(hours) sa \(rest) dk"
+        return rest == 0 ? String(localized: "\(hours) h") : String(localized: "\(hours) h \(rest) min")
     }
 
     /// Kalan yüzde metni; ölçüm yoksa "—".
     public static func remainingPercent(_ consumption: Consumption?) -> String {
         guard let consumption else { return "—" }
-        return "%\(consumption.remainingPercent)"
+        return String(localized: "\(consumption.remainingPercent)%")
     }
 
     /// VoiceOver için halka değeri: yüzde + sıfırlanmaya kalan.
     public static func accessibilityValue(for limit: UsageLimit?, now: Date = .now) -> String {
-        guard let limit else { return "ölçüm yok" }
+        guard let limit else { return String(localized: "not measured") }
         var parts: [String] = []
         if limit.isUnlimited {
-            parts.append("sınırsız")
+            parts.append(String(localized: "unlimited"))
         } else if let consumption = limit.consumption {
-            parts.append("yüzde \(consumption.remainingPercent) kaldı")
+            parts.append(String(localized: "\(consumption.remainingPercent) percent left"))
         } else {
-            parts.append("ölçüm yok")
+            parts.append(String(localized: "not measured"))
         }
         if let remaining = limit.window.timeRemaining(at: now) {
-            parts.append("sıfırlanmaya \(duration(remaining))")
+            parts.append(String(localized: "resets in \(duration(remaining))"))
         }
         return parts.joined(separator: ", ")
     }
@@ -53,8 +53,8 @@ nonisolated public enum AgentHUDFormatting {
     public static func freshness(since date: Date?, now: Date = .now) -> String? {
         guard let date else { return nil }
         let elapsed = max(0, now.timeIntervalSince(date))
-        if elapsed < 5 { return "az önce" }
-        return "\(duration(elapsed)) önce"
+        if elapsed < 5 { return String(localized: "just now") }
+        return String(localized: "\(duration(elapsed)) ago")
     }
 
     /// Sıfırlanmaya kalan süre, saat:dakika:saniye ("2:13:00"); bir günü aşarsa
@@ -66,7 +66,7 @@ nonisolated public enum AgentHUDFormatting {
         let minutes = (total % 3600) / 60
         let seconds = total % 60
         let clock = String(format: "%d:%02d:%02d", hours, minutes, seconds)
-        return days > 0 ? "\(days) g \(clock)" : clock
+        return days > 0 ? String(localized: "\(days) d \(clock)") : clock
     }
 
     /// Bekleyen oturum alt yazısı: "proje · 4 dk bekliyor". Bekleme süresi son
@@ -74,9 +74,9 @@ nonisolated public enum AgentHUDFormatting {
     public static func waitingSubtitle(for session: AgentSession, now: Date = .now) -> String {
         let waited = duration(max(0, now.timeIntervalSince(session.updatedAt)))
         if let project = session.projectName, project != session.title {
-            return "\(project) · \(waited) bekliyor"
+            return String(localized: "\(project) · waiting \(waited)")
         }
-        return "\(waited) bekliyor"
+        return String(localized: "waiting \(waited)")
     }
 }
 
@@ -157,7 +157,7 @@ struct AgentHUDPeekView: View {
                 PeekStripLayout(edge: module.hostEdge, tint: .orange, activity: .idle) {
                     Image(systemName: "hand.raised.fill")
                         .foregroundStyle(.orange)
-                    PerchBadge("\(approvals)", tint: .orange)
+                    EdgelarkBadge("\(approvals)", tint: .orange)
                 }
             } else if snapshots.isEmpty {
                 PeekStrip(edge: module.hostEdge, symbol: module.symbolName)
@@ -181,7 +181,7 @@ struct AgentHUDPeekView: View {
                         )
                     }
                     if waiting > 0 {
-                        PerchBadge("\(waiting)", tint: .orange)
+                        EdgelarkBadge("\(waiting)", tint: .orange)
                     }
                 }
             }
@@ -226,28 +226,28 @@ nonisolated public enum AgentHUDEmptyState {
     /// - Parameters:
     ///   - explicitlyHiddenCount: Kullanıcının elle gizlediği sağlayıcı sayısı.
     ///   - isWatching: ``AgentHUDModule/isWatching`` — yoklama ve dosya izleme ayakta mı?
-    public static func content(explicitlyHiddenCount: Int, isWatching: Bool) -> PerchEmptyStateContent {
+    public static func content(explicitlyHiddenCount: Int, isWatching: Bool) -> EdgelarkEmptyStateContent {
         let status = isWatching
-            ? PerchEmptyStateStatus(String(localized: "Sağlayıcıları yokluyor"), isLive: true)
-            : PerchEmptyStateStatus(String(localized: "Yoklama durdu"), isLive: false)
+            ? EdgelarkEmptyStateStatus(String(localized: "Checking providers"), isLive: true)
+            : EdgelarkEmptyStateStatus(String(localized: "Checks stopped"), isLive: false)
 
         guard explicitlyHiddenCount == 0 else {
-            return PerchEmptyStateContent(
-                title: String(localized: "Sağlayıcıların hepsi gizli"),
+            return EdgelarkEmptyStateContent(
+                title: String(localized: "All providers are hidden"),
                 symbol: "eye.slash",
-                description: String(localized: "Gizlediğin \(explicitlyHiddenCount) sağlayıcı var."),
+                description: String(localized: "You've hidden \(explicitlyHiddenCount) providers."),
                 status: status,
                 // Yön bildiren söz yok: eylem çubuğu panelin durduğu kenara göre
                 // yer değiştiriyor, "alttaki menü" her yerleşimde doğru değil.
-                hint: PerchEmptyStateHint(String(localized: "+ menüsünden geri aç"))
+                hint: EdgelarkEmptyStateHint(String(localized: "bring them back from the + menu"))
             )
         }
-        return PerchEmptyStateContent(
-            title: String(localized: "Çalışan agent yok"),
+        return EdgelarkEmptyStateContent(
+            title: String(localized: "No agents running"),
             symbol: "circle.hexagongrid",
-            description: String(localized: "Claude Code, Codex ya da Copilot çalıştırınca kotan ve koşan oturumların burada görünür."),
+            description: String(localized: "Run Claude Code, Codex or Copilot and your quota and live sessions show up here."),
             status: status,
-            hint: PerchEmptyStateHint(String(localized: "sağlayıcıyı + menüsünden sabitleyebilirsin"))
+            hint: EdgelarkEmptyStateHint(String(localized: "pin a provider from the + menu"))
         )
     }
 }
@@ -276,7 +276,7 @@ struct AgentHUDPanelView: View {
                 }
             }
             if visible.isEmpty {
-                PerchEmptyState(AgentHUDEmptyState.content(
+                EdgelarkEmptyState(AgentHUDEmptyState.content(
                     explicitlyHiddenCount: module.explicitlyHiddenSnapshots.count,
                     isWatching: module.isWatching
                 ))
@@ -302,7 +302,7 @@ struct AgentHUDPanelView: View {
             ProviderVisibilityMenu(module: module)
             if let message = module.transientMessage {
                 Text(message)
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -311,15 +311,15 @@ struct AgentHUDPanelView: View {
             Button {
                 Task { await module.handle(.refresh) }
             } label: {
-                Label("Tümünü yenile", systemImage: "arrow.clockwise")
+                Label("Refresh all", systemImage: "arrow.clockwise")
             }
-            .help("Tüm sağlayıcıları yeniden yokla")
+            .help("Check every provider again")
         }
     }
 }
 
 /// "Tümünü yenile"nin yanındaki tazelik yazısı: "az önce" / "24 sn önce". Panel
-/// açıkken saniyede bir yenilenir; yoklama sürerken "yenileniyor…". Hiç okuma
+/// açıkken saniyede bir yenilenir; yoklama sürerken String(localized: "refreshing…"). Hiç okuma
 /// yoksa hiçbir şey yazmaz — uydurma "az önce" olmaz.
 private struct FreshnessCaption: View {
     let module: AgentHUDModule
@@ -328,16 +328,16 @@ private struct FreshnessCaption: View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             if let text = caption(at: timeline.date) {
                 Text(text)
-                    .font(.perchCaption.monospacedDigit())
+                    .font(.edgelarkCaption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .accessibilityLabel("Son yenileme: \(text)")
+                    .accessibilityLabel("Last refreshed: \(text)")
             }
         }
     }
 
     private func caption(at now: Date) -> String? {
-        if !module.store.refreshing.isEmpty { return "yenileniyor…" }
+        if !module.store.refreshing.isEmpty { return String(localized: "refreshing…") }
         return AgentHUDFormatting.freshness(since: module.lastRefreshedAt, now: now)
     }
 }
@@ -357,8 +357,8 @@ private struct WaitingSection: View {
         VStack(alignment: .leading, spacing: 0) {
             // Başlık büyük harfle yazıldı: `textCase(.uppercase)` yerel ayara göre
             // "İ"yi "I" yapabilir; Türkçe noktalı İ korunmalı.
-            PerchSectionHeader("YANIT BEKLİYOR") {
-                PerchBadge("\(sessions.count)", tint: .orange)
+            EdgelarkSectionHeader(String(localized: "WAITING FOR YOU")) {
+                EdgelarkBadge("\(sessions.count)", tint: .orange)
             }
             ForEach(sessions) { session in
                 WaitingRow(module: module, session: session, now: now)
@@ -381,16 +381,16 @@ private struct WaitingRow: View {
         Button {
             module.activateHost(of: session)
         } label: {
-            PerchRow(session.title, symbol: "hand.raised.fill", symbolTint: .orange, subtitle: subtitle) {
+            EdgelarkRow(session.title, symbol: "hand.raised.fill", symbolTint: .orange, subtitle: subtitle) {
                 Text(provider)
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
             }
         }
         .buttonStyle(.plain)
-        .help("\(provider) oturumunu öne al")
+        .help("Bring the \(provider) session forward")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(session.title), \(subtitle), \(provider)")
-        .accessibilityHint("Oturumun uygulamasını öne alır")
+        .accessibilityHint("Brings the session's app forward")
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -402,7 +402,7 @@ private struct ProviderVisibilityMenu: View {
 
     var body: some View {
         Menu {
-            Section("Gösterilen") {
+            Section("Shown") {
                 ForEach(module.visibleSnapshots, id: \.providerID) { snapshot in
                     Button {
                         module.setProvider(snapshot.providerID, visible: false)
@@ -412,7 +412,7 @@ private struct ProviderVisibilityMenu: View {
                 }
             }
             if !module.hiddenSnapshots.isEmpty {
-                Section("Ekle") {
+                Section("Add") {
                     ForEach(module.hiddenSnapshots, id: \.providerID) { snapshot in
                         Button {
                             module.setProvider(snapshot.providerID, visible: true)
@@ -423,19 +423,19 @@ private struct ProviderVisibilityMenu: View {
                 }
             }
         } label: {
-            Label("Sağlayıcılar", systemImage: "plus.circle")
+            Label("Providers", systemImage: "plus.circle")
                 .labelStyle(.iconOnly)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Sağlayıcı ekle veya gizle")
-        .accessibilityLabel("Sağlayıcı ekle veya gizle")
+        .help("Add or hide providers")
+        .accessibilityLabel("Add or hide providers")
     }
 
     private func hiddenTitle(for snapshot: ProviderSnapshot) -> String {
         let name = module.store.displayName(for: snapshot.providerID)
-        if case .needsAuth = snapshot.status { return "\(name) — bağlantı gerekiyor" }
+        if case .needsAuth = snapshot.status { return String(localized: "\(name) — sign-in needed") }
         return name
     }
 }
@@ -455,7 +455,7 @@ private struct ProviderSection: View {
             if case .needsAuth = snapshot.status { authAction }
             if let note = snapshot.note, !note.isEmpty {
                 Text(note)
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -479,7 +479,7 @@ private struct ProviderSection: View {
                 .accessibilityLabel(module.store.displayName(for: snapshot.providerID))
                 .accessibilityValue(AgentHUDFormatting.accessibilityValue(for: snapshot.primaryLimit))
 
-                PerchRow(
+                EdgelarkRow(
                     module.store.displayName(for: snapshot.providerID),
                     symbol: nil,
                     subtitle: subtitle
@@ -491,8 +491,8 @@ private struct ProviderSection: View {
         }
         .buttonStyle(.plain)
         .disabled(module.store.refreshing.contains(snapshot.providerID))
-        .help("Yeniden yokla")
-        .accessibilityHint("Bu sağlayıcıyı yeniden yoklar")
+        .help("Check again")
+        .accessibilityHint("Checks this provider again")
     }
 
     /// Alt satır: verinin kaynağı + durum özeti. Resmî (satıcı API'si) veride kaynak
@@ -501,8 +501,8 @@ private struct ProviderSection: View {
         var parts: [String] = []
         switch snapshot.fidelity {
         case .official: break
-        case .derived: parts.append("tahmini")
-        case .manual: parts.append("elle")
+        case .derived: parts.append(String(localized: "estimated"))
+        case .manual: parts.append(String(localized: "manual"))
         }
         if let summary = snapshot.status.localizedSummary { parts.append(summary) }
         return parts.joined(separator: " · ")
@@ -512,7 +512,7 @@ private struct ProviderSection: View {
     private var trailing: some View {
         VStack(alignment: .trailing, spacing: 0) {
             Text(AgentHUDFormatting.remainingPercent(snapshot.primaryLimit?.consumption))
-                .font(.perchRowTitle)
+                .font(.edgelarkRowTitle)
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(
@@ -529,11 +529,11 @@ private struct ProviderSection: View {
     private var countdown: some View {
         if let resetsAt = snapshot.resetsAt, resetsAt > now {
             Text(AgentHUDFormatting.countdown(resetsAt.timeIntervalSince(now)))
-                .font(.perchMono)
+                .font(.edgelarkMono)
                 .foregroundStyle(.secondary)
         } else if let label = snapshot.primaryLimit?.label {
             Text(label)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
         }
     }
@@ -544,7 +544,7 @@ private struct ProviderSection: View {
         HStack(spacing: Metrics.grid) {
             if let hint = snapshot.authHint {
                 Text(hint)
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -554,7 +554,7 @@ private struct ProviderSection: View {
             }
             .buttonStyle(.borderless)
             .tint(.accentColor)
-            .font(.perchCaption)
+            .font(.edgelarkCaption)
         }
         .padding(.leading, Self.sessionIndent)
     }
@@ -580,7 +580,7 @@ private struct ProviderSection: View {
     private static let sessionIndent: CGFloat = 28 + Metrics.grid - Metrics.grid / 2
 }
 
-/// Tek bir agent oturumu: durum simgesi + proje adı + süre. `PerchRow` dili;
+/// Tek bir agent oturumu: durum simgesi + proje adı + süre. `EdgelarkRow` dili;
 /// yanıt bekleyen satır turuncu, aktif projeye ait satır accent vurgusuyla ayrılır
 /// (aynı desen: soluk dolgu). Bekleme öncelikli — daha acil.
 private struct SessionRow: View {
@@ -589,13 +589,13 @@ private struct SessionRow: View {
     let now: Date
 
     var body: some View {
-        PerchRow(
+        EdgelarkRow(
             session.projectName ?? session.title,
             symbol: session.state.symbolName,
             symbolTint: color
         ) {
             Text(AgentHUDFormatting.duration(session.duration(at: now)))
-                .font(.perchMono)
+                .font(.edgelarkMono)
         }
         .fontWeight(highlighted ? .semibold : .regular)
         .padding(.horizontal, Metrics.grid / 2)

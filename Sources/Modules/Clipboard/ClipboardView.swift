@@ -21,7 +21,7 @@ public struct ClipboardPeek: View {
         PeekStripLayout(edge: edge) {
             Image(systemName: symbol ?? "doc.on.clipboard")
                 .symbolRenderingMode(.hierarchical)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .contentTransition(.symbolEffect(.replace))
         }
@@ -38,33 +38,33 @@ public struct ClipboardPeek: View {
 nonisolated public enum ClipboardEmptyState {
     /// Geçmiş hiç dolmamış.
     /// - Parameter isWatching: ``ClipboardModule/isWatching`` — yoklama sürüyor mu?
-    public static func history(isWatching: Bool) -> PerchEmptyStateContent {
+    public static func history(isWatching: Bool) -> EdgelarkEmptyStateContent {
         guard isWatching else {
             // İzleyici durmuşken ne "bekliyor" denir ne de kopyala denir: kullanıcı
             // kopyalar ve hiçbir şey olmaz.
-            return PerchEmptyStateContent(
-                title: String(localized: "Pano izlenmiyor"),
+            return EdgelarkEmptyStateContent(
+                title: String(localized: "Not watching the clipboard"),
                 symbol: "doc.on.clipboard",
-                description: String(localized: "Şu an kopyaladıkların kaydedilmiyor. İzleme geri açılınca geçmiş birikmeye başlar."),
-                status: PerchEmptyStateStatus(String(localized: "İzleme kapalı"), isLive: false)
+                description: String(localized: "What you copy isn't being saved right now. History starts building again once watching is back on."),
+                status: EdgelarkEmptyStateStatus(String(localized: "Watching is off"), isLive: false)
             )
         }
-        return PerchEmptyStateContent(
-            title: String(localized: "İlk kopyanı bekliyor"),
+        return EdgelarkEmptyStateContent(
+            title: String(localized: "Waiting for your first copy"),
             symbol: "doc.on.clipboard",
-            description: String(localized: "Tıkladığın satır panoya geri konur, ⌘V ile yapıştırırsın."),
-            status: PerchEmptyStateStatus(String(localized: "İzliyor"), isLive: true),
-            hint: PerchEmptyStateHint(String(localized: "bir şey kopyala, buraya düşsün"), keys: "⌘C")
+            description: String(localized: "Click a row to put it back on the clipboard, then paste with ⌘V."),
+            status: EdgelarkEmptyStateStatus(String(localized: "Watching"), isLive: true),
+            hint: EdgelarkEmptyStateHint(String(localized: "copy something and it lands here"), keys: "⌘C")
         )
     }
 
     /// Arama hiçbir şeyle eşleşmedi.
-    public static func noResults(query: String) -> PerchEmptyStateContent {
-        PerchEmptyStateContent(
-            title: String(localized: "Sonuç yok"),
+    public static func noResults(query: String) -> EdgelarkEmptyStateContent {
+        EdgelarkEmptyStateContent(
+            title: String(localized: "No results"),
             symbol: "magnifyingglass",
-            description: String(localized: "“\(query)” ile eşleşen kopya yok."),
-            hint: PerchEmptyStateHint(String(localized: "aramayı temizler"), keys: "⎋")
+            description: String(localized: "Nothing you copied matches “\(query)”."),
+            hint: EdgelarkEmptyStateHint(String(localized: "clears the search"), keys: "⎋")
         )
     }
 }
@@ -111,12 +111,12 @@ public struct ClipboardPanel: View {
 
     @ViewBuilder private var content: some View {
         if module.items.isEmpty {
-            PerchEmptyState(ClipboardEmptyState.history(isWatching: module.isWatching))
+            EdgelarkEmptyState(ClipboardEmptyState.history(isWatching: module.isWatching))
         } else {
             VStack(alignment: .leading, spacing: Metrics.grid) {
                 searchField
                 if module.sections.isEmpty {
-                    PerchEmptyState(ClipboardEmptyState.noResults(query: module.searchQuery))
+                    EdgelarkEmptyState(ClipboardEmptyState.noResults(query: module.searchQuery))
                 } else {
                     list
                 }
@@ -129,11 +129,11 @@ public struct ClipboardPanel: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField("Geçmişte ara", text: queryBinding)
+            TextField("Search history", text: queryBinding)
                 .textFieldStyle(.plain)
-                .font(.perchRowTitle)
+                .font(.edgelarkRowTitle)
                 .focused($isSearchFocused)
-                .accessibilityLabel("Pano geçmişinde ara")
+                .accessibilityLabel("Search clipboard history")
                 .onSubmit { module.restoreSelected() }
             if !module.searchQuery.isEmpty {
                 Button {
@@ -143,8 +143,8 @@ public struct ClipboardPanel: View {
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.borderless)
-                .help("Aramayı temizle")
-                .accessibilityLabel("Aramayı temizle")
+                .help("Clear search")
+                .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, Metrics.grid)
@@ -170,10 +170,10 @@ public struct ClipboardPanel: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     let sections = module.sections
                     let hasProject = module.activeProject != nil
-                    section("Sabitlenenler", sections.pinned, isFirst: true)
-                    section("Bu proje", sections.project, isFirst: sections.pinned.isEmpty)
+                    section(String(localized: "Pinned Items"), sections.pinned, isFirst: true)
+                    section(String(localized: "This project"), sections.project, isFirst: sections.pinned.isEmpty)
                     section(
-                        hasProject || !sections.pinned.isEmpty ? "Diğer" : "Geçmiş",
+                        hasProject || !sections.pinned.isEmpty ? String(localized: "Other") : String(localized: "History"),
                         sections.other,
                         isFirst: sections.pinned.isEmpty && sections.project.isEmpty
                     )
@@ -194,10 +194,10 @@ public struct ClipboardPanel: View {
     @ViewBuilder
     private func section(_ title: String, _ items: [ClipboardItem], isFirst: Bool) -> some View {
         if !items.isEmpty {
-            PerchSectionHeader(title) {
-                PerchBadge("\(items.count)")
+            EdgelarkSectionHeader(title) {
+                EdgelarkBadge("\(items.count)")
             }
-            .accessibilityLabel("\(title), \(items.count) öğe")
+            .accessibilityLabel("\(title), items: \(items.count)")
             .padding(.top, isFirst ? 0 : Metrics.grid)
             ForEach(items) { item in
                 ClipboardRow(item: item, module: module)
@@ -211,21 +211,21 @@ public struct ClipboardPanel: View {
     @ViewBuilder private var statusLabel: some View {
         if let errorMessage = module.errorMessage {
             Label(errorMessage, systemImage: "exclamationmark.triangle")
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.red)
-                .accessibilityLabel("Hata: \(errorMessage)")
+                .accessibilityLabel("Error: \(errorMessage)")
         } else if let message = module.transientMessage {
             Text(message)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .transition(.opacity)
         } else if !module.searchQuery.isEmpty {
-            Text("\(module.sections.count) sonuç · ↩ geri koy")
-                .font(.perchCaption)
+            Text("\(module.sections.count) results · ↩ to copy back")
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
         } else if !module.items.isEmpty {
-            Text("\(module.items.count) öğe · ⌘1–9 geri koy")
-                .font(.perchCaption)
+            Text("\(module.items.count) items · ⌘1–9 to copy back")
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
         }
         // Geriye kalan tek hâl geçmişin boş olması; izlemenin sürüp sürmediğini
@@ -257,15 +257,15 @@ public struct ClipboardPanel: View {
             }
         } label: {
             if confirmsClear {
-                Text("Temizle?")
+                Text("Clear?")
                     .foregroundStyle(.red)
             } else {
                 Image(systemName: "trash")
             }
         }
-        .help("Sabitlenmemiş tüm kopyaları temizle")
-        .accessibilityLabel(confirmsClear ? "Temizlemeyi onayla" : "Geçmişi temizle")
-        .accessibilityHint("Sabitlenen öğeler kalır")
+        .help("Clear everything that isn't pinned")
+        .accessibilityLabel(confirmsClear ? String(localized: "Confirm clearing") : String(localized: "Clear history"))
+        .accessibilityHint("Pinned items stay")
     }
 }
 
@@ -284,7 +284,7 @@ struct ClipboardRow: View {
 
     /// Kaynak uygulama simgesinin kenarı.
     private static let appIconSize: CGFloat = 14
-    private static let locale = Locale(identifier: "tr_TR")
+    private static let locale = AppLocale.current
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.grid) {
@@ -295,7 +295,7 @@ struct ClipboardRow: View {
                 .accessibilityHidden(true)
 
             Text(item.preview)
-                .font(item.isCodeLike ? .perchMono : .perchRowTitle)
+                .font(item.isCodeLike ? .edgelarkMono : .edgelarkRowTitle)
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .truncationMode(.tail)
@@ -312,7 +312,7 @@ struct ClipboardRow: View {
                 // SwiftUI biçimin kendi yerel ayarını ortamınkiyle ezer; Türkçe ortamdan verilir.
                 Text(item.copiedAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
                     .environment(\.locale, Self.locale)
-                    .font(.perchCaption.monospacedDigit())
+                    .font(.edgelarkCaption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -336,7 +336,7 @@ struct ClipboardRow: View {
             module.itemProvider(for: item)
         } preview: {
             Label(item.preview, systemImage: item.symbolName)
-                .font(.perchRowTitle)
+                .font(.edgelarkRowTitle)
                 .lineLimit(1)
                 .padding(.horizontal, Metrics.grid)
                 .padding(.vertical, Metrics.grid / 2)
@@ -351,38 +351,38 @@ struct ClipboardRow: View {
         .accessibilityLabel(item.accessibilityLabel)
         .accessibilityValue(accessibilityValue)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Panoya geri koyar")
+        .accessibilityHint("Puts it back on the clipboard")
         .accessibilityAction { module.restore(item) }
-        .accessibilityAction(named: Text(item.isPinned ? "Sabitlemeyi çöz" : "Sabitle")) { module.togglePin(item) }
-        .accessibilityAction(named: Text("Rafa gönder")) {
+        .accessibilityAction(named: Text(item.isPinned ? String(localized: "Unpin") : String(localized: "Pin"))) { module.togglePin(item) }
+        .accessibilityAction(named: Text("Send to Shelf")) {
             if module.canSendToShelf(item) { module.sendToShelf(item) }
         }
-        .accessibilityAction(named: Text("Sil")) { module.remove(item) }
+        .accessibilityAction(named: Text("Delete")) { module.remove(item) }
     }
 
     @ViewBuilder private var menuItems: some View {
-        Button("Panoya Koy", systemImage: "doc.on.clipboard") { module.restore(item) }
+        Button("Put on Clipboard", systemImage: "doc.on.clipboard") { module.restore(item) }
         Button(
-            item.isPinned ? "Sabitlemeyi Çöz" : "Sabitle",
+            item.isPinned ? String(localized: "Unpin") : String(localized: "Pin"),
             systemImage: item.isPinned ? "pin.slash" : "pin"
         ) { module.togglePin(item) }
-        Button("Rafa Gönder", systemImage: "tray.and.arrow.down") { module.sendToShelf(item) }
+        Button("Send to Shelf", systemImage: "tray.and.arrow.down") { module.sendToShelf(item) }
             .disabled(!module.canSendToShelf(item))
         Divider()
-        Button("Sil", systemImage: "trash", role: .destructive) { module.remove(item) }
+        Button("Delete", systemImage: "trash", role: .destructive) { module.remove(item) }
     }
 
     private var helpText: String {
-        guard let number = module.shortcutNumber(for: item) else { return "Panoya geri koy" }
-        return "Panoya geri koy (⌘\(number))"
+        guard let number = module.shortcutNumber(for: item) else { return String(localized: "Put back on the clipboard") }
+        return String(localized: "Put back on the clipboard (⌘\(number))")
     }
 
     private var accessibilityValue: String {
         var parts: [String] = []
-        if item.isPinned { parts.append("Sabitlenmiş") }
+        if item.isPinned { parts.append(String(localized: "Pinned")) }
         if let name = ClipboardAppIcons.name(for: item.sourceBundleID) { parts.append(name) }
         parts.append(item.copiedAt.formatted(.relative(presentation: .named).locale(Self.locale)))
-        if let number = module.shortcutNumber(for: item) { parts.append("Komut \(number)") }
+        if let number = module.shortcutNumber(for: item) { parts.append(String(localized: "Command \(number)")) }
         return parts.joined(separator: ", ")
     }
 }

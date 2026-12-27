@@ -15,10 +15,10 @@ struct CalendarPeekView: View {
                 PeekStripLayout(edge: module.hostEdge, tint: tint) {
                     Image(systemName: module.symbolName)
                         .symbolRenderingMode(.hierarchical)
-                        .font(.perchCaption)
+                        .font(.edgelarkCaption)
                         .foregroundStyle(.secondary)
                     Text(label)
-                        .font(.perchCaption.monospacedDigit())
+                        .font(.edgelarkCaption.monospacedDigit())
                         .foregroundStyle(tint == .secondary ? AnyShapeStyle(.primary) : AnyShapeStyle(tint))
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -47,7 +47,7 @@ struct CalendarPeekView: View {
 /// Takvim panelinin boş gün metinleri.
 ///
 /// "Bugün toplantı yok" tek başına kullanıcıya hiçbir şey söylemiyordu: gün
-/// bitti mi, yarın ne var, Perch hâlâ bakıyor mu? Üçünün cevabı da elimizdeki
+/// bitti mi, yarın ne var, Edgelark hâlâ bakıyor mu? Üçünün cevabı da elimizdeki
 /// olaylarda duruyor — gündem yalnız *kalan* olayları taşıdığı için karar
 /// ham olay listesinden verilir.
 nonisolated public enum CalendarEmptyState {
@@ -63,7 +63,7 @@ nonisolated public enum CalendarEmptyState {
         now: Date,
         calendar: Calendar = .current,
         isWatching: Bool
-    ) -> PerchEmptyStateContent {
+    ) -> EdgelarkEmptyStateContent {
         let startOfToday = calendar.startOfDay(for: now)
         let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday)
             ?? startOfToday.addingTimeInterval(86_400)
@@ -78,15 +78,15 @@ nonisolated public enum CalendarEmptyState {
             .sorted { ($0.start, $0.title) < ($1.start, $1.title) }
         let tomorrowTimed = tomorrow.filter { !$0.isAllDay }
 
-        return PerchEmptyStateContent(
+        return EdgelarkEmptyStateContent(
             title: finishedToday.isEmpty
-                ? String(localized: "Bugün toplantı yok")
-                : String(localized: "Bugünkü toplantılar bitti"),
+                ? String(localized: "No meetings today")
+                : String(localized: "Done with meetings for today"),
             symbol: "calendar",
             description: tomorrowDescription(timed: tomorrowTimed, all: tomorrow, calendar: calendar),
             status: isWatching
-                ? PerchEmptyStateStatus(String(localized: "Takvimi izliyor"), isLive: true)
-                : PerchEmptyStateStatus(String(localized: "Takvim izlenmiyor"), isLive: false)
+                ? EdgelarkEmptyStateStatus(String(localized: "Watching your calendar"), isLive: true)
+                : EdgelarkEmptyStateStatus(String(localized: "Not watching your calendar"), isLive: false)
         )
     }
 
@@ -100,14 +100,14 @@ nonisolated public enum CalendarEmptyState {
         if let first = timed.first {
             let time = CalendarFormatting.time(first.start, calendar: calendar)
             guard timed.count > 1 else {
-                return String(localized: "Yarın tek toplantı: \(time) \(first.title).")
+                return String(localized: "One meeting tomorrow: \(time) \(first.title).")
             }
-            return String(localized: "Yarın \(timed.count) toplantı var; ilki \(time) \(first.title).")
+            return String(localized: "\(timed.count) meetings tomorrow; the first is \(time) \(first.title).")
         }
         if let allDay = all.first {
-            return String(localized: "Yarın tüm gün: \(allDay.title).")
+            return String(localized: "All day tomorrow: \(allDay.title).")
         }
-        return String(localized: "Yarın da boş.")
+        return String(localized: "Tomorrow is clear too.")
     }
 }
 
@@ -132,14 +132,14 @@ struct CalendarPanelView: View {
                 case .granted:
                     let agenda = module.agenda
                     if agenda.isEmpty {
-                        PerchEmptyState(CalendarEmptyState.day(
+                        EdgelarkEmptyState(CalendarEmptyState.day(
                             events: module.events,
                             now: module.now,
                             calendar: module.calendar,
                             isWatching: module.isWatching
                         )) {
-                            Button("Takvim'i aç") { module.openCalendarApp() }
-                                .accessibilityLabel("Takvim uygulamasını aç")
+                            Button("Open Calendar") { module.openCalendarApp() }
+                                .accessibilityLabel("Open the Calendar app")
                         }
                     } else {
                         AgendaContent(module: module, agenda: agenda)
@@ -159,14 +159,14 @@ private struct PermissionRationale: View {
     let module: CalendarModule
 
     var body: some View {
-        PerchEmptyState(
-            "Takvimine erişim",
+        EdgelarkEmptyState(
+            String(localized: "Calendar access"),
             symbol: "calendar.badge.clock",
-            description: "Sıradaki toplantını ve katılma bağlantısını göstermek için Perch takvimlerini okur. Veriler bu Mac'ten çıkmaz."
+            description: String(localized: "Edgelark reads your calendars to show your next meeting and its join link. Nothing leaves this Mac.")
         ) {
             if !module.isRequestingAccess {
-                Button("İzin ver") { module.requestAccessAgain() }
-                    .accessibilityLabel("Takvim erişimine izin ver")
+                Button("Allow") { module.requestAccessAgain() }
+                    .accessibilityLabel("Allow calendar access")
             }
         }
     }
@@ -177,13 +177,13 @@ private struct DeniedState: View {
     let module: CalendarModule
 
     var body: some View {
-        PerchEmptyState(
-            "Takvim erişimi kapalı",
+        EdgelarkEmptyState(
+            String(localized: "Calendar access is off"),
             symbol: "calendar.badge.exclamationmark",
-            description: "Sistem Ayarları › Gizlilik ve Güvenlik › Takvimler altında Perch için tam erişimi aç."
+            description: String(localized: "Turn on full access for Edgelark in System Settings › Privacy & Security › Calendars.")
         ) {
-            Button("Sistem Ayarları'nı Aç") { module.openPrivacySettings() }
-                .accessibilityLabel("Sistem Ayarları'nda takvim iznini aç")
+            Button("Open System Settings") { module.openPrivacySettings() }
+                .accessibilityLabel("Open calendar permission in System Settings")
         }
     }
 }
@@ -204,8 +204,8 @@ private struct AgendaContent: View {
                 HuggingScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         if !agenda.todayAllDay.isEmpty || !agenda.today.isEmpty {
-                            PerchSectionHeader("Bugün") {
-                                PerchBadge("\(agenda.todayAllDay.count + agenda.today.count)")
+                            EdgelarkSectionHeader(String(localized: "Today")) {
+                                EdgelarkBadge("\(agenda.todayAllDay.count + agenda.today.count)")
                             }
                             ForEach(agenda.todayAllDay) { event in
                                 EventRow(module: module, event: event)
@@ -215,7 +215,7 @@ private struct AgendaContent: View {
                             }
                         }
                         if !agenda.tomorrow.isEmpty {
-                            PerchSectionHeader("Yarın")
+                            EdgelarkSectionHeader(String(localized: "Tomorrow"))
                             ForEach(agenda.tomorrow) { event in
                                 EventRow(module: module, event: event)
                             }
@@ -248,7 +248,7 @@ private struct NextEventCard: View {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.grid) {
                 CalendarDot(color: event.calendarColor)
                 Text(event.title)
-                    .font(.perchRowTitle.weight(.semibold))
+                    .font(.edgelarkRowTitle.weight(.semibold))
                     .foregroundStyle(highlighted ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -259,36 +259,36 @@ private struct NextEventCard: View {
 
             HStack(spacing: Metrics.grid) {
                 Text(timeText)
-                    .font(.perchMono)
+                    .font(.edgelarkMono)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .accessibilityLabel("Saat")
+                    .accessibilityLabel("Time")
                     .accessibilityValue(timeText)
                 Spacer(minLength: Metrics.grid)
                 Countdown(event: event)
             }
 
             HStack(spacing: Metrics.grid * 1.5) {
-                Button("Takvim'de aç") { module.openInCalendar(event) }
-                    .accessibilityLabel("\(event.title) olayını Takvim'de aç")
+                Button("Open in Calendar") { module.openInCalendar(event) }
+                    .accessibilityLabel("Open \(event.title) in Calendar")
                 Spacer(minLength: 0)
                 if let link {
                     Button {
                         module.join(event)
                     } label: {
-                        Label("Katıl", systemImage: "video")
+                        Label("Join", systemImage: "video")
                             .labelStyle(.titleAndIcon)
                     }
-                    .perchPrimaryAction()
+                    .edgelarkPrimaryAction()
                     .keyboardShortcut(.defaultAction)
                     .accessibilityLabel(link.service == .web
-                        ? "Toplantıya katıl"
-                        : "\(link.service.displayName) toplantısına katıl")
+                        ? String(localized: "Join the meeting")
+                        : String(localized: "Join the \(link.service.displayName) meeting"))
                     .accessibilityHint(event.title)
                 }
             }
             .buttonStyle(.borderless)
-            .font(.perchRowTitle)
+            .font(.edgelarkRowTitle)
             .padding(.top, Metrics.grid / 2)
         }
         .padding(Metrics.grid + Metrics.grid / 2)
@@ -297,17 +297,17 @@ private struct NextEventCard: View {
                 .fill(highlighted ? AnyShapeStyle(Color.accentColor.opacity(0.12)) : AnyShapeStyle(.fill.quaternary))
         )
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Sıradaki olay")
+        .accessibilityLabel("Next event")
     }
 
     /// Bugünse yalnız saat aralığı; yarınsa "yarın 09:30–10:00".
     private var timeText: String {
         let range = CalendarFormatting.range(event, calendar: module.calendar)
-        return module.calendar.isDate(event.start, inSameDayAs: module.now) ? range : "yarın \(range)"
+        return module.calendar.isDate(event.start, inSameDayAs: module.now) ? range : String(localized: "tomorrow \(range)")
     }
 
     private func accessibilityTitle(highlighted: Bool) -> String {
-        highlighted ? "\(event.title), aktif projeyle ilgili" : event.title
+        highlighted ? String(localized: "\(event.title), related to the active project") : event.title
     }
 }
 
@@ -321,17 +321,17 @@ private struct Countdown: View {
             let remaining = (ongoing ? event.end : event.start).timeIntervalSince(context.date)
             let soon = !ongoing && remaining <= CalendarFormatting.soonThreshold
             HStack(spacing: Metrics.grid / 2) {
-                Text(ongoing ? "bitmesine" : "başlamasına")
-                    .font(.perchCaption)
+                Text(ongoing ? String(localized: "until it ends") : String(localized: "until it starts"))
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
                 Text(CalendarFormatting.countdown(remaining))
-                    .font(.perchMono.weight(.semibold))
+                    .font(.edgelarkMono.weight(.semibold))
                     .foregroundStyle(ongoing ? AnyShapeStyle(Color.accentColor)
                                      : soon ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.primary))
             }
             .lineLimit(1)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(ongoing ? "Bitmesine kalan süre" : "Başlamasına kalan süre")
+            .accessibilityLabel(ongoing ? String(localized: "Time until it ends") : String(localized: "Time until it starts"))
             .accessibilityValue(CalendarFormatting.spokenDuration(remaining))
             .accessibilityAddTraits(.updatesFrequently)
         }
@@ -348,9 +348,9 @@ private struct EventRow: View {
         let highlighted = module.isHighlighted(event)
         HStack(spacing: Metrics.grid) {
             CalendarDot(color: event.calendarColor)
-            PerchRow(event.title) {
-                Text(event.isAllDay ? "tüm gün" : CalendarFormatting.time(event.start, calendar: module.calendar))
-                    .font(.perchMono)
+            EdgelarkRow(event.title) {
+                Text(event.isAllDay ? String(localized: "all day") : CalendarFormatting.time(event.start, calendar: module.calendar))
+                    .font(.edgelarkMono)
                     .lineLimit(1)
             }
         }
@@ -361,7 +361,7 @@ private struct EventRow: View {
                 .padding(.horizontal, -Metrics.grid / 2)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityHint(highlighted ? "Aktif projeyle ilgili" : "")
+        .accessibilityHint(highlighted ? String(localized: "Related to the active project") : "")
     }
 }
 

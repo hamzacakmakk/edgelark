@@ -19,23 +19,23 @@ nonisolated public enum FileStoreError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case let .directoryUnavailable(url, underlying):
-            "Klasör hazırlanamadı: \(url.path) — \(underlying)"
+            String(localized: "Couldn't prepare the folder: \(url.path) — \(underlying)")
         case let .readFailed(url, underlying):
-            "Dosya okunamadı: \(url.lastPathComponent) — \(underlying)"
+            String(localized: "Couldn't read the file: \(url.lastPathComponent) — \(underlying)")
         case let .writeFailed(url, underlying):
-            "Dosya kaydedilemedi: \(url.lastPathComponent) — \(underlying)"
+            String(localized: "Couldn't save the file: \(url.lastPathComponent) — \(underlying)")
         case let .notUTF8(url):
-            "Dosya UTF-8 metni değil: \(url.lastPathComponent)"
+            String(localized: "The file isn't UTF-8 text: \(url.lastPathComponent)")
         }
     }
 
     /// Kullanıcıya panelde gösterilecek kısa hâli.
     public var shortDescription: String {
         switch self {
-        case .directoryUnavailable: "Klasör hazırlanamadı"
-        case .readFailed: "Okunamadı"
-        case .writeFailed: "Kaydedilemedi"
-        case .notUTF8: "Metin okunamadı"
+        case .directoryUnavailable: String(localized: "Couldn't prepare the folder")
+        case .readFailed: String(localized: "Couldn't read")
+        case .writeFailed: String(localized: "Couldn't save")
+        case .notUTF8: String(localized: "Couldn't read the text")
         }
     }
 }
@@ -61,12 +61,12 @@ nonisolated public struct FileSnapshot: Sendable, Equatable {
 /// Proje → not dosyası eşleşmesi.
 ///
 /// Notlar kullanıcının klasöründe düz `.md` dosyaları olarak durduğu için dosyanın
-/// içine hiçbir Perch metadata'sı yazılmaz. Hangi dosyanın hangi projeye ait
-/// olduğunu bu dizin hatırlar ve `~/Library/Application Support/Perch/Data/` altında
+/// içine hiçbir Edgelark metadata'sı yazılmaz. Hangi dosyanın hangi projeye ait
+/// olduğunu bu dizin hatırlar ve `~/Library/Application Support/Edgelark/Data/` altında
 /// saklanır. Dizin kaybolursa hiçbir not kaybolmaz: aynı adlı dosya yeniden sahiplenilir.
 nonisolated public struct NotesIndex: Codable, Sendable, Equatable {
     /// Proje çözümlenemediğinde kullanılan dosyanın adı.
-    public static let fallbackBaseName = "Genel"
+    public static let fallbackBaseName = String(localized: "General")
     /// Proje çözümlenemediğinde kullanılan dosya.
     public static let fallbackFileName = "\(fallbackBaseName).md"
     /// Dosya adı için üst sınır — bazı dosya sistemleri 255 bayt sınırlıdır.
@@ -83,7 +83,7 @@ nonisolated public struct NotesIndex: Codable, Sendable, Equatable {
     /// üretip dizine yazar.
     ///
     /// Ad çakışması (aynı ada sahip iki farklı depo) yol hash'i eklenerek çözülür:
-    /// `perch.md` ve `perch-3f9a12.md`. Çözüm kalıcıdır — bir kez verilen ad
+    /// `edgelark.md` ve `edgelark-3f9a12.md`. Çözüm kalıcıdır — bir kez verilen ad
     /// sonraki çalıştırmalarda değişmez.
     public mutating func resolveFileName(for project: Project?) -> String {
         guard let project else { return Self.fallbackFileName }
@@ -167,20 +167,20 @@ nonisolated public struct NotesIndex: Codable, Sendable, Equatable {
 
 // MARK: - FileStore
 
-/// Perch'in disk düzenini yöneten tip.
+/// Edgelark'ın disk düzenini yöneten tip.
 ///
 /// ```
-/// ~/Library/Application Support/Perch/     → dahili veri (kullanıcı buraya bakmaz)
+/// ~/Library/Application Support/Edgelark/     → dahili veri (kullanıcı buraya bakmaz)
 ///   ├── Data/notes-index.json              → proje ↔ not dosyası eşleşmesi
 ///   └── Caches/                            → yeniden üretilebilir önbellek
 ///
-/// ~/Documents/Perch/Notes/                 → NOTLAR (kullanıcının kendi klasörü)
+/// ~/Documents/Edgelark/Notes/                 → NOTLAR (kullanıcının kendi klasörü)
 ///   ├── Genel.md
 ///   └── <proje>.md
 /// ```
 ///
 /// Notların kullanıcının görebileceği bir yerde, düz `.md` dosyaları olarak durması
-/// bir **ürün kararıdır**: Perch silinse bile notlar kullanıcıda kalır. Lock-in yok.
+/// bir **ürün kararıdır**: Edgelark silinse bile notlar kullanıcıda kalır. Lock-in yok.
 /// Bu bir güven özelliği, değiştirilmez.
 ///
 /// Tüm disk işleri actor üzerinde, yani MainActor dışında yürür.
@@ -188,11 +188,11 @@ public actor FileStore {
     /// Uygulama genelinde paylaşılan örnek.
     public static let shared = FileStore()
 
-    /// Perch'in dahili kökü — önbellek ve metadata. Kullanıcı verisi burada durmaz.
+    /// Edgelark'ın dahili kökü — önbellek ve metadata. Kullanıcı verisi burada durmaz.
     nonisolated public static var supportRoot: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support")
-        return base.appending(path: "Perch", directoryHint: .isDirectory)
+        return base.appending(path: "Edgelark", directoryHint: .isDirectory)
     }
 
     /// Yeniden üretilebilir önbellek.
@@ -210,7 +210,7 @@ public actor FileStore {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Documents")
         return documents
-            .appending(path: "Perch", directoryHint: .isDirectory)
+            .appending(path: "Edgelark", directoryHint: .isDirectory)
             .appending(path: "Notes", directoryHint: .isDirectory)
     }
 
@@ -219,10 +219,10 @@ public actor FileStore {
 
     private var index: NotesIndex?
 
-    /// `PerchLog` MainActor izolasyonunda olduğu için actor içinde kullanılamıyor;
+    /// `EdgelarkLog` MainActor izolasyonunda olduğu için actor içinde kullanılamıyor;
     /// aynı alt sistem ve kategoriyle yerel bir logger tutulur.
     nonisolated private static let logger = Logger(
-        subsystem: "com.hamzacakmak.perch",
+        subsystem: "com.hamzacakmak.edgelark",
         category: "store"
     )
 
@@ -240,7 +240,7 @@ public actor FileStore {
         notesDirectory = standardized
     }
 
-    /// Perch'in ihtiyaç duyduğu tüm klasörleri hazırlar.
+    /// Edgelark'ın ihtiyaç duyduğu tüm klasörleri hazırlar.
     public func prepareDirectories() throws {
         try Self.ensureDirectory(Self.dataDirectory)
         try Self.ensureDirectory(Self.cacheDirectory)
@@ -382,7 +382,7 @@ public actor FileStore {
             let data = try JSONEncoder().encode(index)
             try data.write(to: indexURL, options: .atomic)
         } catch {
-            Self.logger.error("Not dizini yazılamadı: \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Couldn't write the notes index: \(error.localizedDescription, privacy: .public)")
         }
     }
 }

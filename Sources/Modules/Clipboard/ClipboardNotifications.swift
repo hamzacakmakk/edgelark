@@ -6,16 +6,16 @@ import Foundation
 public extension Notification.Name {
     /// Bir modül Raf'a öğe eklenmesini istiyor (ör. Pano geçmişinde "Rafa gönder").
     ///
-    /// `userInfo` (``PerchShelfAddRequestKey``): ya `text` (String) ya da `url`
+    /// `userInfo` (``EdgelarkShelfAddRequestKey``): ya `text` (String) ya da `url`
     /// (String — `URL.absoluteString`; dosya için `file://` URL'si); isteğe bağlı
     /// `sourceModuleID`. Raf tarafı bunu dinleyip taslağa çevirir.
-    static let perchShelfAddRequest =
-        Notification.Name("com.hamzacakmak.perch.shelf.addRequest")
+    static let edgelarkShelfAddRequest =
+        Notification.Name("com.hamzacakmak.edgelark.shelf.addRequest")
 }
 
-/// ``Foundation/Notification/Name/perchShelfAddRequest`` `userInfo` anahtarları.
+/// ``Foundation/Notification/Name/edgelarkShelfAddRequest`` `userInfo` anahtarları.
 /// Değerlerin tamamı `String`'dir.
-nonisolated public enum PerchShelfAddRequestKey {
+nonisolated public enum EdgelarkShelfAddRequestKey {
     /// Eklenecek düz metin.
     public static let text = "text"
     /// Eklenecek bağlantı ya da dosya URL'si (`absoluteString`).

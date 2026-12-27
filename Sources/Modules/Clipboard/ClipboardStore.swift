@@ -12,16 +12,16 @@ nonisolated public enum ClipboardStoreError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case let .indexUnreadable(reason): "Pano geçmişi okunamadı — \(reason)"
-        case let .writeFailed(reason): "Pano geçmişi kaydedilemedi — \(reason)"
+        case let .indexUnreadable(reason): String(localized: "Couldn't read clipboard history — \(reason)")
+        case let .writeFailed(reason): String(localized: "Couldn't save clipboard history — \(reason)")
         }
     }
 
     /// Panelde gösterilen kısa hâli.
     public var shortDescription: String {
         switch self {
-        case .indexUnreadable: "Geçmiş okunamadı"
-        case .writeFailed: "Kaydedilemedi"
+        case .indexUnreadable: String(localized: "Couldn't read history")
+        case .writeFailed: String(localized: "Couldn't save")
         }
     }
 }
@@ -31,7 +31,7 @@ nonisolated public enum ClipboardStoreError: LocalizedError, Equatable {
 /// Pano geçmişinin disk katmanı.
 ///
 /// ```
-/// ~/Library/Application Support/Perch/Clipboard/
+/// ~/Library/Application Support/Edgelark/Clipboard/
 ///   ├── index.json        → öğe listesi (görsel verisi hariç)
 ///   └── blobs/<id>        → görsel baytları, öğe kimliğiyle adlandırılmış
 /// ```
@@ -47,7 +47,7 @@ public actor ClipboardStore {
     /// Uygulama genelinde paylaşılan örnek.
     public static let shared = ClipboardStore()
 
-    /// Varsayılan kök: `~/Library/Application Support/Perch/Clipboard/`.
+    /// Varsayılan kök: `~/Library/Application Support/Edgelark/Clipboard/`.
     nonisolated public static var defaultDirectory: URL {
         FileStore.supportRoot.appending(path: "Clipboard", directoryHint: .isDirectory)
     }
@@ -66,7 +66,7 @@ public actor ClipboardStore {
 
     private var cache: [ClipboardItem]?
 
-    nonisolated private static let logger = Logger(subsystem: "com.hamzacakmak.perch", category: "clipboard")
+    nonisolated private static let logger = Logger(subsystem: "com.hamzacakmak.edgelark", category: "clipboard")
 
     /// - Parameters:
     ///   - directory: Kök klasör. Testler geçici klasör verir.
@@ -340,7 +340,7 @@ public actor ClipboardStore {
         }
         let items = index.items.compactMap { $0.item(blobsDirectory: blobsDirectory) }
         if items.count != index.items.count {
-            Self.logger.notice("Pano: blob'u kayıp \(index.items.count - items.count, privacy: .public) öğe düşürüldü")
+            Self.logger.notice("Clipboard: dropped \(index.items.count - items.count, privacy: .public) items with missing blobs")
         }
         return items
     }
@@ -407,7 +407,7 @@ public actor ClipboardStore {
             let raw = try container.decode(String.self)
             if let date = try? ClipboardStore.dateStyle.parse(raw) { return date }
             if let date = try? Date.ISO8601FormatStyle().parse(raw) { return date }
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Tarih çözümlenemedi")
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Couldn't parse date")
         }
         return decoder
     }()

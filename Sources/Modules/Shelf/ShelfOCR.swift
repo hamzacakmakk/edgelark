@@ -44,7 +44,7 @@ public actor ShelfOCR {
 
         public var errorDescription: String? {
             switch self {
-            case .unreadableImage: "Görsel okunamadı"
+            case .unreadableImage: String(localized: "Couldn't read the image")
             }
         }
     }

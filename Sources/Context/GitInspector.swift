@@ -68,7 +68,7 @@ public actor GitInspector {
         }
 
         guard let git = Self.gitExecutable else {
-            PerchLog.context.debug("git bulunamadı — git durumu atlanıyor")
+            EdgelarkLog.context.debug("git not found — skipping git status")
             cache[path] = CacheEntry(snapshot: nil, storedAt: .now, ttl: cacheTTL)
             return nil
         }
@@ -84,7 +84,7 @@ public actor GitInspector {
             // Yarım çıktı ayrıştırılmaz (eksik kirli sayısı uydurma veridir).
             let previous = cache[path]?.snapshot
             cache[path] = CacheEntry(snapshot: previous, storedAt: .now, ttl: Self.slowRepositoryBackoff)
-            PerchLog.context.debug("git status zaman aşımı — depo bir süre sorulmayacak")
+            EdgelarkLog.context.debug("git status timed out — repo won't be queried for a while")
             return previous
         }
 
@@ -99,7 +99,7 @@ public actor GitInspector {
 
         cache[path] = CacheEntry(snapshot: snapshot, storedAt: .now, ttl: cacheTTL)
         if snapshot == nil {
-            PerchLog.context.debug("git durumu okunamadı (depo değil veya hata)")
+            EdgelarkLog.context.debug("Couldn't read git status (not a repo, or an error)")
         }
         return snapshot
     }

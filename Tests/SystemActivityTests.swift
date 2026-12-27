@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Uykudan dönüş akışı.
 ///

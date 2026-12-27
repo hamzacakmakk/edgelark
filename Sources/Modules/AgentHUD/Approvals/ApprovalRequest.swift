@@ -7,7 +7,7 @@ import Foundation
 /// Belge: https://code.claude.com/docs/en/hooks — "PermissionRequest". Kanca,
 /// Claude Code kullanıcıya izin sorusu soracağı anda çalışır (her araç
 /// çağrısında değil). Yanıt vermezsek veya süre dolarsa terminaldeki normal soru
-/// çıkar; Perch'in susması hiçbir şeyi kilitlemez.
+/// çıkar; Edgelark'ın susması hiçbir şeyi kilitlemez.
 nonisolated public struct PermissionRequestPayload: Decodable, Equatable, Sendable {
     public let sessionID: String
     public let cwd: String?
@@ -50,7 +50,7 @@ nonisolated public enum ApprovalDecision: Equatable, Sendable {
     case allow
     /// Reddet.
     case deny
-    /// Perch karar vermez; Claude Code soruyu terminalde sorar.
+    /// Edgelark karar vermez; Claude Code soruyu terminalde sorar.
     case passToTerminal
 
     /// Kancanın stdout'una yazılacak JSON.
@@ -63,7 +63,7 @@ nonisolated public enum ApprovalDecision: Equatable, Sendable {
         case .allow:
             object = Self.output(["behavior": "allow"])
         case .deny:
-            object = Self.output(["behavior": "deny", "message": "Kullanıcı Perch'ten reddetti."])
+            object = Self.output(["behavior": "deny", "message": "The user denied this from Edgelark."])
         case .passToTerminal:
             object = [:]
         }
@@ -128,50 +128,50 @@ nonisolated enum ApprovalSummary {
         switch payload.toolName {
         case "Bash":
             let command = input["command"]?.stringValue ?? ""
-            return Content(title: "Komut çalıştır", detail: Self.clip(command, lines: 4), note: input["description"]?.stringValue)
+            return Content(title: String(localized: "Run command"), detail: Self.clip(command, lines: 4), note: input["description"]?.stringValue)
         case "Edit":
             let path = input["file_path"]?.stringValue ?? "?"
             let removed = Self.lineCount(input["old_string"]?.stringValue)
             let added = Self.lineCount(input["new_string"]?.stringValue)
-            return Content(title: "Dosya düzenle", detail: relative(path), note: "+\(added) −\(removed) satır")
+            return Content(title: String(localized: "Edit file"), detail: relative(path), note: String(localized: "+\(added) −\(removed) lines"))
         case "MultiEdit":
             let path = input["file_path"]?.stringValue ?? "?"
             let count: Int
             if case .array(let edits) = input["edits"] { count = edits.count } else { count = 0 }
-            return Content(title: "Dosya düzenle", detail: relative(path), note: "\(count) değişiklik")
+            return Content(title: String(localized: "Edit file"), detail: relative(path), note: String(localized: "\(count) changes"))
         case "Write":
             let path = input["file_path"]?.stringValue ?? "?"
-            return Content(title: "Dosya yaz", detail: relative(path), note: "\(Self.lineCount(input["content"]?.stringValue)) satır")
+            return Content(title: String(localized: "Write file"), detail: relative(path), note: String(localized: "\(Self.lineCount(input["content"]?.stringValue)) lines"))
         case "NotebookEdit":
             let path = input["notebook_path"]?.stringValue ?? "?"
-            return Content(title: "Not defteri düzenle", detail: relative(path), note: nil)
+            return Content(title: String(localized: "Edit notebook"), detail: relative(path), note: nil)
         case "Read":
-            return Content(title: "Dosya oku", detail: relative(input["file_path"]?.stringValue ?? "?"), note: nil)
+            return Content(title: String(localized: "Read file"), detail: relative(input["file_path"]?.stringValue ?? "?"), note: nil)
         case "Glob", "Grep":
             let pattern = input["pattern"]?.stringValue ?? "?"
-            return Content(title: "Dosyalarda ara", detail: pattern, note: input["path"]?.stringValue.map(relative))
+            return Content(title: String(localized: "Search files"), detail: pattern, note: input["path"]?.stringValue.map(relative))
         case "WebFetch":
             let url = input["url"]?.stringValue ?? "?"
-            return Content(title: "Web'den al", detail: url, note: input["prompt"]?.stringValue.map { Self.clip($0, lines: 1) })
+            return Content(title: String(localized: "Fetch from web"), detail: url, note: input["prompt"]?.stringValue.map { Self.clip($0, lines: 1) })
         case "WebSearch":
-            return Content(title: "Web'de ara", detail: input["query"]?.stringValue ?? "?", note: nil)
+            return Content(title: String(localized: "Search the web"), detail: input["query"]?.stringValue ?? "?", note: nil)
         case "Task", "Agent":
-            return Content(title: "Alt agent başlat", detail: input["description"]?.stringValue ?? "", note: input["subagent_type"]?.stringValue)
+            return Content(title: String(localized: "Start subagent"), detail: input["description"]?.stringValue ?? "", note: input["subagent_type"]?.stringValue)
         case "ExitPlanMode":
-            return Content(title: "Planı onayla", detail: Self.clip(input["plan"]?.stringValue ?? "", lines: 5), note: nil)
+            return Content(title: String(localized: "Approve plan"), detail: Self.clip(input["plan"]?.stringValue ?? "", lines: 5), note: nil)
         default:
             if payload.toolName.hasPrefix("mcp__") {
                 let parts = payload.toolName.split(separator: "_", omittingEmptySubsequences: true)
                 // mcp__sunucu__araç → ["mcp", "sunucu", "araç"] (çift alt çizgi boş parçaları düşer)
                 let server = parts.count > 1 ? String(parts[1]) : "MCP"
                 let tool = parts.count > 2 ? parts[2...].joined(separator: "_") : payload.toolName
-                return Content(title: "MCP · \(server)", detail: tool, note: Self.compact(input))
+                return Content(title: String(localized: "MCP · \(server)"), detail: tool, note: Self.compact(input))
             }
             return Content(title: payload.toolName, detail: Self.compact(input) ?? "", note: nil)
         }
     }
 
-    /// Proje içindeki yolu kısaltır: "/…/perch/Sources/X.swift" → "Sources/X.swift".
+    /// Proje içindeki yolu kısaltır: "/…/edgelark/Sources/X.swift" → "Sources/X.swift".
     static func relative(_ path: String, to cwd: String?) -> String {
         guard let cwd, !cwd.isEmpty else { return path }
         let root = cwd.hasSuffix("/") ? cwd : cwd + "/"
@@ -214,19 +214,19 @@ private extension JSONEncoder {
 nonisolated enum ApprovalRisk {
     /// (desen, gerekçe). Düzenli ifadeler büyük/küçük harfe duyarsız aranır.
     private static let bashPatterns: [(String, String)] = [
-        (#"\brm\s+(-[a-z]*[rf][a-z]*|--recursive|--force)\b"#, "dosyaları kalıcı olarak siler"),
-        (#"\bsudo\b"#, "yönetici yetkisiyle çalışır"),
-        (#"\bgit\s+push\b[^\n]*(--force\b|--force-with-lease\b|\s-f\b)"#, "uzak dalın geçmişini ezer"),
-        (#"\bgit\s+reset\s+--hard\b"#, "kaydedilmemiş değişiklikleri siler"),
-        (#"\bgit\s+clean\s+-[a-z]*f"#, "izlenmeyen dosyaları siler"),
-        (#"\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)"#, "kaydedilmemiş değişiklikleri siler"),
-        (#"\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(sh|bash|zsh)\b"#, "internetten indirdiği betiği çalıştırır"),
-        (#"\b(mkfs|diskutil\s+erase|dd\s+if=)"#, "diski yazar"),
-        (#"\bch(mod|own)\s+-R\b"#, "izinleri toplu değiştirir"),
-        (#"\b(killall|pkill)\b"#, "süreçleri sonlandırır"),
-        (#"\blaunchctl\s+(unload|remove|bootout)\b"#, "sistem servislerini kapatır"),
-        (#"\bdefaults\s+delete\b"#, "uygulama ayarlarını siler"),
-        (#">\s*/dev/(disk|rdisk)"#, "diske doğrudan yazar"),
+        (#"\brm\s+(-[a-z]*[rf][a-z]*|--recursive|--force)\b"#, String(localized: "permanently deletes files")),
+        (#"\bsudo\b"#, String(localized: "runs with administrator rights")),
+        (#"\bgit\s+push\b[^\n]*(--force\b|--force-with-lease\b|\s-f\b)"#, String(localized: "overwrites the remote branch's history")),
+        (#"\bgit\s+reset\s+--hard\b"#, String(localized: "discards uncommitted changes")),
+        (#"\bgit\s+clean\s+-[a-z]*f"#, String(localized: "deletes untracked files")),
+        (#"\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)"#, String(localized: "discards uncommitted changes")),
+        (#"\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(sh|bash|zsh)\b"#, String(localized: "runs a script downloaded from the internet")),
+        (#"\b(mkfs|diskutil\s+erase|dd\s+if=)"#, String(localized: "writes to a disk")),
+        (#"\bch(mod|own)\s+-R\b"#, String(localized: "changes permissions in bulk")),
+        (#"\b(killall|pkill)\b"#, String(localized: "kills processes")),
+        (#"\blaunchctl\s+(unload|remove|bootout)\b"#, String(localized: "shuts down system services")),
+        (#"\bdefaults\s+delete\b"#, String(localized: "deletes app settings")),
+        (#">\s*/dev/(disk|rdisk)"#, String(localized: "writes directly to a disk")),
     ]
 
     static func reason(for payload: PermissionRequestPayload) -> String? {
@@ -242,7 +242,7 @@ nonisolated enum ApprovalRisk {
             let path = payload.toolInput["file_path"]?.stringValue ?? payload.toolInput["notebook_path"]?.stringValue
             guard let path, let cwd = payload.cwd, !cwd.isEmpty else { return nil }
             let root = cwd.hasSuffix("/") ? cwd : cwd + "/"
-            return path.hasPrefix(root) ? nil : "proje dışındaki bir dosyaya yazar"
+            return path.hasPrefix(root) ? nil : String(localized: "writes to a file outside the project")
         default:
             return nil
         }
@@ -251,7 +251,7 @@ nonisolated enum ApprovalRisk {
 
 // MARK: - "Bu oturumda hep izin ver"
 
-/// "Hep izin ver"in neyi kapsadığı. Kapsam Perch'te tutulur ve yalnız o
+/// "Hep izin ver"in neyi kapsadığı. Kapsam Edgelark'ta tutulur ve yalnız o
 /// oturumun sonraki isteklerine uygulanır; Claude Code ayarlarına yazılmaz.
 nonisolated public struct AllowScope: Equatable, Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
@@ -282,7 +282,7 @@ nonisolated public struct AllowScope: Equatable, Hashable, Sendable {
             return AllowScope(kind: .commandPrefix(prefix), label: "\(prefix) …")
         }
         if editTools.contains(tool) {
-            return AllowScope(kind: .projectEdits, label: "proje içi düzenlemeler")
+            return AllowScope(kind: .projectEdits, label: String(localized: "edits inside the project"))
         }
         if tool == "WebFetch" {
             guard let host = payload.toolInput["url"]?.stringValue.flatMap({ URL(string: $0)?.host }) else { return nil }

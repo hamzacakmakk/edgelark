@@ -55,9 +55,9 @@ nonisolated public struct CalendarAgenda: Equatable, Sendable {
 
 // MARK: - Biçimlendirme
 
-/// Takvim metinleri — tr_TR, 24 saat.
+/// Takvim metinleri — arayüz dilinde, saat biçimi bölgeye göre.
 nonisolated public enum CalendarFormatting {
-    public static let locale = Locale(identifier: "tr_TR")
+    public static let locale = AppLocale.current
 
     /// Peek şeridinde rozet ancak bu kadar yakın olaylar için görünür.
     public static let peekHorizon: TimeInterval = 12 * 3600
@@ -68,13 +68,17 @@ nonisolated public enum CalendarFormatting {
     /// "09:30"
     public static func time(_ date: Date, calendar: Calendar = .current) -> String {
         var style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-        style = style.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+        // 12 saatlik bölgede ÖÖ/ÖS yazılmazsa 09:30 ile 21:30 ayırt edilemez.
+        let uses24Hours = [.zeroToTwentyThree, .oneToTwentyFour].contains(locale.hourCycle)
+        style = uses24Hours
+            ? style.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+            : style.hour(.defaultDigits(amPM: .abbreviated)).minute(.twoDigits)
         return date.formatted(style)
     }
 
     /// "09:30–10:00"
     public static func range(_ event: CalendarEvent, calendar: Calendar = .current) -> String {
-        guard !event.isAllDay else { return "Tüm gün" }
+        guard !event.isAllDay else { return String(localized: "All day") }
         return "\(time(event.start, calendar: calendar))–\(time(event.end, calendar: calendar))"
     }
 
@@ -88,17 +92,17 @@ nonisolated public enum CalendarFormatting {
     /// Kısa göreli süre: "1 dk", "15 dk", "2 sa", "2 sa 5 dk". Dakika yukarı yuvarlanır.
     public static func shortRelative(_ seconds: TimeInterval) -> String {
         let minutes = max(1, Int((seconds / 60).rounded(.up)))
-        guard minutes >= 60 else { return "\(minutes) dk" }
+        guard minutes >= 60 else { return String(localized: "\(minutes) min") }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest == 0 ? "\(hours) sa" : "\(hours) sa \(rest) dk"
+        return rest == 0 ? String(localized: "\(hours) h") : String(localized: "\(hours) h \(rest) min")
     }
 
     /// Peek rozeti: "15 dk · Standup", sürüyorsa "şimdi · Standup". Olay çok
     /// uzaktaysa (``peekHorizon``) ya da yoksa `nil` — sade şerit.
     public static func peekLabel(for agenda: CalendarAgenda) -> String? {
         guard let next = agenda.next else { return nil }
-        if next.isOngoing(at: agenda.now) { return "şimdi · \(next.title)" }
+        if next.isOngoing(at: agenda.now) { return String(localized: "now · \(next.title)") }
         guard let seconds = agenda.secondsUntilNext, seconds <= peekHorizon else { return nil }
         return "\(shortRelative(seconds)) · \(next.title)"
     }
@@ -122,9 +126,9 @@ nonisolated public enum CalendarFormatting {
         let minutes = (total % 3600) / 60
         let secs = total % 60
         var parts: [String] = []
-        if hours > 0 { parts.append("\(hours) saat") }
-        if minutes > 0 { parts.append("\(minutes) dakika") }
-        if hours == 0 { parts.append("\(secs) saniye") }
+        if hours > 0 { parts.append(String(localized: "\(hours) hours")) }
+        if minutes > 0 { parts.append(String(localized: "\(minutes) minutes")) }
+        if hours == 0 { parts.append(String(localized: "\(secs) seconds")) }
         return parts.joined(separator: " ")
     }
 }

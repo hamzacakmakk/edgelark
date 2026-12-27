@@ -51,7 +51,7 @@ final class PanelViewModel {
 /// geçişinde çerçeve boyutu `Motion.panel` spring'iyle büyür. Reduce Motion açıkken
 /// kayma yerine yalnız fade uygulanır (`Motion.adaptive`).
 struct PanelStageView: View {
-    static let stageSpace = "perch.panelStage"
+    static let stageSpace = "edgelark.panelStage"
 
     let model: PanelViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -99,10 +99,10 @@ struct PanelStageView: View {
                 model.expandedContent
             }
         }
-        .perchScreenEdge(model.zone.edge)
+        .edgelarkScreenEdge(model.zone.edge)
         // Arayüz metinleri Türkçe; tarih/süre biçimleri de sistem dilinden bağımsız
         // Türkçe olsun ("now" değil "şimdi"). Yerelleştirme gelince buradan kalkar.
-        .environment(\.locale, Locale(identifier: "tr_TR"))
+        .environment(\.locale, AppLocale.current)
     }
 
     /// Açık panel içeriğini sarar: genişlik sabit, yükseklik en fazla sahne kadar.
@@ -204,10 +204,10 @@ public final class PanelPresenter {
         guard host.window.isVisible, !host.window.isOnActiveSpace else { return }
         host.window.present()
         guard !host.window.isOnActiveSpace else {
-            PerchLog.shell.notice("Panel \(zone.id, privacy: .public) başka Space'e yapışmıştı — bağı tazelendi")
+            EdgelarkLog.shell.notice("Panel \(zone.id, privacy: .public) was stuck to another Space — rejoined")
             return
         }
-        PerchLog.shell.notice("Panel \(zone.id, privacy: .public) başka Space'e yapışmıştı — pencere yeniden kuruluyor")
+        EdgelarkLog.shell.notice("Panel \(zone.id, privacy: .public) was stuck to another Space — rebuilding its window")
         let old = host.window
         let window = PanelWindow(
             zone: zone,
@@ -236,7 +236,7 @@ public final class PanelPresenter {
         takesFocus: Bool = true
     ) {
         guard let layout = screen ?? topology.activeLayout else {
-            PerchLog.shell.error("Panel açılacak ekran bulunamadı: \(zone.id, privacy: .public)")
+            EdgelarkLog.shell.error("No screen to open the panel on: \(zone.id, privacy: .public)")
             return
         }
 
@@ -257,7 +257,7 @@ public final class PanelPresenter {
         if phase == .hidden {
             scheduleHide(host)
         } else {
-            PerchLog.shell.debug("Panel \(zone.id, privacy: .public) \(String(describing: phase), privacy: .public): pencere \(String(describing: host.window.frame.size), privacy: .public), görünen \(String(describing: self.visibleFrame(of: host).size), privacy: .public)")
+            EdgelarkLog.shell.debug("Panel \(zone.id, privacy: .public) \(String(describing: phase), privacy: .public): window \(String(describing: host.window.frame.size), privacy: .public), visible \(String(describing: self.visibleFrame(of: host).size), privacy: .public)")
             host.window.present()
             ensureOnActiveSpace(zone, host)
             // Nonactivating panel key olmadan içindeki metin alanı yazı alamaz.

@@ -80,7 +80,7 @@ nonisolated public struct CalendarEvent: Identifiable, Equatable, Hashable, Send
     }
 }
 
-/// Takvim erişim izninin Perch açısından üç hâli.
+/// Takvim erişim izninin Edgelark açısından üç hâli.
 nonisolated public enum CalendarAuthorization: String, Equatable, Sendable {
     /// Henüz sorulmadı — panel ilk açıldığında sorulur.
     case notDetermined
@@ -157,7 +157,7 @@ nonisolated public final class EventKitCalendarSource: CalendarSource, @unchecke
             .map { event in
                 CalendarEvent(
                     eventIdentifier: event.eventIdentifier ?? event.calendarItemIdentifier,
-                    title: event.title?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty ?? "Adsız olay",
+                    title: event.title?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty ?? String(localized: "Untitled event"),
                     start: event.startDate,
                     end: event.endDate,
                     isAllDay: event.isAllDay,

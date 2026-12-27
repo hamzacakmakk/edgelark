@@ -105,7 +105,7 @@ nonisolated public struct MenuBarStatus: Equatable, Sendable {
 /// `MenuBarPresence` yalnız bu kararı çizer.
 nonisolated public enum MenuBarPresenceModel {
     /// Marka adı — metin yokken VoiceOver'ın okuduğu tek şey.
-    public static let appName = "Perch"
+    public static let appName = "Edgelark"
 
     /// Oturumun "bitmek üzere" sayıldığı eşik. Beş dakika, kullanıcının işini
     /// toparlamaya başlaması için anlamlı en kısa süre; daha erken vurgulamak
@@ -135,7 +135,7 @@ nonisolated public enum MenuBarPresenceModel {
             title: facts.session.map(title(for:)),
             isEmphasized: facts.session.map(isEndingSoon) ?? false,
             summary: summary,
-            accessibilityLabel: summary.map { String(localized: "Perch — \($0)") } ?? appName
+            accessibilityLabel: summary.map { String(localized: "Edgelark — \($0)") } ?? appName
         )
     }
 
@@ -238,22 +238,22 @@ nonisolated public enum MenuBarPresenceModel {
 
     private static func sessionSummary(_ session: MenuBarFacts.Session) -> String {
         if session.isPaused {
-            return String(localized: "Oturum: duraklatıldı")
+            return String(localized: "Session: paused")
         }
         if let remaining = session.remaining {
-            return String(localized: "Oturum: \(SessionFormatting.duration(remaining)) kaldı")
+            return String(localized: "Session: \(SessionFormatting.duration(remaining)) left")
         }
-        return String(localized: "Oturum: \(SessionFormatting.duration(session.elapsed)) sürüyor")
+        return String(localized: "Session: \(SessionFormatting.duration(session.elapsed)) elapsed")
     }
 
     private static func quotaSummary(_ quota: MenuBarFacts.Quota) -> String {
         if quota.isRateLimited {
-            return String(localized: "\(quota.providerName): hız sınırı")
+            return String(localized: "\(quota.providerName): rate limited")
         }
         guard let percent = quota.remainingPercent else {
-            return String(localized: "\(quota.providerName): kota ölçülemedi")
+            return String(localized: "\(quota.providerName): quota unavailable")
         }
-        return String(localized: "\(quota.providerName): kalan %\(percent)")
+        return String(localized: "\(quota.providerName): \(percent)% left")
     }
 }
 
@@ -277,14 +277,14 @@ public final class MenuBarPresence {
 
     private let agentHUD: AgentHUDModule
     private let session: SessionModule
-    private let settings: PerchSettings
+    private let settings: EdgelarkSettings
 
     private var statusItem: NSStatusItem?
     /// En son çizilen durum; aynıysa AppKit hiç rahatsız edilmez.
     private var rendered: MenuBarStatus?
     private var isStopped = false
 
-    public init(agentHUD: AgentHUDModule, session: SessionModule, settings: PerchSettings = .shared) {
+    public init(agentHUD: AgentHUDModule, session: SessionModule, settings: EdgelarkSettings = .shared) {
         self.agentHUD = agentHUD
         self.session = session
         self.settings = settings

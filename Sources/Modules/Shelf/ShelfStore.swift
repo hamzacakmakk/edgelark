@@ -14,18 +14,18 @@ nonisolated public enum ShelfStoreError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case let .indexUnreadable(reason): "Raf dizini okunamadı — \(reason)"
-        case let .writeFailed(reason): "Raf kaydedilemedi — \(reason)"
-        case let .bookmarkFailed(url, underlying): "Dosya rafa alınamadı: \(url.lastPathComponent) — \(underlying)"
+        case let .indexUnreadable(reason): String(localized: "Couldn't read the shelf index — \(reason)")
+        case let .writeFailed(reason): String(localized: "Couldn't save the shelf — \(reason)")
+        case let .bookmarkFailed(url, underlying): String(localized: "Couldn't add the file to the shelf: \(url.lastPathComponent) — \(underlying)")
         }
     }
 
     /// Panelde gösterilen kısa hâli.
     public var shortDescription: String {
         switch self {
-        case .indexUnreadable: "Raf okunamadı"
-        case .writeFailed: "Kaydedilemedi"
-        case .bookmarkFailed: "Dosya alınamadı"
+        case .indexUnreadable: String(localized: "Couldn't read the shelf")
+        case .writeFailed: String(localized: "Couldn't save")
+        case .bookmarkFailed: String(localized: "Couldn't add the file")
         }
     }
 }
@@ -35,7 +35,7 @@ nonisolated public enum ShelfStoreError: LocalizedError, Equatable {
 /// Rafın disk katmanı.
 ///
 /// ```
-/// ~/Library/Application Support/Perch/Shelf/
+/// ~/Library/Application Support/Edgelark/Shelf/
 ///   ├── index.json        → öğe listesi (görsel verisi hariç)
 ///   └── blobs/<id>        → görsel baytları, öğe kimliğiyle adlandırılmış
 /// ```
@@ -51,7 +51,7 @@ public actor ShelfStore {
     /// Uygulama genelinde paylaşılan örnek.
     public static let shared = ShelfStore()
 
-    /// Varsayılan kök: `~/Library/Application Support/Perch/Shelf/`.
+    /// Varsayılan kök: `~/Library/Application Support/Edgelark/Shelf/`.
     nonisolated public static var defaultDirectory: URL {
         FileStore.supportRoot.appending(path: "Shelf", directoryHint: .isDirectory)
     }
@@ -65,13 +65,13 @@ public actor ShelfStore {
     /// Rafın kök klasörü.
     public let directory: URL
 
-    /// Raf bu sayıyı aşınca en eski öğeler düşer. `PerchSettings` üzerinden ayarlanır.
+    /// Raf bu sayıyı aşınca en eski öğeler düşer. `EdgelarkSettings` üzerinden ayarlanır.
     public private(set) var maximumItemCount: Int
 
     private var cache: [ShelfItem]?
 
-    /// `PerchLog` MainActor izolasyonunda; actor kendi logger'ını tutar.
-    nonisolated private static let logger = Logger(subsystem: "com.hamzacakmak.perch", category: "store")
+    /// `EdgelarkLog` MainActor izolasyonunda; actor kendi logger'ını tutar.
+    nonisolated private static let logger = Logger(subsystem: "com.hamzacakmak.edgelark", category: "store")
 
     /// - Parameters:
     ///   - directory: Rafın kök klasörü. Testler geçici klasör verir.
@@ -340,7 +340,7 @@ public actor ShelfStore {
         }
         let items = index.items.compactMap { $0.item(blobsDirectory: blobsDirectory) }
         if items.count != index.items.count {
-            Self.logger.notice("Raf: blob'u kayıp \(index.items.count - items.count, privacy: .public) öğe düşürüldü")
+            Self.logger.notice("Shelf: dropped \(index.items.count - items.count, privacy: .public) items with missing blobs")
         }
         return items.sorted { $0.addedAt > $1.addedAt }
     }

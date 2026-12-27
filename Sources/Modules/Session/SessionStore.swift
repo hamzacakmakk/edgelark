@@ -4,7 +4,7 @@ import OSLog
 /// Oturumların disk katmanı.
 ///
 /// ```
-/// ~/Library/Application Support/Perch/Sessions/
+/// ~/Library/Application Support/Edgelark/Sessions/
 ///   ├── active.json        → süren oturum; uygulama çökse bile kurtarılır
 ///   ├── 2026-09-21.json    → o gün başlayan bitmiş oturumlar ([WorkSession])
 ///   └── 2026-09-22.json
@@ -16,7 +16,7 @@ public actor SessionStore {
     /// Uygulama genelinde paylaşılan örnek.
     public static let shared = SessionStore()
 
-    /// Varsayılan klasör: `~/Library/Application Support/Perch/Sessions/`.
+    /// Varsayılan klasör: `~/Library/Application Support/Edgelark/Sessions/`.
     nonisolated public static var defaultDirectory: URL {
         FileStore.supportRoot.appending(path: "Sessions", directoryHint: .isDirectory)
     }
@@ -30,7 +30,7 @@ public actor SessionStore {
     nonisolated private let calendar: Calendar
 
     nonisolated private static let logger = Logger(
-        subsystem: "com.hamzacakmak.perch",
+        subsystem: "com.hamzacakmak.edgelark",
         category: "store"
     )
 
@@ -178,7 +178,7 @@ public actor SessionStore {
             return try Self.decoder.decode(type, from: data)
         } catch {
             Self.logger.error(
-                "Oturum dosyası çözümlenemedi: \(url.lastPathComponent, privacy: .public) — \(error.localizedDescription, privacy: .public)"
+                "Couldn't decode session file: \(url.lastPathComponent, privacy: .public) — \(error.localizedDescription, privacy: .public)"
             )
             throw FileStoreError.readFailed(url, underlying: error.localizedDescription)
         }

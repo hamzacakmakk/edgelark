@@ -58,9 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // İzin isteği ilk kez onboarding'de, nedeni açıklanarak sorulur (PLAN §5.10).
         // Onboarding geçilmiş ama izin yoksa (kullanıcı kaldırdı, imza değişti, TCC
         // sıfırlandı) uygulama işlevsizdir: macOS'un standart diyaloğu gösterilir —
-        // bu çağrı Perch'i Erişilebilirlik listesine de ekler, aksi hâlde kullanıcı
+        // bu çağrı Edgelark'ı Erişilebilirlik listesine de ekler, aksi hâlde kullanıcı
         // listede bulup açamaz.
-        let promptNow = PerchSettings.shared.hasCompletedOnboarding && !AccessibilityPermission.isTrusted
+        let promptNow = EdgelarkSettings.shared.hasCompletedOnboarding && !AccessibilityPermission.isTrusted
         zoneManager.start(promptForPermission: promptNow)
         startContextEngine()
         agentHUD.start()
@@ -73,25 +73,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         calendarModule.start()
         dragReveal.start()
         startShortcuts()
-        // Lisans: PerchPolarOrganizationID boşsa devre dışı, her şey free.
+        // Lisans: EdgelarkPolarOrganizationID boşsa devre dışı, her şey free.
         LicenseManager.shared.start()
         // Sparkle: SUPublicEDKey boşsa veya DEBUG ise updater hiç başlamaz.
         _ = UpdateController.shared
         onboarding = OnboardingController.presentIfNeeded(settings: .shared, registry: registry)
-        PerchLog.app.info("Perch başladı")
+        EdgelarkLog.app.info("Edgelark started")
         #if DEBUG
         DebugHarness.launchIfRequested()
         #endif
     }
 
     /// Menü çubuğu simgesi gizliyken Ayarlar'a dönüş yolu: Finder/Spotlight'tan
-    /// Perch'i yeniden açmak Ayarlar penceresini getirir.
+    /// Edgelark'ı yeniden açmak Ayarlar penceresini getirir.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openSettings()
         return true
     }
 
-    /// Ayarlar penceresi kapanınca uygulama kapanmaz: Perch menü çubuğunda yaşar.
+    /// Ayarlar penceresi kapanınca uygulama kapanmaz: Edgelark menü çubuğunda yaşar.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Kaydedilmiş ayarları Shell'e uygular ve Ayarlar penceresinden gelen
     /// değişiklikleri canlı bağlar. Model tek yönlü yayar; Shell'i tanımaz.
     private func applySavedSettings() {
-        let settings = PerchSettings.shared
+        let settings = EdgelarkSettings.shared
         zoneManager.tuning = settings.hoverTuning
         zoneManager.revealHoldDuration = settings.revealHoldDuration
         menuBar.isVisible = !settings.hidesMenuBarIcon
@@ -168,30 +168,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(
-            withTitle: String(localized: "Ayarlar…"),
+            withTitle: String(localized: "Settings…"),
             action: Self.openSettingsAction,
             keyEquivalent: ","
         ).target = self
         menu.addItem(
-            withTitle: String(localized: "Komut Paleti"),
+            withTitle: String(localized: "Command Palette"),
             action: #selector(showCommandPalette),
             keyEquivalent: ""
         ).target = self
         menu.addItem(
-            withTitle: String(localized: "Kenar Panellerini Yenile"),
+            withTitle: String(localized: "Refresh Edge Panels"),
             action: #selector(restartShell),
             keyEquivalent: ""
         ).target = self
         if UpdateController.shared.isEnabled {
             menu.addItem(
-                withTitle: String(localized: "Güncellemeleri Denetle…"),
+                withTitle: String(localized: "Check for Updates…"),
                 action: Self.checkForUpdatesAction,
                 keyEquivalent: ""
             ).target = self
         }
         menu.addItem(.separator())
         menu.addItem(
-            withTitle: String(localized: "Perch'ten Çık"),
+            withTitle: String(localized: "Quit Edgelark"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
@@ -230,7 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ///   davranır; komut paleti davranmaz — listeden bir şey seçmek onu kapatmak
     ///   anlamına gelmez.
     private func openModule(_ id: ModuleID, toggling: Bool = false) {
-        guard PerchSettings.shared.isModuleEnabled(id), let zone = registry.zone(for: id) else {
+        guard EdgelarkSettings.shared.isModuleEnabled(id), let zone = registry.zone(for: id) else {
             settingsWindow.show(pane: .edges)
             return
         }
@@ -242,14 +242,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Paletin her açılışta gösterdiği komutlar: açık modüller + uygulama eylemleri.
-    private func paletteCommands() -> [PerchCommand] {
-        var commands: [PerchCommand] = settingsModel.modules.compactMap { descriptor in
-            guard PerchSettings.shared.isModuleEnabled(descriptor.id) else { return nil }
+    private func paletteCommands() -> [EdgelarkCommand] {
+        var commands: [EdgelarkCommand] = settingsModel.modules.compactMap { descriptor in
+            guard EdgelarkSettings.shared.isModuleEnabled(descriptor.id) else { return nil }
             let zone = registry.zone(for: descriptor.id)
-            return PerchCommand(
+            return EdgelarkCommand(
                 id: "module.\(descriptor.id.rawValue)",
                 title: descriptor.title,
-                subtitle: zone.map(Self.zoneTitle) ?? String(localized: "atanmamış"),
+                subtitle: zone.map(Self.zoneTitle) ?? String(localized: "unassigned"),
                 symbolName: descriptor.symbolName,
                 shortcut: shortcuts.shortcut(for: .openModule(descriptor.id))
             ) { [weak self] in
@@ -257,30 +257,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         commands.append(
-            PerchCommand(
+            EdgelarkCommand(
                 id: "app.settings",
-                title: String(localized: "Ayarlar"),
+                title: String(localized: "Settings"),
                 symbolName: "gear"
             ) { [weak self] in self?.openSettings() }
         )
         commands.append(
-            PerchCommand(
+            EdgelarkCommand(
                 id: "app.refresh",
-                title: String(localized: "Kenar Panellerini Yenile"),
+                title: String(localized: "Refresh Edge Panels"),
                 symbolName: "arrow.clockwise"
             ) { [weak self] in self?.restartShell() }
         )
         commands.append(
-            PerchCommand(
+            EdgelarkCommand(
                 id: "app.shortcuts",
-                title: String(localized: "Kısayolları Düzenle"),
+                title: String(localized: "Edit Shortcuts"),
                 symbolName: "keyboard"
             ) { [weak self] in self?.settingsWindow.show(pane: .shortcuts) }
         )
         commands.append(
-            PerchCommand(
+            EdgelarkCommand(
                 id: "app.quit",
-                title: String(localized: "Perch'ten Çık"),
+                title: String(localized: "Quit Edgelark"),
                 symbolName: "power"
             ) { NSApp.terminate(nil) }
         )
@@ -290,15 +290,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// "üst · orta" gibi okunur zone adı.
     private static func zoneTitle(_ zone: Zone) -> String {
         let edge: String = switch zone.edge {
-        case .top: String(localized: "üst")
-        case .bottom: String(localized: "alt")
-        case .leading: String(localized: "sol")
-        case .trailing: String(localized: "sağ")
+        case .top: String(localized: "top")
+        case .bottom: String(localized: "bottom")
+        case .leading: String(localized: "left")
+        case .trailing: String(localized: "right")
         }
         let anchor: String = switch zone.anchor {
-        case .start: String(localized: "baş")
-        case .center: String(localized: "orta")
-        case .end: String(localized: "son")
+        case .start: String(localized: "start")
+        case .center: String(localized: "center")
+        case .end: String(localized: "end")
         }
         return "\(edge) · \(anchor)"
     }
@@ -316,7 +316,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openAccessibilitySettings() {
-        // Önce sistem diyaloğu: Perch'i listeye ekler; sonra ilgili bölme açılır.
+        // Önce sistem diyaloğu: Edgelark'ı listeye ekler; sonra ilgili bölme açılır.
         AccessibilityPermission.check(prompt: true)
         AccessibilityPermission.openSystemSettings()
     }
@@ -362,7 +362,7 @@ extension AppDelegate: NSMenuDelegate {
     /// Erişilebilirlik izni yokken tek tıkla Sistem Ayarları'na götüren satır.
     private func permissionItem() -> NSMenuItem {
         let item = NSMenuItem(
-            title: String(localized: "Erişilebilirlik izni gerekli…"),
+            title: String(localized: "Accessibility access needed…"),
             action: #selector(openAccessibilitySettings),
             keyEquivalent: ""
         )

@@ -13,13 +13,13 @@ public actor ArtworkCache {
     /// Uygulama genelinde paylaşılan örnek.
     public static let shared = ArtworkCache()
 
-    /// Varsayılan disk klasörü: `~/Library/Caches/com.hamzacakmak.perch/Artwork`.
+    /// Varsayılan disk klasörü: `~/Library/Caches/com.hamzacakmak.edgelark/Artwork`.
     nonisolated public static var defaultDirectory: URL? {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             return nil
         }
         return caches
-            .appendingPathComponent("com.hamzacakmak.perch", isDirectory: true)
+            .appendingPathComponent("com.hamzacakmak.edgelark", isDirectory: true)
             .appendingPathComponent("Artwork", isDirectory: true)
     }
 
@@ -94,14 +94,14 @@ public actor ArtworkCache {
         do {
             let (data, response) = try await session.data(from: url)
             if let http = response as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
-                PerchLog.media.notice("Artwork indirilemedi: HTTP \(http.statusCode, privacy: .public)")
+                EdgelarkLog.media.notice("Couldn't download artwork: HTTP \(http.statusCode, privacy: .public)")
                 return nil
             }
             guard !data.isEmpty, data.count <= Self.maximumBytes else { return nil }
             store(data, forKey: key)
             return data
         } catch {
-            PerchLog.media.notice("Artwork indirilemedi: \(error.localizedDescription, privacy: .public)")
+            EdgelarkLog.media.notice("Couldn't download artwork: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }

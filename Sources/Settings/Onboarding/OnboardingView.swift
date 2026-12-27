@@ -83,8 +83,8 @@ public struct OnboardingView: View {
 
     private var welcome: some View {
         StepLayout(
-            title: String(localized: "Perch'e Hoş Geldiniz"),
-            description: String(localized: "Araçlarınız ekranın kenarlarında durur; imleci kenara götürünce açılır. Notlar ve agent'lar hangi projede olduğunuzu bilir.")
+            title: String(localized: "Welcome to Edgelark"),
+            description: String(localized: "Your tools sit at the edges of the screen and open when you push the pointer there. Notes and agents know which project you're in.")
         ) {
             EdgeSystemIllustration()
                 .frame(width: 240, height: 150)
@@ -94,24 +94,24 @@ public struct OnboardingView: View {
 
     private var accessibility: some View {
         StepLayout(
-            title: String(localized: "Erişilebilirlik İzni"),
-            description: String(localized: "İmleç kenara gelince paneli açmak ve öndeki pencerenin başlığından projeyi anlamak için gerekir. Tuş vuruşlarınız okunmaz.")
+            title: String(localized: "Accessibility Access"),
+            description: String(localized: "Needed to open panels when the pointer reaches an edge, and to tell your project from the front window's title. Your keystrokes are never read.")
         ) {
             StepSymbol(name: "accessibility")
         } trailing: {
             StatusBadge(
                 granted: accessibilityGranted,
                 text: accessibilityGranted
-                    ? String(localized: "Verildi")
-                    : String(localized: "Henüz verilmedi")
+                    ? String(localized: "Granted")
+                    : String(localized: "Not granted yet")
             )
         }
     }
 
     private var edges: some View {
         StepLayout(
-            title: String(localized: "Kenarları Seçin"),
-            description: String(localized: "Varsayılan yerleşim budur; bir slota tıklayıp modülü değiştirebilirsiniz. Ayarlar › Kenarlar'dan her zaman düzenlenir.")
+            title: String(localized: "Choose Your Edges"),
+            description: String(localized: "This is the default layout; click a slot to change its module. You can always edit it in Settings › Edges.")
         ) {
             ZoneMapView(model: model, style: .compact)
         }
@@ -119,7 +119,7 @@ public struct OnboardingView: View {
 
     private var ready: some View {
         StepLayout(
-            title: String(localized: "Hazır"),
+            title: String(localized: "Ready"),
             description: readyDescription
         ) {
             StepSymbol(name: "checkmark.circle")
@@ -130,12 +130,12 @@ public struct OnboardingView: View {
     private var readyDescription: String {
         let placements = [ModuleID.notes, .agentHUD].compactMap { id -> String? in
             guard let zone = model.zone(for: id), let module = model.descriptor(for: id) else { return nil }
-            return String(localized: "\(module.title) için \(zone.localizedTitle.lowercased())")
+            return String(localized: "\(zone.localizedTitle.lowercased()) for \(module.title)")
         }
         let first = placements.isEmpty
-            ? String(localized: "İmleci ekranın kenarına götürün; modülleriniz orada.")
-            : String(localized: "İmleci kenara götürün: \(placements.joined(separator: ", ")).")
-        return first + " " + String(localized: "Panele tıklayınca sabitlenir; Escape ile kapanır.")
+            ? String(localized: "Push the pointer to the edge of the screen; your modules are there.")
+            : String(localized: "Push the pointer to an edge: \(placements.joined(separator: ", ")).")
+        return first + " " + String(localized: "Click a panel to pin it; Escape closes it.")
     }
 
     // MARK: Alt çubuk
@@ -148,18 +148,18 @@ public struct OnboardingView: View {
 
             switch step {
             case .welcome:
-                primaryButton(String(localized: "Başla")) { advance() }
+                primaryButton(String(localized: "Get Started")) { advance() }
             case .accessibility:
                 if accessibilityGranted {
-                    primaryButton(String(localized: "Devam")) { advance() }
+                    primaryButton(String(localized: "Continue")) { advance() }
                 } else {
-                    secondaryButton(String(localized: "Sonra")) { advance() }
-                    primaryButton(String(localized: "İzin Ver…")) { requestAccessibility() }
+                    secondaryButton(String(localized: "Later")) { advance() }
+                    primaryButton(String(localized: "Allow…")) { requestAccessibility() }
                 }
             case .edges:
-                primaryButton(String(localized: "Devam")) { advance() }
+                primaryButton(String(localized: "Continue")) { advance() }
             case .ready:
-                primaryButton(String(localized: "Bitti")) { onFinish() }
+                primaryButton(String(localized: "Done")) { onFinish() }
             }
         }
     }
@@ -263,7 +263,7 @@ private struct StepDots: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Adım \(current.ordinal) / \(OnboardingStep.allCases.count)"))
+        .accessibilityLabel(String(localized: "Step \(current.ordinal) of \(OnboardingStep.allCases.count)"))
     }
 }
 
@@ -293,7 +293,7 @@ private struct EdgeSystemIllustration: View {
     }
 
     private var bird: some View {
-        PerchBirdShape()
+        EdgelarkBirdShape()
             .fill(LinearGradient(colors: [Self.lilac, Self.violet], startPoint: .top, endPoint: .bottom))
             .overlay {
                 // Göz: zemini gösteren küçük delik.
@@ -333,7 +333,7 @@ private struct EdgeSystemIllustration: View {
 
 /// Marka kuşu: sağa bakan ötücü kuş, sivri kuyruk; ayakları çerçevenin alt kenarına değer.
 /// Noktalar `Scripts/render-icon.swift` › `birdPath` ile birebir aynıdır.
-private struct PerchBirdShape: Shape {
+private struct EdgelarkBirdShape: Shape {
     nonisolated func path(in rect: CGRect) -> Path {
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
             CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height)
@@ -369,7 +369,7 @@ private struct PerchBirdShape: Shape {
     OnboardingView(model: .preview) {}
 }
 
-#Preview("Onboarding — Kenarlar") {
+#Preview("Onboarding — Edges") {
     OnboardingView(model: .preview, initialStep: .edges) {}
 }
 #endif

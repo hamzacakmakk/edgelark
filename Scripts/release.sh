@@ -4,9 +4,9 @@
 #   1. Ön kontroller: temiz çalışma ağacı, araçlar, etiket çakışması
 #   2. Sürümü project.yml MARKETING_VERSION'dan oku; CURRENT_PROJECT_VERSION'ı 1 artır
 #   3. CHANGELOG.md'de `## [<sürüm>]` yoksa `## [Unreleased]`'i o sürüme terfi ettir
-#   4. build-release.sh   → dist/Perch.app
+#   4. build-release.sh   → dist/Edgelark.app
 #   5. notarize.sh        → .app notarize + staple
-#   6. make-dmg.sh        → dist/Perch-<sürüm>.dmg (imzalı + notarize)
+#   6. make-dmg.sh        → dist/Edgelark-<sürüm>.dmg (imzalı + notarize)
 #   7. make-appcast.sh    → docs/appcast.xml
 #   8. git commit + git tag v<sürüm>   (PUSH ETMEZ)
 #

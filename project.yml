@@ -1,4 +1,4 @@
-name: Perch
+name: Edgelark
 
 packages:
   Sparkle:
@@ -10,29 +10,29 @@ options:
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true
+  developmentLanguage: en
   groupSortPosition: top
+
+# İmza ayarları (kimlik, takım, hardened runtime) Config/Signing.xcconfig içinde.
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    SWIFT_EMIT_LOC_STRINGS: YES
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Sabit kimlikle imzalanır: macOS Erişilebilirlik iznini imzaya bağlar, ad-hoc
-    # imza her derlemede değiştiği için izin her build'de düşüyordu. Apple Development
-    # sertifikası geliştirme için yeterli; dağıtımda build-release.sh Developer ID kullanır.
-    DEVELOPMENT_TEAM: 46C7R9Q957
-    CODE_SIGN_IDENTITY: "Apple Development"
-    CODE_SIGN_STYLE: Manual
-    ENABLE_HARDENED_RUNTIME: YES
     DEAD_CODE_STRIPPING: YES
     GCC_TREAT_WARNINGS_AS_ERRORS: NO
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
 
 targets:
-  Perch:
+  Edgelark:
     type: application
     platform: macOS
     sources:
@@ -43,11 +43,11 @@ targets:
       - package: Sparkle
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.perch
-        PRODUCT_NAME: Perch
+        PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.edgelark
+        PRODUCT_NAME: Edgelark
         INFOPLIST_FILE: Sources/App/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        CODE_SIGN_ENTITLEMENTS: Sources/App/Perch.entitlements
+        CODE_SIGN_ENTITLEMENTS: Sources/App/Edgelark.entitlements
         ENABLE_APP_SANDBOX: NO
         ENABLE_USER_SELECTED_FILES: readwrite
         COMBINE_HIDPI_IMAGES: YES
@@ -56,9 +56,9 @@ targets:
         # Debug ayrı kimlik: TCC (Erişilebilirlik) kayıtları release ile karışmaz,
         # geliştirme sırasında bozulan kayıt ürünü etkilemez.
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.perch.debug
+          PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.edgelark.debug
 
-  PerchTests:
+  EdgelarkTests:
     type: bundle.unit-test
     platform: macOS
     sources: [Tests]
@@ -66,18 +66,21 @@ targets:
       base:
         # Test bundle'ı da imzalanıyor; Info.plist'i Xcode üretsin.
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.perch.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.hamzacakmak.edgelark.tests
     dependencies:
-      - target: Perch
+      - target: Edgelark
 
 schemes:
-  Perch:
+  Edgelark:
     build:
       targets:
-        Perch: all
-        PerchTests: [test]
+        Edgelark: all
+        EdgelarkTests: [test]
     run:
       config: Debug
     test:
       config: Debug
-      targets: [PerchTests]
+      # Beklentiler Türkçe katalogla yazılı: testler kaynak metni değil çeviriyi doğrular.
+      language: tr
+      region: TR
+      targets: [EdgelarkTests]

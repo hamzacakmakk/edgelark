@@ -26,8 +26,8 @@ public nonisolated struct IndexedRepo: Sendable, Equatable, Hashable, Codable {
 /// Ad → yol eşlemesini sağlayan depo indeksi.
 ///
 /// Pencere başlığı yalnız bir **proje adı** verir. Bu indeks kullanıcının kök arama
-/// dizinlerini tarayıp `.git` içeren klasörleri toplar, böylece "perch" adından
-/// `~/Desktop/main/github/perch` yoluna gidilebilir.
+/// dizinlerini tarayıp `.git` içeren klasörleri toplar, böylece "edgelark" adından
+/// `~/Desktop/main/github/edgelark` yoluna gidilebilir.
 ///
 /// - İlk tarama arka planda (`Task.detached`) yapılır, arayüzü bloklamaz.
 /// - Sonuç diskte önbelleklenir; açılışta indeks anında hazırdır.
@@ -129,8 +129,8 @@ public actor ProjectIndex {
         isScanning = false
         lastScan = .now
         saveCache(found)
-        PerchLog.context.debug(
-            "Proje indeksi tazelendi: \(found.count, privacy: .public) depo, \(Int(Date.now.timeIntervalSince(started) * 1000), privacy: .public) ms"
+        EdgelarkLog.context.debug(
+            "Project index refreshed: \(found.count, privacy: .public) repos, \(Int(Date.now.timeIntervalSince(started) * 1000), privacy: .public) ms"
         )
 
         if rescanRequested {
@@ -294,7 +294,7 @@ public actor ProjectIndex {
             appropriateFor: nil,
             create: true
         ) else { return nil }
-        let directory = base.appendingPathComponent("Perch", isDirectory: true)
+        let directory = base.appendingPathComponent("Edgelark", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory.appendingPathComponent("project-index.json")
     }
@@ -305,7 +305,7 @@ public actor ProjectIndex {
               let cache = try? JSONDecoder().decode(CacheFile.self, from: data),
               cache.version == Self.cacheVersion else { return }
         apply(cache.repos)
-        PerchLog.context.debug("Proje indeksi önbellekten yüklendi: \(cache.repos.count, privacy: .public) depo")
+        EdgelarkLog.context.debug("Project index loaded from cache: \(cache.repos.count, privacy: .public) repos")
     }
 
     private func saveCache(_ repos: [IndexedRepo]) {
@@ -339,7 +339,7 @@ public actor ProjectIndex {
 /// ile taşınır. Erişim tek bir seri kuyrukta olduğu için `@unchecked Sendable`
 /// burada güvenlidir.
 nonisolated final class FSEventsWatcher: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "com.hamzacakmak.perch.context.fsevents", qos: .utility)
+    private let queue = DispatchQueue(label: "com.hamzacakmak.edgelark.context.fsevents", qos: .utility)
     private let onChange: @Sendable () -> Void
     private var stream: FSEventStreamRef?
 
@@ -371,14 +371,14 @@ nonisolated final class FSEventsWatcher: @unchecked Sendable {
 
         guard let stream = FSEventStreamCreate(
             kCFAllocatorDefault,
-            perchFSEventsCallback,
+            edgelarkFSEventsCallback,
             &context,
             paths as CFArray,
             FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
             latency,
             flags
         ) else {
-            PerchLog.context.error("FSEvents akışı kurulamadı — indeks yalnız açılışta taranacak")
+            EdgelarkLog.context.error("Couldn't create FSEvents stream — index will only be scanned at launch")
             return
         }
 
@@ -403,7 +403,7 @@ nonisolated final class FSEventsWatcher: @unchecked Sendable {
 
 /// `FSEvents` C geri çağırması. Olayların ayrıntısı önemsizdir: indeks bütünüyle
 /// tazelenir, bu yüzden yalnız "bir şey değişti" bilgisi taşınır.
-private nonisolated func perchFSEventsCallback(
+private nonisolated func edgelarkFSEventsCallback(
     _ stream: ConstFSEventStreamRef,
     _ info: UnsafeMutableRawPointer?,
     _ count: Int,

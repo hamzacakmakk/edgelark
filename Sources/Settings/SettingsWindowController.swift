@@ -28,7 +28,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = String(localized: "Perch Ayarları")
+        window.title = String(localized: "Edgelark Settings")
         window.isReleasedWhenClosed = false
         window.isRestorable = false
         window.level = .normal
@@ -65,7 +65,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         // Accessory uygulamada aktivasyon bazen bir çalışma döngüsü geç oturuyor;
         // pencere o aralıkta arkada kalmasın.
         window.orderFrontRegardless()
-        PerchLog.ui.info("Ayarlar açıldı")
+        EdgelarkLog.ui.info("Settings opened")
     }
 
     /// Pencere şu an ekranda mı?
@@ -74,6 +74,6 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     // MARK: NSWindowDelegate
 
     public func windowWillClose(_ notification: Notification) {
-        PerchLog.ui.info("Ayarlar kapandı")
+        EdgelarkLog.ui.info("Settings closed")
     }
 }

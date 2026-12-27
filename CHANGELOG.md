@@ -1,6 +1,6 @@
 # Changelog
 
-Perch'in dikkate değer tüm değişiklikleri burada tutulur.
+Edgelark'ın dikkate değer tüm değişiklikleri burada tutulur.
 
 Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/). `Scripts/release.sh` yeni sürümü
@@ -9,10 +9,15 @@ bu bölüm Sparkle appcast'ine sürüm notu olarak gömülür — kullanıcıya 
 
 ## [Unreleased]
 
+### Changed
+- Uygulamanın adı Perch'ten Edgelark'a değişti.
+- Kaynak kod MIT lisansıyla açıldı.
+- Arayüzün varsayılan dili İngilizce oldu; macOS Türkçeyse Türkçe açılır.
+
 ### Added
 - Kenar sistemi: 8 zone, hover durum makinesi, pin, çoklu monitör, notch geometrisi.
 - Context Engine: ön plandaki editörden proje çözümleme, git durumu.
-- Scratch Notes: proje-scoped markdown notlar, `~/Documents/Perch/Notes/`.
+- Scratch Notes: proje-scoped markdown notlar, `~/Documents/Edgelark/Notes/`.
 - Agent HUD: Claude Code, Codex, Copilot, Cursor limitleri ve oturum durumu.
 - Sparkle ile otomatik güncelleme (kullanıcı onaylı, günde bir denetim).
 - Polar lisans anahtarı doğrulama iskeleti (Free: Agent HUD + Notlar; Pro: gerisi).
@@ -33,7 +38,7 @@ bu bölüm Sparkle appcast'ine sürüm notu olarak gömülür — kullanıcıya 
   iddiası izleyicinin gerçek durumuna bağlı — testlerle kilitli.
 
 ### Fixed
-- Perch sürekli ~%20 CPU yiyordu ve arayüz kasıyordu. Beş ayrı sebep vardı,
+- Edgelark sürekli ~%20 CPU yiyordu ve arayüz kasıyordu. Beş ayrı sebep vardı,
   hepsi ölçümle bulundu:
   - Sağlayıcı yoklaması (Claude Code, Codex, Copilot, Cursor) **ana iş
     parçacığında** koşuyordu. İmza `nonisolated async`'ti ama Swift 6.2'de
@@ -86,7 +91,7 @@ bu bölüm Sparkle appcast'ine sürüm notu olarak gömülür — kullanıcıya 
   tam olarak `frame.maxY` döner, `CGRect.contains` ise `maxY`'yi dışarıda bırakır:
   ne ekran ne de tetikleme şeridi noktayı tutuyordu. Üstelik aynı anda kenar
   yakınlığı yoklaması da kapanıyordu — menü çubuğunda `mouseMoved` gelmediği için
-  Perch tamamen kör kalıyordu. Hit-test üst kenarda artık kapalı aralık kullanıyor.
+  Edgelark tamamen kör kalıyordu. Hit-test üst kenarda artık kapalı aralık kullanıyor.
 - - Ayarlar penceresi renkli çarka dönüyordu. Otomasyon izni
   `AEDeterminePermissionToAutomateTarget` ile ana iş parçacığında okunuyordu; bu
   çağrı bloke eder ve hedef uygulama (Spotify/Müzik) kapalıyken saniyelerce

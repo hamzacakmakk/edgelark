@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Sahte modüller
 
@@ -10,7 +10,7 @@ import XCTest
 // varsayılan MainActor izolasyonunda açık deinit'i olmayan bir sınıf, görev
 // bağlamı dışında serbest bırakılınca `swift_task_deinitOnExecutor` yoluna girer ve
 // macOS 26.0 çalışma zamanında `malloc` hatasıyla çöker. `ModuleRegistry` ve
-// `PerchSettings` bu durumda olduğu için onları üreten testler bir Task içinde
+// `EdgelarkSettings` bu durumda olduğu için onları üreten testler bir Task içinde
 // (yani `async`) koşar; kendi sahtelerimiz açık deinit ile düz yolu kullanır.
 
 /// `ModuleRegistry.resetLayout()` yalnız kayıtlı modülleri dağıtır; bu yüzden
@@ -106,7 +106,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "com.hamzacakmak.perch.tests.settings.\(UUID().uuidString)"
+        suiteName = "com.hamzacakmak.edgelark.tests.settings.\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)
         defaults.removePersistentDomain(forName: suiteName)
     }
@@ -127,11 +127,11 @@ nonisolated final class SettingsModelTests: XCTestCase {
     private func makeModel(
         loginItem: StubLoginItem = StubLoginItem(),
         probe: StubPermissionProbe = StubPermissionProbe()
-    ) -> (SettingsModel, ModuleRegistry, PerchSettings) {
+    ) -> (SettingsModel, ModuleRegistry, EdgelarkSettings) {
         let registry = ModuleRegistry(defaults: defaults)
         let modules: [any WorkspaceModule] = [StubNotesModule(), StubHUDModule(), StubShelfModule()]
         registry.register(modules)
-        let settings = PerchSettings(defaults: defaults)
+        let settings = EdgelarkSettings(defaults: defaults)
         let model = SettingsModel(
             registry: registry,
             settings: settings,
@@ -270,7 +270,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
         model.setModule(.notes, enabled: false)
         XCTAssertFalse(model.isModuleEnabled(.notes))
         XCTAssertEqual(settings.disabledModules, [.notes])
-        XCTAssertEqual(defaults.stringArray(forKey: PerchDefaultsKeys.disabledModules.name), ["notes"])
+        XCTAssertEqual(defaults.stringArray(forKey: EdgelarkDefaultsKeys.disabledModules.name), ["notes"])
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events.first?.0, .notes)
         XCTAssertEqual(events.first?.1, false)
@@ -316,10 +316,10 @@ nonisolated final class SettingsModelTests: XCTestCase {
         model.expandDelay = -1
         model.graceInterval = 100
         model.revealHoldDuration = 0.5
-        XCTAssertEqual(model.peekDelay, PerchSettings.hoverPeekDelayRange.upperBound)
-        XCTAssertEqual(model.expandDelay, PerchSettings.hoverExpandDelayRange.lowerBound)
-        XCTAssertEqual(model.graceInterval, PerchSettings.hoverGraceIntervalRange.upperBound)
-        XCTAssertEqual(model.revealHoldDuration, PerchSettings.revealHoldDurationRange.lowerBound)
+        XCTAssertEqual(model.peekDelay, EdgelarkSettings.hoverPeekDelayRange.upperBound)
+        XCTAssertEqual(model.expandDelay, EdgelarkSettings.hoverExpandDelayRange.lowerBound)
+        XCTAssertEqual(model.graceInterval, EdgelarkSettings.hoverGraceIntervalRange.upperBound)
+        XCTAssertEqual(model.revealHoldDuration, EdgelarkSettings.revealHoldDurationRange.lowerBound)
     }
 
     @MainActor
@@ -352,14 +352,14 @@ nonisolated final class SettingsModelTests: XCTestCase {
         XCTAssertTrue(model.usesDefaultTuning)
         XCTAssertEqual(received?.hover, .default)
         XCTAssertEqual(received?.revealHoldDuration, 8)
-        XCTAssertNil(defaults.object(forKey: PerchDefaultsKeys.hoverPeekDelay.name))
+        XCTAssertNil(defaults.object(forKey: EdgelarkDefaultsKeys.hoverPeekDelay.name))
     }
 
     @MainActor
     func testStoredOutOfRangeValueIsClampedOnRead() async {
-        defaults.set(99.0, forKey: PerchDefaultsKeys.hoverPeekDelay.name)
+        defaults.set(99.0, forKey: EdgelarkDefaultsKeys.hoverPeekDelay.name)
         let (model, _, _) = makeModel()
-        XCTAssertEqual(model.peekDelay, PerchSettings.hoverPeekDelayRange.upperBound)
+        XCTAssertEqual(model.peekDelay, EdgelarkSettings.hoverPeekDelayRange.upperBound)
     }
 
     // MARK: Genel
@@ -400,7 +400,7 @@ nonisolated final class SettingsModelTests: XCTestCase {
         let (model, _, settings) = makeModel()
         var received: [URL] = []
         model.onNotesDirectoryChange = { received.append($0) }
-        let target = URL(fileURLWithPath: "/tmp/perch-notes-test")
+        let target = URL(fileURLWithPath: "/tmp/edgelark-notes-test")
 
         model.setNotesDirectory(target)
         model.setNotesDirectory(target)
@@ -447,10 +447,10 @@ nonisolated final class SettingsModelTests: XCTestCase {
 
     @MainActor
     func testOnboardingFlagDefaultsToFalseAndPersists() async {
-        let settings = PerchSettings(defaults: defaults)
+        let settings = EdgelarkSettings(defaults: defaults)
         XCTAssertFalse(settings.hasCompletedOnboarding)
         settings.hasCompletedOnboarding = true
-        XCTAssertTrue(PerchSettings(defaults: defaults).hasCompletedOnboarding)
+        XCTAssertTrue(EdgelarkSettings(defaults: defaults).hasCompletedOnboarding)
     }
 
     @MainActor

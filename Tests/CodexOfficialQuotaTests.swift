@@ -1,5 +1,5 @@
 import XCTest
-@testable import Perch
+@testable import Edgelark
 
 /// Codex resmî kota yolu: `auth.json` çözümleme, `/wham/usage` istemcisi
 /// (`URLProtocol` ile taklit) ve sağlayıcının resmî/yedek seçimi.
@@ -341,7 +341,7 @@ nonisolated final class CodexOfficialQuotaTests: XCTestCase {
 
     private func makeTemporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("perch-codex-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("edgelark-codex-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         return url

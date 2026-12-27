@@ -23,20 +23,20 @@ public struct ShortcutsSettingsView: View {
                     row(binding)
                 }
             } header: {
-                Text(String(localized: "Global kısayollar her uygulamanın üstünde çalışır."))
+                Text(String(localized: "Global shortcuts work on top of every app."))
             } footer: {
                 footer
             }
 
             Section {
                 LabeledContent {
-                    Button(String(localized: "Varsayılanlara Döndür")) {
+                    Button(String(localized: "Reset to Defaults")) {
                         model.shortcuts.resetAll()
                     }
                     .disabled(model.shortcuts.usesDefaults)
                 } label: {
-                    Text(String(localized: "Tüm kısayollar"))
-                    Text(String(localized: "Varsayılanlar ⌃⌥ bileşimleridir: ⌘'li kısayolların çoğu bir uygulamada bir işe yarıyor ve global kısayol onları çalar."))
+                    Text(String(localized: "All shortcuts"))
+                    Text(String(localized: "Defaults use ⌃⌥: most ⌘ shortcuts already do something in some app, and a global shortcut would steal them."))
                 }
             }
         }
@@ -53,7 +53,7 @@ public struct ShortcutsSettingsView: View {
                 if binding.isConflicting {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
-                        .help(String(localized: "Bu bileşimi başka bir uygulama kullanıyor."))
+                        .help(String(localized: "Another app is using this combination."))
                 }
                 recorderButton(binding)
                 Button {
@@ -62,7 +62,7 @@ public struct ShortcutsSettingsView: View {
                     Image(systemName: "arrow.uturn.backward")
                 }
                 .buttonStyle(.borderless)
-                .help(String(localized: "Varsayılana döndür"))
+                .help(String(localized: "Reset to default"))
                 .disabled(model.shortcuts.isDefault(binding.action))
             }
         } label: {
@@ -79,33 +79,33 @@ public struct ShortcutsSettingsView: View {
             }
         } label: {
             Text(buttonTitle(binding))
-                .font(.perchMono)
+                .font(.edgelarkMono)
                 .frame(minWidth: Metrics.grid * 9)
         }
         .buttonStyle(.bordered)
         .tint(recording == binding.action ? .accentColor : nil)
         .accessibilityLabel(
-            binding.shortcut.map { String(localized: "\(binding.title) kısayolu: \($0.displayString)") }
-                ?? String(localized: "\(binding.title) kısayolu yok")
+            binding.shortcut.map { String(localized: "\(binding.title) shortcut: \($0.displayString)") }
+                ?? String(localized: "\(binding.title) has no shortcut")
         )
     }
 
     private func buttonTitle(_ binding: ShortcutManager.Binding) -> String {
-        if recording == binding.action { return String(localized: "Tuşlara bas…") }
-        return binding.shortcut?.displayString ?? String(localized: "Yok")
+        if recording == binding.action { return String(localized: "Press keys…") }
+        return binding.shortcut?.displayString ?? String(localized: "None")
     }
 
     @ViewBuilder private var footer: some View {
         if let takenBy {
             Label(
-                String(localized: "Bu bileşim “\(takenBy)” eylemine atanmış."),
+                String(localized: "This combination is assigned to “\(takenBy)”."),
                 systemImage: "exclamationmark.circle"
             )
             .foregroundStyle(.orange)
         } else if recording != nil {
-            Text(String(localized: "⎋ vazgeç · ⌫ kısayolu kaldır"))
+            Text(String(localized: "⎋ cancel · ⌫ remove shortcut"))
         } else {
-            Text(String(localized: "Bir kısayola tıklayıp yeni bileşimi tuşla."))
+            Text(String(localized: "Click a shortcut and press the new combination."))
         }
     }
 
@@ -138,7 +138,7 @@ public struct ShortcutsSettingsView: View {
             return true
         }
 
-        let shortcut = PerchShortcut(keyCode: event.keyCode, modifiers: event.modifierFlags)
+        let shortcut = EdgelarkShortcut(keyCode: event.keyCode, modifiers: event.modifierFlags)
         guard shortcut.isValid else {
             // Yalnız değiştiriciye ya da tanınmayan tuşa basıldı: kayıt sürsün.
             return true

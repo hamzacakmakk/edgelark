@@ -8,7 +8,7 @@ import SwiftUI
 /// olur. Kullanıcı "izliyor" yazısını görünce beklemeye başlar; boşuna
 /// beklememesi için bu bayrak izleyicinin gerçek hâlinden okunur, tercihten
 /// ya da temenniden değil.
-nonisolated public struct PerchEmptyStateStatus: Equatable, Sendable {
+nonisolated public struct EdgelarkEmptyStateStatus: Equatable, Sendable {
     /// Kısa durum metni — "İzliyor", "İzleme kapalı".
     public let text: String
     /// İzleyici çalışıyor mu? Yalnız `true` iken canlılık noktası çizilir.
@@ -24,7 +24,7 @@ nonisolated public struct PerchEmptyStateStatus: Equatable, Sendable {
 ///
 /// Tek satır bilinçli: boş panelde okunacak şey ne kadar azsa, yapılacak şey o
 /// kadar belli oluyor.
-nonisolated public struct PerchEmptyStateHint: Equatable, Sendable {
+nonisolated public struct EdgelarkEmptyStateHint: Equatable, Sendable {
     /// Rozette gösterilen kısayol — "⌘C", "⌘⇧4". Kısayol yoksa `nil`.
     public let keys: String?
     /// Rozetin yanındaki kısa yönerge.
@@ -41,12 +41,12 @@ nonisolated public struct PerchEmptyStateHint: Equatable, Sendable {
 /// Saf değer tipi: hangi cümlenin yazılacağına modüller karar verir, görünüm
 /// yalnız çizer. Karar görünümden ayrı durduğu için test edilebilir — özellikle
 /// "izliyor" iddiasının nerede çıkıp nerede çıkmadığı.
-nonisolated public struct PerchEmptyStateContent: Equatable, Sendable {
+nonisolated public struct EdgelarkEmptyStateContent: Equatable, Sendable {
     public let title: String
     public let symbol: String
     public let description: String?
-    public let status: PerchEmptyStateStatus?
-    public let hint: PerchEmptyStateHint?
+    public let status: EdgelarkEmptyStateStatus?
+    public let hint: EdgelarkEmptyStateHint?
 
     /// - Parameters:
     ///   - title: Tek satırlık başlık.
@@ -58,8 +58,8 @@ nonisolated public struct PerchEmptyStateContent: Equatable, Sendable {
         title: String,
         symbol: String,
         description: String? = nil,
-        status: PerchEmptyStateStatus? = nil,
-        hint: PerchEmptyStateHint? = nil
+        status: EdgelarkEmptyStateStatus? = nil,
+        hint: EdgelarkEmptyStateHint? = nil
     ) {
         self.title = title
         self.symbol = symbol
@@ -79,12 +79,12 @@ nonisolated public struct PerchEmptyStateContent: Equatable, Sendable {
 ///
 /// Boş panel kullanıcıya "bu ne işe yarıyor" dedirtmemeli: modül izliyorsa bunu
 /// söyler, neyi beklediğini yazar ve tek bir hareketi işaret eder.
-public struct PerchEmptyState<Action: View>: View {
-    private let content: PerchEmptyStateContent
+public struct EdgelarkEmptyState<Action: View>: View {
+    private let content: EdgelarkEmptyStateContent
     private let action: Action
 
     /// Modülün ürettiği hazır içerikle.
-    public init(_ content: PerchEmptyStateContent, @ViewBuilder action: () -> Action) {
+    public init(_ content: EdgelarkEmptyStateContent, @ViewBuilder action: () -> Action) {
         self.content = content
         self.action = action()
     }
@@ -100,12 +100,12 @@ public struct PerchEmptyState<Action: View>: View {
         _ title: String,
         symbol: String,
         description: String? = nil,
-        status: PerchEmptyStateStatus? = nil,
-        hint: PerchEmptyStateHint? = nil,
+        status: EdgelarkEmptyStateStatus? = nil,
+        hint: EdgelarkEmptyStateHint? = nil,
         @ViewBuilder action: () -> Action
     ) {
         self.init(
-            PerchEmptyStateContent(
+            EdgelarkEmptyStateContent(
                 title: title,
                 symbol: symbol,
                 description: description,
@@ -125,7 +125,7 @@ public struct PerchEmptyState<Action: View>: View {
                 .accessibilityHidden(true)
                 .padding(.bottom, Metrics.grid / 2)
             Text(content.title)
-                .font(.perchRowTitle.weight(.semibold))
+                .font(.edgelarkRowTitle.weight(.semibold))
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -134,7 +134,7 @@ public struct PerchEmptyState<Action: View>: View {
             }
             if let description = content.description {
                 Text(description)
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -146,7 +146,7 @@ public struct PerchEmptyState<Action: View>: View {
             action
                 .buttonStyle(.borderless)
                 .tint(.accentColor)
-                .font(.perchRowTitle)
+                .font(.edgelarkRowTitle)
                 .padding(.top, Metrics.grid / 2)
         }
         .frame(maxWidth: .infinity)
@@ -155,20 +155,20 @@ public struct PerchEmptyState<Action: View>: View {
     }
 }
 
-public extension PerchEmptyState where Action == EmptyView {
+public extension EdgelarkEmptyState where Action == EmptyView {
     /// Düğmesiz boş durum.
     init(
         _ title: String,
         symbol: String,
         description: String? = nil,
-        status: PerchEmptyStateStatus? = nil,
-        hint: PerchEmptyStateHint? = nil
+        status: EdgelarkEmptyStateStatus? = nil,
+        hint: EdgelarkEmptyStateHint? = nil
     ) {
         self.init(title, symbol: symbol, description: description, status: status, hint: hint) { EmptyView() }
     }
 
     /// Modülün ürettiği hazır içerikle, düğmesiz.
-    init(_ content: PerchEmptyStateContent) {
+    init(_ content: EdgelarkEmptyStateContent) {
         self.init(content) { EmptyView() }
     }
 }
@@ -177,13 +177,13 @@ public extension PerchEmptyState where Action == EmptyView {
 
 /// Canlılık satırı: nokta + kısa metin.
 private struct StatusLine: View {
-    let status: PerchEmptyStateStatus
+    let status: EdgelarkEmptyStateStatus
 
     var body: some View {
         HStack(spacing: Metrics.grid / 2) {
             LiveDot(isLive: status.isLive)
             Text(status.text)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(status.isLive ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .lineLimit(1)
         }
@@ -226,7 +226,7 @@ private struct LiveDot: View {
 
 /// İpucu satırı: tuş rozeti + tek cümle.
 private struct HintLine: View {
-    let hint: PerchEmptyStateHint
+    let hint: EdgelarkEmptyStateHint
 
     var body: some View {
         HStack(spacing: Metrics.grid / 2) {
@@ -234,7 +234,7 @@ private struct HintLine: View {
                 KeyBadge(keys: keys)
             }
             Text(hint.text)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -250,7 +250,7 @@ private struct KeyBadge: View {
 
     var body: some View {
         Text(keys)
-            .font(.perchMono)
+            .font(.edgelarkMono)
             .foregroundStyle(.primary)
             .lineLimit(1)
             .padding(.horizontal, Metrics.grid / 2)

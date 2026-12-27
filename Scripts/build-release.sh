@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sürüm derlemesi: xcodegen → xcodebuild archive (Release) → Developer ID export.
 #
-# Çıktı: dist/Perch.app (Developer ID ile imzalı, hardened runtime, entitlements'lı).
+# Çıktı: dist/Edgelark.app (Developer ID ile imzalı, hardened runtime, entitlements'lı).
 # Notarization ayrı adımdır: Scripts/notarize.sh
 #
 # Ortam:
@@ -42,6 +42,7 @@ run_logged archive xcodebuild \
   DEVELOPMENT_TEAM="$TEAM" \
   CODE_SIGN_STYLE=Manual \
   CODE_SIGN_IDENTITY="$IDENTITY" \
+  ENABLE_HARDENED_RUNTIME=YES \
   CODE_SIGNING_REQUIRED=YES \
   CODE_SIGNING_ALLOWED=YES \
   OTHER_CODE_SIGN_FLAGS="--timestamp"

@@ -32,7 +32,7 @@ nonisolated public struct KeychainLicenseStore: LicenseKeyStore {
     public let account: String
 
     public init(
-        service: String = "com.hamzacakmak.perch.license",
+        service: String = "com.hamzacakmak.edgelark.license",
         account: String = "polar-license-key"
     ) {
         self.service = service
@@ -90,7 +90,7 @@ nonisolated public struct KeychainLicenseStore: LicenseKeyStore {
             var insert = baseQuery
             insert[kSecValueData] = data
             insert[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
-            insert[kSecAttrLabel] = "Perch lisans anahtarı"
+            insert[kSecAttrLabel] = "Edgelark license key"
             let addStatus = SecItemAdd(insert as CFDictionary, nil)
             guard addStatus == errSecSuccess else { throw KeychainError(status: addStatus) }
         default:

@@ -87,7 +87,7 @@ private struct SidebarRow: View {
 // MARK: - Önizleme
 
 #if DEBUG
-#Preview("Ayarlar") {
+#Preview("Settings") {
     SettingsRootView(model: .preview)
 }
 #endif

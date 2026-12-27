@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Komut paletinin penceresi.
 ///
-/// `PanelWindow` gibi nonactivating bir `NSPanel`: açılınca Perch ön plana
+/// `PanelWindow` gibi nonactivating bir `NSPanel`: açılınca Edgelark ön plana
 /// **gelmez**, dolayısıyla palet kapanınca odak kullanıcının yazdığı uygulamada
 /// kalır — araya girmeyen bir araç olmanın tamamı bu. Klavye odağını yalnız panel
 /// alır (`canBecomeKey`).
@@ -18,10 +18,10 @@ public final class CommandPaletteController: NSObject, NSWindowDelegate {
     private var window: NSPanel?
     private var outsideClickMonitor: Any?
     /// Palet her açılışta komutları yeniden ister; liste bayatlamasın.
-    private let commandProvider: () -> [PerchCommand]
+    private let commandProvider: () -> [EdgelarkCommand]
 
     /// - Parameter commandProvider: Palet açılırken çağrılır, güncel komutları verir.
-    public init(commandProvider: @escaping () -> [PerchCommand]) {
+    public init(commandProvider: @escaping () -> [EdgelarkCommand]) {
         self.commandProvider = commandProvider
         super.init()
         model.onDismiss = { [weak self] in self?.close() }
@@ -61,7 +61,7 @@ public final class CommandPaletteController: NSObject, NSWindowDelegate {
         window = panel
         panel.makeKey()
         installOutsideClickMonitor()
-        PerchLog.shell.info("Komut paleti açıldı")
+        EdgelarkLog.shell.info("Command palette opened")
     }
 
     /// Paleti kapatır.
@@ -83,7 +83,7 @@ public final class CommandPaletteController: NSObject, NSWindowDelegate {
         panel.level = .modalPanel
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        // Gölgeyi yuvarlak şekilden `PerchSurface` çiziyor; AppKit'inki kare olurdu.
+        // Gölgeyi yuvarlak şekilden `EdgelarkSurface` çiziyor; AppKit'inki kare olurdu.
         panel.hasShadow = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.hidesOnDeactivate = false

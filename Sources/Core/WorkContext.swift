@@ -1,7 +1,7 @@
 import Foundation
 
 /// Kullanıcının o an içinde olduğu iş bağlamı. Context Engine üretir,
-/// tüm modüller buna göre yeniden şekillenir. Perch'in omurgası budur.
+/// tüm modüller buna göre yeniden şekillenir. Edgelark'ın omurgası budur.
 nonisolated public struct WorkContext: Equatable, Sendable {
     /// Ön plandaki uygulamanın bundle identifier'ı.
     public var frontmostBundleID: String?

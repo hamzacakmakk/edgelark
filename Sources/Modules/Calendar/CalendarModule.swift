@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 import UserNotifications
 
-/// ``Notification/Name/perchModuleRequestsExpand`` gerekçesi: toplantı yaklaşıyor.
+/// ``Notification/Name/edgelarkModuleRequestsExpand`` gerekçesi: toplantı yaklaşıyor.
 nonisolated public enum CalendarExpandReason {
     public static let meetingSoon = "meeting-soon"
 }
@@ -26,7 +26,7 @@ public final class CalendarModule: WorkspaceModule {
     // MARK: WorkspaceModule
 
     public static let id = ModuleID.calendar
-    public let title = "Takvim"
+    public let title = String(localized: "Calendar")
     public let symbolName = "calendar"
     public let preferredZones: [Zone] = [Zone(.top, .end)]
     /// `.compact` genişliği; yükseklik üst sınırdır (panel içeriği kadar kalır).
@@ -220,14 +220,14 @@ public final class CalendarModule: WorkspaceModule {
 
     /// Toplantıdan kaç dakika önce panel açılsın (0 = kapalı).
     public var revealMinutesBefore: Int {
-        max(0, Int.perchRead(from: defaults, key: PerchDefaultsKeys.calendarRevealMinutesBefore.name)
-            ?? PerchDefaultsKeys.calendarRevealMinutesBefore.defaultValue)
+        max(0, Int.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.calendarRevealMinutesBefore.name)
+            ?? EdgelarkDefaultsKeys.calendarRevealMinutesBefore.defaultValue)
     }
 
     /// Yaklaşan toplantı için sistem bildirimi gönderilsin mi?
     public var notifies: Bool {
-        Bool.perchRead(from: defaults, key: PerchDefaultsKeys.calendarNotifies.name)
-            ?? PerchDefaultsKeys.calendarNotifies.defaultValue
+        Bool.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.calendarNotifies.name)
+            ?? EdgelarkDefaultsKeys.calendarNotifies.defaultValue
     }
 
     /// Sıradaki olay eşiğin içine girdiyse paneli bir kez açtırır (ve istenirse bildirir).
@@ -242,11 +242,11 @@ public final class CalendarModule: WorkspaceModule {
         else { return }
 
         notificationCenter.post(
-            name: .perchModuleRequestsExpand,
+            name: .edgelarkModuleRequestsExpand,
             object: nil,
             userInfo: [
-                PerchModuleNotification.moduleIDKey: Self.id.rawValue,
-                PerchNotificationKey.reason: CalendarExpandReason.meetingSoon,
+                EdgelarkModuleNotification.moduleIDKey: Self.id.rawValue,
+                EdgelarkNotificationKey.reason: CalendarExpandReason.meetingSoon,
             ]
         )
         if notifies {
@@ -318,13 +318,13 @@ final class CalendarNotifier {
         }
         let content = UNMutableNotificationContent()
         content.title = event.title
-        content.body = "\(CalendarFormatting.shortRelative(secondsUntilStart)) sonra · \(CalendarFormatting.range(event, calendar: calendar))"
+        content.body = String(localized: "in \(CalendarFormatting.shortRelative(secondsUntilStart)) · \(CalendarFormatting.range(event, calendar: calendar))")
         content.sound = nil
         let request = UNNotificationRequest(identifier: "calendar.\(event.id)", content: content, trigger: nil)
         center.add(request) { error in
             guard let message = error?.localizedDescription else { return }
             Task { @MainActor in
-                PerchLog.ui.error("Takvim bildirimi gönderilemedi: \(message, privacy: .public)")
+                EdgelarkLog.ui.error("Couldn't send calendar notification: \(message, privacy: .public)")
             }
         }
     }

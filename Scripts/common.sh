@@ -12,12 +12,12 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="${BUILD_DIR:-$ROOT_DIR/build}"
 DIST_DIR="${DIST_DIR:-$ROOT_DIR/dist}"
 LOG_DIR="$BUILD_DIR/logs"
-APP_NAME="Perch"
+APP_NAME="Edgelark"
 SCRIPTS_DIR="$ROOT_DIR/Scripts"
 
 # GitHub deposu: DMG'ler Releases'e, appcast GitHub Pages'e (docs/) gider.
-GITHUB_REPO="${GITHUB_REPO:-hamzacakmakk/perch}"
-APPCAST_URL="${APPCAST_URL:-https://hamzacakmakk.github.io/perch-site/appcast.xml}"
+GITHUB_REPO="${GITHUB_REPO:-hamzacakmakk/edgelark}"
+APPCAST_URL="${APPCAST_URL:-https://hamzacakmakk.github.io/edgelark-site/appcast.xml}"
 
 cd "$ROOT_DIR"
 

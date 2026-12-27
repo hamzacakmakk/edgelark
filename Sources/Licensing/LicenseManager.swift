@@ -1,12 +1,12 @@
 import Foundation
 import Observation
 
-/// Perch'in lisans durumunu yöneten tek nokta.
+/// Edgelark'ın lisans durumunu yöneten tek nokta.
 ///
 /// - Anahtar **Keychain**'de durur (`KeychainLicenseStore`).
 /// - Sunucu (Polar) 24 saatte bir yeniden sorulur.
 /// - Sunucuya ulaşılamazsa son bilinen durum **7 gün** korunur; sonra `.invalid`.
-/// - `organization_id` `Info.plist`'teki `PerchPolarOrganizationID`'den okunur.
+/// - `organization_id` `Info.plist`'teki `EdgelarkPolarOrganizationID`'den okunur.
 ///   Boşsa lisans sistemi **devre dışıdır**: `isEnabled == false`, durum `.free`,
 ///   ve `FeatureGate` her şeyi açar (geliştirme ve henüz satışa çıkmamış sürümler için).
 ///
@@ -22,7 +22,7 @@ public final class LicenseManager {
     /// Son bilinen durumun `UserDefaults` anahtarı (JSON `CachedLicense`).
     public static let cacheDefaultsKey = "license.cache"
     /// `Info.plist`'te Polar organizasyon kimliğinin anahtarı.
-    public static let organizationInfoKey = "PerchPolarOrganizationID"
+    public static let organizationInfoKey = "EdgelarkPolarOrganizationID"
 
     /// Arayüzün gösterdiği durum.
     public private(set) var state: LicenseState = .free
@@ -105,7 +105,7 @@ public final class LicenseManager {
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isEnabled else { return false }
         guard !key.isEmpty else {
-            state = .invalid(reason: "Lisans anahtarı boş.")
+            state = .invalid(reason: String(localized: "The license key is empty."))
             return false
         }
 
@@ -116,8 +116,8 @@ public final class LicenseManager {
         do {
             outcome = try await validator.validate(key: key, organizationID: organizationID)
         } catch {
-            state = .invalid(reason: "Sunucuya ulaşılamadı; internet bağlantınızı denetleyip yeniden deneyin.")
-            PerchLog.app.error("Lisans etkinleştirme başarısız: \(String(describing: error))")
+            state = .invalid(reason: String(localized: "Couldn't reach the server. Check your internet connection and try again."))
+            EdgelarkLog.app.error("License activation failed: \(String(describing: error))")
             return false
         }
 
@@ -128,7 +128,7 @@ public final class LicenseManager {
             try await keyStore.write(key)
             hasStoredKey = true
         } catch {
-            PerchLog.app.error("Lisans anahtarı Keychain'e yazılamadı: \(String(describing: error))")
+            EdgelarkLog.app.error("Couldn't write license key to Keychain: \(String(describing: error))")
         }
         return true
     }
@@ -138,7 +138,7 @@ public final class LicenseManager {
         do {
             try await keyStore.delete()
         } catch {
-            PerchLog.app.error("Lisans anahtarı silinemedi: \(String(describing: error))")
+            EdgelarkLog.app.error("Couldn't delete license key: \(String(describing: error))")
         }
         hasStoredKey = false
         displayKey = nil
@@ -167,7 +167,7 @@ public final class LicenseManager {
             // uyanış (dark wake) ya da geçici securityd sorunu. Pro kullanıcı bu
             // yüzden ücretsize düşmesin; son durum korunur, sonraki turda yeniden denenir.
             // Anahtarın gerçekten olmaması (`errSecItemNotFound`) hata değil `nil` döner.
-            PerchLog.app.error("Keychain okunamadı, son durum korunuyor: \(String(describing: error))")
+            EdgelarkLog.app.error("Couldn't read Keychain, keeping last state: \(String(describing: error))")
             return
         }
         hasStoredKey = storedKey != nil
@@ -183,7 +183,7 @@ public final class LicenseManager {
             apply(try await validator.validate(key: storedKey, organizationID: organizationID))
         } catch {
             state = LicensePolicy.stateAfterUnreachable(cached: loadCache(), now: now())
-            PerchLog.app.notice("Lisans doğrulanamadı, son durum korunuyor: \(String(describing: error))")
+            EdgelarkLog.app.notice("Couldn't verify license, keeping last state: \(String(describing: error))")
         }
     }
 

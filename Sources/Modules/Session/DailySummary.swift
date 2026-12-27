@@ -40,7 +40,7 @@ nonisolated public struct DailySummary: Hashable, Sendable {
     public var longestSessionDuration: TimeInterval
 
     /// Proje çözümlenememiş oturumların dağılımda gösterildiği ad.
-    public static let fallbackProjectName = "Genel"
+    public static let fallbackProjectName = String(localized: "General")
 
     public init(
         day: Date,

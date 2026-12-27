@@ -111,7 +111,7 @@ nonisolated public struct CursorProvider: UsageProvider {
 
     /// Varsayılan arama yolları.
     public static var defaultDirectories: [URL] {
-        let support = PerchPaths.home.appendingPathComponent("Library/Application Support", isDirectory: true)
+        let support = EdgelarkPaths.home.appendingPathComponent("Library/Application Support", isDirectory: true)
         return ["Cursor", "Cursor Nightly"].map {
             support.appendingPathComponent("\($0)/User/globalStorage", isDirectory: true)
         }
@@ -130,7 +130,7 @@ nonisolated public struct CursorProvider: UsageProvider {
             return .needsAuth(
                 Self.id,
                 fidelity: fidelity,
-                hint: "Cursor bu makinede bulunamadı.",
+                hint: String(localized: "Cursor wasn't found on this Mac."),
                 at: now
             )
         }
@@ -157,7 +157,7 @@ nonisolated public struct CursorProvider: UsageProvider {
             return .needsAuth(
                 Self.id,
                 fidelity: fidelity,
-                hint: "Cursor'da oturum açılmamış.",
+                hint: String(localized: "Not signed in to Cursor."),
                 at: now
             )
         }
@@ -168,9 +168,9 @@ nonisolated public struct CursorProvider: UsageProvider {
             return ProviderSnapshot(
                 providerID: Self.id,
                 fidelity: fidelity,
-                status: .error("Cursor kullanım oranını yerel duruma yazmıyor."),
+                status: .error(String(localized: "Cursor doesn't write usage to its local state.")),
                 capturedAt: now,
-                note: digest.membership.map { "Üyelik: \($0)" }
+                note: digest.membership.map { String(localized: "Membership: \($0)") }
             )
         }
 
@@ -181,13 +181,13 @@ nonisolated public struct CursorProvider: UsageProvider {
             limits: [
                 UsageLimit(
                     id: "requests",
-                    label: "İstek kotası",
+                    label: String(localized: "Request quota"),
                     consumption: consumption,
                     window: LimitWindow(kind: .monthly)
                 )
             ],
             capturedAt: now,
-            note: digest.membership.map { "Üyelik: \($0)" }
+            note: digest.membership.map { String(localized: "Membership: \($0)") }
         )
     }
 

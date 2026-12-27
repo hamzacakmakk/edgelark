@@ -14,15 +14,15 @@ struct ApprovalSection: View {
         if let first = pending.first {
             VStack(alignment: .leading, spacing: Metrics.grid / 2) {
                 // Büyük harfle yazıldı: Türkçe noktalı İ korunmalı.
-                PerchSectionHeader("İZİN İSTİYOR") {
-                    PerchBadge("\(pending.count)", tint: .orange)
+                EdgelarkSectionHeader(String(localized: "NEEDS PERMISSION")) {
+                    EdgelarkBadge("\(pending.count)", tint: .orange)
                 }
                 ApprovalCard(center: center, request: first, now: now)
                     .id(first.id)
                     .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
                 if pending.count > 1 {
-                    Text("Sırada \(pending.count - 1) istek daha")
-                        .font(.perchCaption)
+                    Text("\(pending.count - 1) more requests waiting")
+                        .font(.edgelarkCaption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -50,13 +50,13 @@ private struct ApprovalCard: View {
                 .background(RoundedRectangle(cornerRadius: Metrics.cornerInner / 1.5, style: .continuous).fill(.quaternary.opacity(0.6)))
             if let note = request.note, !note.isEmpty {
                 Text(note)
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
             if let risk = request.risk {
-                Label("Dikkat: \(risk)", systemImage: "exclamationmark.triangle.fill")
-                    .font(.perchCaption.weight(.semibold))
+                Label("Careful: \(risk)", systemImage: "exclamationmark.triangle.fill")
+                    .font(.edgelarkCaption.weight(.semibold))
                     .foregroundStyle(.red)
             }
             actions
@@ -81,15 +81,15 @@ private struct ApprovalCard: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(request.title)
-                    .font(.perchRowTitle.weight(.semibold))
+                    .font(.edgelarkRowTitle.weight(.semibold))
                 Text(subtitle)
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
                     .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             Spacer(minLength: Metrics.grid)
             Text(AgentHUDFormatting.duration(now.timeIntervalSince(request.receivedAt)))
-                .font(.perchCaption.monospacedDigit())
+                .font(.edgelarkCaption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
     }
@@ -101,32 +101,32 @@ private struct ApprovalCard: View {
     private var actions: some View {
         VStack(alignment: .leading, spacing: Metrics.grid / 2) {
             HStack(spacing: Metrics.grid) {
-                Button("Reddet", role: .cancel) { center.deny(request) }
+                Button("Deny", role: .cancel) { center.deny(request) }
                     .keyboardShortcut(.delete, modifiers: .command)
-                    .help("Reddet (⌘⌫)")
-                Button("Terminalde yanıtla") { center.passToTerminal(request) }
+                    .help("Deny (⌘⌫)")
+                Button("Answer in terminal") { center.passToTerminal(request) }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                    .help("Perch karar vermez; Claude Code soruyu terminalde sorar")
+                    .help("Edgelark stays out of it; Claude Code asks in the terminal")
                 Spacer(minLength: 0)
-                Button("Onayla") { center.allow(request) }
+                Button("Approve") { center.allow(request) }
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)
                     .tint(request.risk == nil ? .accentColor : .red)
-                    .help("Onayla (⌘↩)")
+                    .help("Approve (⌘↩)")
             }
             .controlSize(.small)
             if let scope = request.scope {
                 Button {
                     center.allowAlways(request)
                 } label: {
-                    Label("Bu oturumda hep izin ver: \(scope.label)", systemImage: "checkmark.circle")
+                    Label("Always allow this session: \(scope.label)", systemImage: "checkmark.circle")
                         .lineLimit(1)
                 }
                 .buttonStyle(.borderless)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
-                .help("Bu Claude Code oturumu bitene kadar aynı kapsamdaki istekler sorulmadan onaylanır")
+                .help("Requests in the same scope are approved without asking until this Claude Code session ends")
             }
         }
     }
@@ -158,19 +158,19 @@ struct ApprovalSettingsRows: View {
         // `set: setInstalled` (yöntem başvurusu) Swift 6 derleyicisini IRGen'de
         // çökertiyor; kapanışla sarılır.
         Toggle(isOn: Binding(get: { installed }, set: { value in setInstalled(value) })) {
-            Text(String(localized: "Claude Code İzinlerini Perch'ten Onayla"))
-            Text(String(localized: "Claude Code izin sorduğunda soru çentikten iner. ~/.claude/settings.json'a tek bir kanca eklenir; kapatınca kaldırılır. Perch kapalıyken soru terminalde sorulur."))
+            Text(String(localized: "Approve Claude Code Permissions from Edgelark"))
+            Text(String(localized: "When Claude Code asks for permission, the question drops down from the notch. Adds a single hook to ~/.claude/settings.json and removes it when you turn this off. If Edgelark isn't running, Claude Code asks in the terminal."))
         }
         .task { installed = await ClaudeHookInstaller.shared.refreshInstalled() }
         if installed {
             Toggle(isOn: $preferences.approvalsStayInFrontmostTerminal) {
-                Text(String(localized: "Terminal Öndeyken Orada Sor"))
-                Text(String(localized: "Agent'ın terminaline zaten bakıyorsan soru panelde değil terminalde çıkar."))
+                Text(String(localized: "Ask in the Terminal When It's in Front"))
+                Text(String(localized: "If you're already looking at the agent's terminal, the question appears there instead of the panel."))
             }
         }
         if let error {
             Text(error)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.red)
         }
     }

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Perch</string>
+	<string>Edgelark</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,14 +27,14 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Hamza Çakmak</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Perch, çalan parçayı gösterip kontrol edebilmek için Spotify ve Müzik uygulamasıyla konuşur.</string>
+	<string>Edgelark talks to Spotify and Music to show and control the current track.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Perch, sıradaki toplantını kenarda göstermek ve tek tıkla katılmanı sağlamak için takvimini okur.</string>
+	<string>Edgelark reads your calendar to show your next meeting at the edge and let you join in one click.</string>
 	<key>NSAppleScriptEnabled</key>
 	<false/>
 	<!-- Sparkle: otomatik güncelleme. Appcast GitHub Pages'te (docs/) yayımlanır. -->
 	<key>SUFeedURL</key>
-	<string>https://hamzacakmakk.github.io/perch-site/appcast.xml</string>
+	<string>https://hamzacakmakk.github.io/edgelark-site/appcast.xml</string>
 	<!--
 	  SUPublicEDKey: Sparkle'ın EdDSA açık anahtarı. BOŞ bırakıldı; `generate_keys` çalıştırılınca
 	  yazdırdığı base64 değer buraya girilir (özel anahtar keychain'de kalır, repoya girmez).
@@ -53,7 +53,7 @@
 	  Polar lisans doğrulaması için organizasyon kimliği. BOŞ ise lisans sistemi devre dışıdır
 	  ve her özellik ücretsizdir. Polar > Settings > General > Organization ID.
 	-->
-	<key>PerchPolarOrganizationID</key>
+	<key>EdgelarkPolarOrganizationID</key>
 	<string></string>
 </dict>
 </plist>

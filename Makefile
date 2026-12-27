@@ -1,6 +1,6 @@
 .PHONY: gen build run clean test sign lint
 
-APP := Perch
+APP := Edgelark
 BUILD_DIR := $(PWD)/build
 APP_PATH := $(BUILD_DIR)/Build/Products/Debug/$(APP).app
 
@@ -66,7 +66,7 @@ release:
 	@./Scripts/release.sh
 
 # Uçtan uca kenar testi (Scripts/edge-harness.swift). İmleci kendisi sürer;
-# koşarken fareye dokunma. Perch Dev'in Erişilebilirlik izni gerekir.
+# koşarken fareye dokunma. Edgelark Dev'in Erişilebilirlik izni gerekir.
 EDGE_OUT := $(BUILD_DIR)/edge-test.txt
 .PHONY: edge-test
 edge-test: build
@@ -75,7 +75,7 @@ edge-test: build
 	@for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -x $(APP) >/dev/null || break; sleep 0.2; done
 	@rm -rf $(INSTALL_PATH) $(EDGE_OUT)
 	@ditto $(APP_PATH) $(INSTALL_PATH)
-	@open --env PERCH_EDGE_HARNESS=$(BUILD_DIR)/edge-harness --env PERCH_EDGE_HARNESS_OUT=$(EDGE_OUT) $(INSTALL_PATH)
+	@open --env EDGELARK_EDGE_HARNESS=$(BUILD_DIR)/edge-harness --env EDGELARK_EDGE_HARNESS_OUT=$(EDGE_OUT) $(INSTALL_PATH)
 	@echo "→ kenar testi koşuyor, fareye dokunma…"
 	@sleep 4; while pgrep -f $(BUILD_DIR)/edge-harness >/dev/null; do sleep 1; done
 	@cat $(EDGE_OUT)

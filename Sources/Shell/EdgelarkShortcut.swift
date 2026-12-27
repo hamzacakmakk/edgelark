@@ -6,7 +6,7 @@ import Carbon.HIToolbox
 /// `keyCode` fiziksel tuştur (klavye düzeninden bağımsız), `modifiers` ise
 /// `NSEvent.ModifierFlags`'in cihaz bağımsız alt kümesidir. Kalıcı biçim
 /// `"<modifiers>:<keyCode>"` — plist'te okunabilir kalsın diye düz metin.
-nonisolated public struct PerchShortcut: Hashable, Sendable {
+nonisolated public struct EdgelarkShortcut: Hashable, Sendable {
     /// Fiziksel tuş kodu (`kVK_ANSI_V` gibi).
     public let keyCode: UInt16
     /// Değiştiricilerin ham değeri. `NSEvent.ModifierFlags` `Hashable` değil,
@@ -72,7 +72,7 @@ nonisolated public struct PerchShortcut: Hashable, Sendable {
 
     /// Tuş kodunun görünen adı; tanınmayan tuşta `nil` (kısayol geçersiz sayılır).
     ///
-    /// Harf ve rakamlar ANSI düzeninden okunur. Perch'in kısayolları fiziksel tuşa
+    /// Harf ve rakamlar ANSI düzeninden okunur. Edgelark'ın kısayolları fiziksel tuşa
     /// bağlıdır: Türkçe Q klavyede de aynı tuş çalışır, yalnız etiket ANSI'dir.
     public static func keyName(for keyCode: UInt16) -> String? {
         names[Int(keyCode)]
@@ -89,7 +89,7 @@ nonisolated public struct PerchShortcut: Hashable, Sendable {
         kVK_ANSI_0: "0", kVK_ANSI_1: "1", kVK_ANSI_2: "2", kVK_ANSI_3: "3",
         kVK_ANSI_4: "4", kVK_ANSI_5: "5", kVK_ANSI_6: "6", kVK_ANSI_7: "7",
         kVK_ANSI_8: "8", kVK_ANSI_9: "9",
-        kVK_Space: "Boşluk", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Escape: "⎋",
+        kVK_Space: String(localized: "Space"), kVK_Return: "↩", kVK_Tab: "⇥", kVK_Escape: "⎋",
         kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",
         kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
         kVK_ANSI_Comma: ",", kVK_ANSI_Period: ".", kVK_ANSI_Slash: "/",

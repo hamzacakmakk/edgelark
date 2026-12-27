@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Tasarım anlık görüntüleri
 
@@ -10,9 +10,9 @@ import XCTest
 /// bakılarak verilir ("görmeden düzeltme yok"). Görsel karşılaştırma yapılmaz —
 /// test yalnız çizimin başarılı olmasını doğrular, dosyaları geride bırakır.
 ///
-/// Çıktı dizini: `PERCH_SNAPSHOT_DIR` ortam değişkeni (xcodebuild'e
-/// `TEST_RUNNER_PERCH_SNAPSHOT_DIR=… ` ile geçer); yoksa geçici dizinde
-/// `perch-design-snapshots/`.
+/// Çıktı dizini: `EDGELARK_SNAPSHOT_DIR` ortam değişkeni (xcodebuild'e
+/// `TEST_RUNNER_EDGELARK_SNAPSHOT_DIR=… ` ile geçer); yoksa geçici dizinde
+/// `edgelark-design-snapshots/`.
 ///
 /// Cam efekti pencere dışında çizilmez; Reduce Transparency açılıp opak yol kullanılır.
 /// Çizim `NSHostingView` + `cacheDisplay` ile yapılır; `ImageRenderer` macOS'ta
@@ -37,7 +37,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
                 ),
             ],
             sessions: [
-                AgentSession(id: "s1", providerID: .claudeCode, title: "perch", projectPath: "/tmp/perch",
+                AgentSession(id: "s1", providerID: .claudeCode, title: "edgelark", projectPath: "/tmp/edgelark",
                              startedAt: now.addingTimeInterval(-25 * 60), updatedAt: now, state: .running),
                 AgentSession(id: "s2", providerID: .claudeCode, title: "matchcut", projectPath: "/tmp/matchcut",
                              startedAt: now.addingTimeInterval(-2 * 3600), updatedAt: now.addingTimeInterval(-40 * 60), state: .finished),
@@ -73,7 +73,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
             store: store,
             preferences: AgentHUDPreferences(defaults: SnapshotSupport.isolatedDefaults())
         )
-        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
         XCTAssertEqual(module.visibleSnapshots.count, 2)
 
         try await SnapshotSupport.panel(module, name: "agenthud-two-providers", edge: .top)
@@ -113,7 +113,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
                 ),
             ],
             sessions: [
-                AgentSession(id: "s1", providerID: .claudeCode, title: "Perch tasarım geçişi", projectPath: "/tmp/perch",
+                AgentSession(id: "s1", providerID: .claudeCode, title: "Edgelark tasarım geçişi", projectPath: "/tmp/edgelark",
                              startedAt: now.addingTimeInterval(-48 * 60), updatedAt: now.addingTimeInterval(-4 * 60),
                              state: .waitingForInput, hostBundleID: "com.todesktop.230313mzl4w4u92"),
                 AgentSession(id: "s2", providerID: .claudeCode, title: "matchcut", projectPath: "/tmp/matchcut",
@@ -150,7 +150,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
             store: store,
             preferences: AgentHUDPreferences(defaults: SnapshotSupport.isolatedDefaults())
         )
-        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
         XCTAssertEqual(module.waitingSessions.map(\.id), ["c1", "s1"], "en uzun süredir bekleyen önce")
         XCTAssertNotNil(module.lastRefreshedAt)
 
@@ -168,10 +168,10 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
     @MainActor
     func testNotesSnapshots() async throws {
         let directory = try SnapshotSupport.temporaryDirectory()
-        let settings = PerchSettings(defaults: SnapshotSupport.isolatedDefaults())
+        let settings = EdgelarkSettings(defaults: SnapshotSupport.isolatedDefaults())
         settings.notesDirectory = directory
         let module = NotesModule(fileStore: FileStore(notesDirectory: directory), settings: settings)
-        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
         try await Task.sleep(for: .milliseconds(400))
         module.editorDidChangeText(
             """
@@ -208,14 +208,14 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         )
         let module = SessionModule(engine: engine)
         module.panelWillAppear(on: .top)
-        engine.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        engine.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
 
         try await SnapshotSupport.panel(module, name: "session-idle", edge: .top)
         try await SnapshotSupport.peek(module.peekView, name: "session-peek-idle", edge: .top)
 
         engine.begin(plannedDuration: 50 * 60)
         engine.record(.commit(subject: "Paneller içeriği sarar"))
-        engine.record(.agentFinished(providerID: "claude-code", title: "perch"))
+        engine.record(.agentFinished(providerID: "claude-code", title: "edgelark"))
         engine.record(.noteEdited)
         try await Task.sleep(for: .milliseconds(1200))
         XCTAssertNotNil(engine.session)
@@ -246,7 +246,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         let coordinator = MediaCoordinator(players: [player], defaults: defaults)
         let presets = FocusPresetStore(defaults: defaults)
         let module = NowPlayingModule(coordinator: coordinator, presets: presets)
-        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
         module.panelWillAppear(on: .bottom)
         coordinator.stop()
         await coordinator.refresh()
@@ -303,11 +303,11 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         try Data("%PDF-1.4\n".utf8).write(to: report)
         let module = ShelfModule(
             store: ShelfStore(directory: directory.appending(path: "shelf", directoryHint: .isDirectory)),
-            settings: PerchSettings(defaults: SnapshotSupport.isolatedDefaults()),
+            settings: EdgelarkSettings(defaults: SnapshotSupport.isolatedDefaults()),
             center: NotificationCenter()
         )
         module.add(.text("Toplantı notu: peek rozetleri tek stile insin, 14 pt halkalar."))
-        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
         module.add(.link(URL(string: "https://developer.apple.com/design/human-interface-guidelines")!), title: "Human Interface Guidelines")
         module.add(.file(report))
         await module.awaitPendingWork()
@@ -321,7 +321,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
 
         let emptyModule = ShelfModule(
             store: ShelfStore(directory: directory.appending(path: "empty", directoryHint: .isDirectory)),
-            settings: PerchSettings(defaults: SnapshotSupport.isolatedDefaults()),
+            settings: EdgelarkSettings(defaults: SnapshotSupport.isolatedDefaults()),
             center: NotificationCenter()
         )
         await emptyModule.awaitPendingWork()
@@ -334,7 +334,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
     @MainActor
     func testClipboardSnapshots() async throws {
         let directory = try SnapshotSupport.temporaryDirectory()
-        let pasteboard = NSPasteboard(name: NSPasteboard.Name("com.hamzacakmak.perch.tests.snapshot.\(UUID().uuidString)"))
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("com.hamzacakmak.edgelark.tests.snapshot.\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
         let module = ClipboardModule(
             store: ClipboardStore(directory: directory.appending(path: "clipboard", directoryHint: .isDirectory)),
@@ -343,7 +343,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
             center: NotificationCenter()
         )
         let now = Date.now
-        let project = SnapshotSupport.perchProject.id
+        let project = SnapshotSupport.edgelarkProject.id
         let report = directory.appending(path: "Q3 raporu.pdf")
         try Data("%PDF-1.4\n".utf8).write(to: report)
 
@@ -353,24 +353,24 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         module.record(.file(report), sourceBundleID: "com.apple.finder", copiedAt: now.addingTimeInterval(-26 * 3600))
         await module.awaitPendingWork()
         // Aktif projede kopyalananlar (BU PROJE).
-        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
         module.record(.link(URL(string: "https://developer.apple.com/documentation/appkit/nspasteboard")!),
                       sourceBundleID: "com.apple.Safari", copiedAt: now.addingTimeInterval(-40 * 60))
-        module.record(.text("TEST_RUNNER_PERCH_SNAPSHOT_DIR=/tmp/snap make test"),
+        module.record(.text("TEST_RUNNER_EDGELARK_SNAPSHOT_DIR=/tmp/snap make test"),
                       sourceBundleID: "com.apple.Terminal", copiedAt: now.addingTimeInterval(-12 * 60))
         module.record(.text("let changeCount = NSPasteboard.general.changeCount\nguard changeCount != lastChangeCount else { return }"),
                       sourceBundleID: "com.apple.dt.Xcode", copiedAt: now.addingTimeInterval(-3 * 60))
         await module.awaitPendingWork()
         // Sabitlenen (SABİTLENENLER).
-        module.record(.text("hamza@perch.app"), sourceBundleID: "com.apple.mail", copiedAt: now.addingTimeInterval(-5 * 86400))
+        module.record(.text("hamza@example.com"), sourceBundleID: "com.apple.mail", copiedAt: now.addingTimeInterval(-5 * 86400))
         await module.awaitPendingWork()
-        if let pinned = module.items.first(where: { $0.preview == "hamza@perch.app" }) {
+        if let pinned = module.items.first(where: { $0.preview == "hamza@example.com" }) {
             module.togglePin(pinned)
         }
         await module.awaitPendingWork()
         XCTAssertEqual(module.items.count, 6)
         XCTAssertTrue(module.items.allSatisfy { item in
-            item.preview != "TEST_RUNNER_PERCH_SNAPSHOT_DIR=/tmp/snap make test" || item.projectID == project
+            item.preview != "TEST_RUNNER_EDGELARK_SNAPSHOT_DIR=/tmp/snap make test" || item.projectID == project
         })
         XCTAssertEqual(module.sections.pinned.count, 1)
         XCTAssertEqual(module.sections.project.count, 3)
@@ -419,7 +419,7 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         let events = [
             event("standup", "Standup", now.addingTimeInterval(15 * 60 + 20), minutes: 15, color: blue,
                   notes: "Katıl: https://us02web.zoom.us/j/81234567890?pwd=abc"),
-            event("review", "Perch tasarım incelemesi", now.addingTimeInterval(2 * 3600), minutes: 45, color: purple),
+            event("review", "Edgelark tasarım incelemesi", now.addingTimeInterval(2 * 3600), minutes: 45, color: purple),
             event("client", "Müşteri görüşmesi", now.addingTimeInterval(3 * 3600), color: green),
             event("release", "Sürüm haftası", calendar.startOfDay(for: now), minutes: 24 * 60, allDay: true, color: green),
             event("plan", "Sprint planlama", tomorrow.addingTimeInterval(9 * 3600), minutes: 60, color: blue),
@@ -430,12 +430,12 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
 
         func makeModule(_ source: StaticCalendarSource) -> CalendarModule {
             let defaults = SnapshotSupport.isolatedDefaults()
-            defaults.set(0, forKey: PerchDefaultsKeys.calendarRevealMinutesBefore.name)
+            defaults.set(0, forKey: EdgelarkDefaultsKeys.calendarRevealMinutesBefore.name)
             return CalendarModule(source: source, defaults: defaults, notificationCenter: NotificationCenter())
         }
 
         let module = makeModule(StaticCalendarSource(events: events))
-        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
         module.panelWillAppear(on: .top)
         await module.ensureAccessAndRefresh()
         XCTAssertEqual(module.agenda.next?.title, "Standup")
@@ -493,12 +493,12 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
         }
         let module = ShelfModule(
             store: ShelfStore(directory: directory.appending(path: "shelf", directoryHint: .isDirectory)),
-            settings: PerchSettings(defaults: SnapshotSupport.isolatedDefaults()),
+            settings: EdgelarkSettings(defaults: SnapshotSupport.isolatedDefaults()),
             ocr: ocr,
             center: NotificationCenter()
         )
         module.add(.text("Toplantı notu: peek rozetleri tek stile insin."))
-        module.contextDidChange(WorkContext(project: SnapshotSupport.perchProject))
+        module.contextDidChange(WorkContext(project: SnapshotSupport.edgelarkProject))
         module.add(.link(URL(string: "https://developer.apple.com/documentation/vision")!), title: "Vision")
         await module.awaitPendingWork()
         let item = await module.ingestScreenshot(at: shot)
@@ -550,20 +550,20 @@ nonisolated final class DesignSnapshotTests: XCTestCase {
 /// halka değerli satır, alt başlıklı satır ve eylem çubuğu.
 private struct DesignSystemSample: View {
     var body: some View {
-        PanelChrome(title: "Agent HUD", symbol: "bird", subtitle: "perch · main") {
+        PanelChrome(title: "Agent HUD", symbol: "bird", subtitle: "edgelark · main") {
             VStack(alignment: .leading, spacing: Metrics.grid) {
-                PerchSectionHeader("Sağlayıcılar") { PerchBadge("2") }
-                PerchRow("Claude Code", symbol: "sparkles", subtitle: "3 sa 12 dk sonra sıfırlanır") {
+                EdgelarkSectionHeader("Sağlayıcılar") { EdgelarkBadge("2") }
+                EdgelarkRow("Claude Code", symbol: "sparkles", subtitle: "3 sa 12 dk sonra sıfırlanır") {
                     UsageRing(progress: 0.42, active: true)
                 }
-                PerchRow("Codex", symbol: "chevron.left.forwardslash.chevron.right") {
+                EdgelarkRow("Codex", symbol: "chevron.left.forwardslash.chevron.right") {
                     Text("78%")
                 }
-                PerchRow("Cursor", symbol: "cursorarrow.rays", symbolTint: .orange, subtitle: "yetki gerekiyor")
+                EdgelarkRow("Cursor", symbol: "cursorarrow.rays", symbolTint: .orange, subtitle: "yetki gerekiyor")
             }
         } actions: {
             Button("Yenile") {}
-            Button("Ayarlar…") {}.perchPrimaryAction()
+            Button("Ayarlar…") {}.edgelarkPrimaryAction()
         }
         .frame(width: PanelSize.compact.width)
     }
@@ -599,14 +599,14 @@ private enum SnapshotContrast {
 
 @MainActor
 private enum SnapshotSupport {
-    static let perchProject = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+    static let edgelarkProject = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
 
     /// Çıktı dizini; yoksa oluşturulur.
     static var directory: URL {
         get throws {
             let environment = ProcessInfo.processInfo.environment
-            let url = environment["PERCH_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
-                ?? FileManager.default.temporaryDirectory.appending(path: "perch-design-snapshots", directoryHint: .isDirectory)
+            let url = environment["EDGELARK_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+                ?? FileManager.default.temporaryDirectory.appending(path: "edgelark-design-snapshots", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             return url
         }
@@ -614,13 +614,13 @@ private enum SnapshotSupport {
 
     static func temporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appending(path: "perch-design-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "edgelark-design-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
 
     static func isolatedDefaults() -> UserDefaults {
-        let name = "com.hamzacakmak.perch.tests.design.\(UUID().uuidString)"
+        let name = "com.hamzacakmak.edgelark.tests.design.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
         return defaults
@@ -667,7 +667,7 @@ private enum SnapshotSupport {
     ) async throws {
         for dark in [false, true] {
             let root = view
-                .perchScreenEdge(edge)
+                .edgelarkScreenEdge(edge)
                 .environment(\._accessibilityReduceTransparency, true)
                 .environment(\._accessibilityReduceMotion, true)
                 .environment(\._colorSchemeContrast, contrast.value)

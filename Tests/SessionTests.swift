@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Yardımcılar
 
@@ -13,7 +13,7 @@ private nonisolated final class SessionTemporaryDirectory {
 
     init() throws {
         url = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appending(path: "perch-session-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "edgelark-session-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }
 
@@ -112,7 +112,7 @@ struct WorkSessionDurationTests {
 
     @Test("Proje geçişi: güncel proje son switched olayından okunur")
     func currentProjectFollowsSwitches() {
-        let project = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+        let project = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
         var session = WorkSession.begin(project: project, plannedDuration: nil, at: date(0))
         #expect(session.currentProjectID == project.id)
         session.record(.projectSwitched(projectID: "/tmp/matchcut", projectName: "matchcut"), at: date(10))
@@ -173,16 +173,16 @@ struct SessionFormattingTests {
 
     @Test("Markdown özeti başlık, proje ve sayımları içerir")
     func markdownSummary() {
-        let project = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+        let project = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
         var session = WorkSession.begin(project: project, plannedDuration: 1500, at: date(0))
         session.record(.commit(subject: "Faz 4: oturum"), at: date(300))
-        session.record(.agentFinished(providerID: "claude-code", title: "perch"), at: date(400))
+        session.record(.agentFinished(providerID: "claude-code", title: "edgelark"), at: date(400))
         session.end(reason: .completed, at: date(1500))
 
         let text = SessionFormatting.markdownSummary(for: session, calendar: utcCalendar)
         #expect(text.hasPrefix("## Oturum — "))
         #expect(text.contains("25 dk"))
-        #expect(text.contains("- Proje: perch"))
+        #expect(text.contains("- Proje: edgelark"))
         #expect(text.contains("- Commit: 1"))
         #expect(text.contains("- Biten agent: 1"))
         #expect(text.contains("  - Faz 4: oturum"))
@@ -196,7 +196,7 @@ struct WorkSessionCodableTests {
     @Test("Tüm olay türleri gidip gelir")
     func roundTrip() throws {
         var session = WorkSession.begin(
-            project: Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch"),
+            project: Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark"),
             plannedDuration: 3000,
             at: date(0)
         )
@@ -327,9 +327,9 @@ struct SessionStoreTests {
         }
     }
 
-    @Test("Varsayılan klasör Application Support/Perch/Sessions")
+    @Test("Varsayılan klasör Application Support/Edgelark/Sessions")
     func defaultDirectory() {
-        #expect(SessionStore.defaultDirectory.path.hasSuffix("Application Support/Perch/Sessions"))
+        #expect(SessionStore.defaultDirectory.path.hasSuffix("Application Support/Edgelark/Sessions"))
     }
 }
 
@@ -338,10 +338,10 @@ struct SessionStoreTests {
 @Suite("Günün özeti")
 struct DailySummaryTests {
     private func make() -> [WorkSession] {
-        let perch = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+        let edgelark = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
         let matchcut = Project(root: URL(fileURLWithPath: "/tmp/matchcut"), name: "matchcut")
 
-        var a = WorkSession.begin(project: perch, plannedDuration: 1500, at: date(0))
+        var a = WorkSession.begin(project: edgelark, plannedDuration: 1500, at: date(0))
         a.record(.commit(subject: "a1"), at: date(100))
         a.record(.commit(subject: "a2"), at: date(200))
         a.record(.agentFinished(providerID: "claude-code", title: "x"), at: date(300))
@@ -353,7 +353,7 @@ struct DailySummaryTests {
         b.record(.agentWaiting(providerID: "codex", title: "y"), at: date(4100))
         b.end(reason: .manual, at: date(4600)) // 600 sn
 
-        var c = WorkSession.begin(project: perch, plannedDuration: nil, at: date(8000))
+        var c = WorkSession.begin(project: edgelark, plannedDuration: nil, at: date(8000))
         c.record(.commit(subject: "c1"), at: date(8100))
         c.end(reason: .manual, at: date(8300)) // 300 sn
 
@@ -378,7 +378,7 @@ struct DailySummaryTests {
     func perProject() {
         let summary = DailySummary.make(from: make(), day: date(0), now: date(9000), calendar: utcCalendar)
         #expect(summary.focusByProject.count == 2)
-        #expect(summary.focusByProject[0].projectName == "perch")
+        #expect(summary.focusByProject[0].projectName == "edgelark")
         #expect(summary.focusByProject[0].focusDuration == 1800)
         #expect(summary.focusByProject[0].sessionCount == 2)
         #expect(summary.focusByProject[1].projectName == "matchcut")
@@ -664,7 +664,7 @@ struct FocusShortcutsTests {
 nonisolated final class SessionEngineTests: XCTestCase {
     @MainActor
     private func makeEngine(directory: URL) -> (SessionEngine, NotificationCenter, SessionPreferences) {
-        let suite = UserDefaults(suiteName: "perch.session.tests.\(UUID().uuidString)")!
+        let suite = UserDefaults(suiteName: "edgelark.session.tests.\(UUID().uuidString)")!
         let preferences = SessionPreferences(defaults: suite)
         preferences.focusShortcutEnabled = false
         preferences.opensNotes = false
@@ -682,24 +682,24 @@ nonisolated final class SessionEngineTests: XCTestCase {
         engine.start()
         defer { engine.stop() }
 
-        let project = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+        let project = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
         engine.contextDidChange(WorkContext(project: project))
 
         var started: [String: String] = [:]
-        let token = center.addObserver(forName: .perchSessionDidStart, object: nil, queue: nil) { note in
+        let token = center.addObserver(forName: .edgelarkSessionDidStart, object: nil, queue: nil) { note in
             started = note.userInfo as? [String: String] ?? [:]
         }
         defer { center.removeObserver(token) }
 
         engine.begin(plannedDuration: 1500)
         let session = try XCTUnwrap(engine.session)
-        XCTAssertEqual(session.projectName, "perch")
+        XCTAssertEqual(session.projectName, "edgelark")
         XCTAssertEqual(session.plannedDuration, 1500)
         XCTAssertEqual(session.events.map(\.kind), [.started])
-        XCTAssertEqual(started[PerchSessionNotificationKey.sessionID], session.id.uuidString)
-        XCTAssertEqual(started[PerchSessionNotificationKey.projectID], project.id)
-        XCTAssertEqual(started[PerchSessionNotificationKey.plannedSeconds], "1500")
-        XCTAssertEqual(started[PerchSessionNotificationKey.musicRequested], "false")
+        XCTAssertEqual(started[EdgelarkSessionNotificationKey.sessionID], session.id.uuidString)
+        XCTAssertEqual(started[EdgelarkSessionNotificationKey.projectID], project.id)
+        XCTAssertEqual(started[EdgelarkSessionNotificationKey.plannedSeconds], "1500")
+        XCTAssertEqual(started[EdgelarkSessionNotificationKey.musicRequested], "false")
 
         await engine.drainPendingWork()
         XCTAssertTrue(FileManager.default.fileExists(atPath: directory.url.appending(path: "active.json").path))
@@ -731,37 +731,37 @@ nonisolated final class SessionEngineTests: XCTestCase {
         engine.begin(plannedDuration: nil)
 
         center.post(
-            name: .perchAgentSessionDidFinish,
+            name: .edgelarkAgentSessionDidFinish,
             object: nil,
             userInfo: [
-                PerchNotificationKey.providerID: "claude-code",
-                PerchNotificationKey.title: "perch",
-                PerchNotificationKey.state: SessionState.finished.rawValue,
+                EdgelarkNotificationKey.providerID: "claude-code",
+                EdgelarkNotificationKey.title: "edgelark",
+                EdgelarkNotificationKey.state: SessionState.finished.rawValue,
             ]
         )
         center.post(
-            name: .perchAgentSessionDidFinish,
+            name: .edgelarkAgentSessionDidFinish,
             object: nil,
             userInfo: [
-                PerchNotificationKey.providerID: "codex",
-                PerchNotificationKey.title: "matchcut",
-                PerchNotificationKey.state: SessionState.waitingForInput.rawValue,
+                EdgelarkNotificationKey.providerID: "codex",
+                EdgelarkNotificationKey.title: "matchcut",
+                EdgelarkNotificationKey.state: SessionState.waitingForInput.rawValue,
             ]
         )
         center.post(
-            name: .perchAgentSessionDidFinish,
+            name: .edgelarkAgentSessionDidFinish,
             object: nil,
             userInfo: [
-                PerchNotificationKey.providerID: "cursor",
-                PerchNotificationKey.title: "x",
-                PerchNotificationKey.state: SessionState.running.rawValue,
+                EdgelarkNotificationKey.providerID: "cursor",
+                EdgelarkNotificationKey.title: "x",
+                EdgelarkNotificationKey.state: SessionState.running.rawValue,
             ]
         )
 
         let kinds = try XCTUnwrap(engine.session?.events.map(\.kind))
         XCTAssertEqual(kinds, [
             .started,
-            .agentFinished(providerID: "claude-code", title: "perch"),
+            .agentFinished(providerID: "claude-code", title: "edgelark"),
             .agentWaiting(providerID: "codex", title: "matchcut"),
         ])
         XCTAssertEqual(engine.session?.finishedAgentCount, 1)
@@ -774,13 +774,13 @@ nonisolated final class SessionEngineTests: XCTestCase {
         engine.start()
         defer { engine.stop() }
 
-        let perch = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+        let edgelark = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
         let matchcut = Project(root: URL(fileURLWithPath: "/tmp/matchcut"), name: "matchcut")
-        engine.contextDidChange(WorkContext(project: perch))
+        engine.contextDidChange(WorkContext(project: edgelark))
         engine.begin(plannedDuration: nil)
 
         engine.contextDidChange(WorkContext(project: nil)) // Safari vb. — gürültü
-        engine.contextDidChange(WorkContext(project: perch)) // aynı proje — olay yok
+        engine.contextDidChange(WorkContext(project: edgelark)) // aynı proje — olay yok
         engine.contextDidChange(WorkContext(project: matchcut))
 
         let session = try XCTUnwrap(engine.session)
@@ -802,9 +802,9 @@ nonisolated final class SessionEngineTests: XCTestCase {
 
         engine.begin(plannedDuration: nil)
         XCTAssertNil(engine.session?.projectID)
-        let perch = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
-        engine.contextDidChange(WorkContext(project: perch))
-        XCTAssertEqual(engine.session?.projectID, perch.id)
+        let edgelark = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
+        engine.contextDidChange(WorkContext(project: edgelark))
+        XCTAssertEqual(engine.session?.projectID, edgelark.id)
         XCTAssertEqual(engine.session?.events.map(\.kind), [.started])
     }
 
@@ -872,11 +872,11 @@ nonisolated final class SessionEngineTests: XCTestCase {
 
         var appended: [String: String] = [:]
         var expandedModule: String?
-        let first = center.addObserver(forName: .perchNotesAppendRequest, object: nil, queue: nil) { note in
+        let first = center.addObserver(forName: .edgelarkNotesAppendRequest, object: nil, queue: nil) { note in
             appended = note.userInfo as? [String: String] ?? [:]
         }
-        let second = center.addObserver(forName: .perchModuleRequestsExpand, object: nil, queue: nil) { note in
-            expandedModule = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+        let second = center.addObserver(forName: .edgelarkModuleRequestsExpand, object: nil, queue: nil) { note in
+            expandedModule = note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String
         }
         defer {
             center.removeObserver(first)
@@ -884,8 +884,8 @@ nonisolated final class SessionEngineTests: XCTestCase {
         }
 
         engine.appendLastSessionToNotes()
-        XCTAssertEqual(appended[PerchSessionNotificationKey.sourceModuleID], ModuleID.session.rawValue)
-        XCTAssertTrue(appended[PerchSessionNotificationKey.text]?.contains("Faz 4") == true)
+        XCTAssertEqual(appended[EdgelarkSessionNotificationKey.sourceModuleID], ModuleID.session.rawValue)
+        XCTAssertTrue(appended[EdgelarkSessionNotificationKey.text]?.contains("Faz 4") == true)
         XCTAssertEqual(expandedModule, ModuleID.notes.rawValue)
         XCTAssertEqual(engine.statusMessage, "Notlara eklendi")
     }
@@ -901,11 +901,11 @@ nonisolated final class SessionEngineTests: XCTestCase {
 
         var expandedModule: String?
         var music: String?
-        let first = center.addObserver(forName: .perchModuleRequestsExpand, object: nil, queue: nil) { note in
-            expandedModule = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+        let first = center.addObserver(forName: .edgelarkModuleRequestsExpand, object: nil, queue: nil) { note in
+            expandedModule = note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String
         }
-        let second = center.addObserver(forName: .perchSessionDidStart, object: nil, queue: nil) { note in
-            music = note.userInfo?[PerchSessionNotificationKey.musicRequested] as? String
+        let second = center.addObserver(forName: .edgelarkSessionDidStart, object: nil, queue: nil) { note in
+            music = note.userInfo?[EdgelarkSessionNotificationKey.musicRequested] as? String
         }
         defer {
             center.removeObserver(first)

@@ -12,22 +12,22 @@ nonisolated public enum NotesEmptyState {
     /// - Parameter hasFile: Yazılanın gideceği dosya açıldı mı? Notun hangi projeye
     ///   ait olduğu panel başlığında, dosya adı alt çubukta zaten yazıyor; ikisi de
     ///   burada tekrarlanmaz.
-    public static func emptyNote(hasFile: Bool) -> PerchEmptyStateContent {
+    public static func emptyNote(hasFile: Bool) -> EdgelarkEmptyStateContent {
         guard hasFile else {
             // Dosya yokken otomatik kaydetme hiç çalışmıyor; yazmaya çağırmak yazık olur.
-            return PerchEmptyStateContent(
-                title: String(localized: "Not dosyası açılamadı"),
+            return EdgelarkEmptyStateContent(
+                title: String(localized: "Couldn't open the note file"),
                 symbol: "note.text",
-                description: String(localized: "Yazdıkların kaydedilemez. Ayarlar › Modüller altından not klasörünü seç."),
-                status: PerchEmptyStateStatus(String(localized: "Kaydetme kapalı"), isLive: false)
+                description: String(localized: "What you type can't be saved. Choose a notes folder in Settings › Modules."),
+                status: EdgelarkEmptyStateStatus(String(localized: "Saving is off"), isLive: false)
             )
         }
-        return PerchEmptyStateContent(
-            title: String(localized: "Bu not boş"),
+        return EdgelarkEmptyStateContent(
+            title: String(localized: "This note is empty"),
             symbol: "note.text",
-            description: String(localized: "Yazmaya başla; yazdıkların kendiliğinden diske yazılır."),
-            status: PerchEmptyStateStatus(String(localized: "Yazdıkça kaydediyor"), isLive: true),
-            hint: PerchEmptyStateHint(String(localized: "satırı onay kutusuna çevirir"), keys: "⌘↩")
+            description: String(localized: "Start typing; it's written to disk as you go."),
+            status: EdgelarkEmptyStateStatus(String(localized: "Saves as you type"), isLive: true),
+            hint: EdgelarkEmptyStateHint(String(localized: "turns the line into a checkbox"), keys: "⌘↩")
         )
     }
 }
@@ -68,7 +68,7 @@ public struct NotesPanel: View {
                 // Üstte duruyor, imleç altında: ilk harfte kaybolur, tıklamayı yutmaz.
                 .overlay { emptyHint }
 
-                if PerchSettings.shared.notesShowsTaskList, !module.tasks.isEmpty {
+                if EdgelarkSettings.shared.notesShowsTaskList, !module.tasks.isEmpty {
                     NotesTaskList(module: module)
                         .transition(.opacity)
                 }
@@ -83,8 +83,8 @@ public struct NotesPanel: View {
             } label: {
                 Image(systemName: "folder")
             }
-            .help("Not dosyasını Finder'da göster")
-            .accessibilityLabel("Not dosyasını Finder'da göster")
+            .help("Show the note file in Finder")
+            .accessibilityLabel("Show the note file in Finder")
             .disabled(module.noteURL == nil)
         }
         .onExitCommand { module.requestDismiss() }
@@ -93,7 +93,7 @@ public struct NotesPanel: View {
     @ViewBuilder
     private var emptyHint: some View {
         if module.text.isEmpty {
-            PerchEmptyState(NotesEmptyState.emptyNote(hasFile: module.noteURL != nil))
+            EdgelarkEmptyState(NotesEmptyState.emptyNote(hasFile: module.noteURL != nil))
                 .allowsHitTesting(false)
                 .transition(.opacity)
         }
@@ -103,20 +103,20 @@ public struct NotesPanel: View {
     private var statusLabel: some View {
         if let errorMessage = module.errorMessage {
             Label(errorMessage, systemImage: "exclamationmark.triangle")
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.red)
-                .accessibilityLabel("Hata: \(errorMessage)")
+                .accessibilityLabel("Error: \(errorMessage)")
         } else if module.isDirty {
-            Label("Kaydedilmedi", systemImage: "pencil")
-                .font(.perchCaption)
+            Label("Not saved", systemImage: "pencil")
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
         } else if module.lastSavedAt != nil {
-            Label("Kaydedildi", systemImage: "checkmark")
-                .font(.perchCaption)
+            Label("Saved", systemImage: "checkmark")
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
         } else {
             Text(module.noteURL?.lastPathComponent ?? "")
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -133,8 +133,8 @@ struct NotesTaskList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PerchSectionHeader("Görevler") {
-                PerchBadge(remainingText)
+            EdgelarkSectionHeader(String(localized: "Tasks")) {
+                EdgelarkBadge(remainingText)
             }
             .accessibilityLabel(headerText)
 
@@ -142,8 +142,8 @@ struct NotesTaskList: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(module.tasks) { task in
                         Toggle(isOn: binding(for: task)) {
-                            Text(task.title.isEmpty ? "Boş görev" : task.title)
-                                .font(.perchRowTitle)
+                            Text(task.title.isEmpty ? String(localized: "Empty task") : task.title)
+                                .font(.edgelarkRowTitle)
                                 .strikethrough(task.isDone)
                                 .foregroundStyle(task.isDone ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                                 .lineLimit(1)
@@ -160,17 +160,17 @@ struct NotesTaskList: View {
             .frame(maxHeight: Metrics.rowHeight * 3)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Görevler")
+        .accessibilityLabel("Tasks")
     }
 
     private var headerText: String {
         let unfinished = module.unfinishedTaskCount
-        return unfinished == 0 ? "Görevler — hepsi bitti" : "Görevler — \(unfinished) kaldı"
+        return unfinished == 0 ? String(localized: "Tasks — all done") : String(localized: "Tasks — \(unfinished) left")
     }
 
     private var remainingText: String {
         let unfinished = module.unfinishedTaskCount
-        return unfinished == 0 ? "hepsi bitti" : "\(unfinished) kaldı"
+        return unfinished == 0 ? String(localized: "all done") : String(localized: "\(unfinished) left")
     }
 
     private func binding(for task: NoteTask) -> Binding<Bool> {
@@ -216,7 +216,7 @@ public struct NotesEditor: NSViewRepresentable {
     }
 
     public func makeNSView(context: Context) -> NSScrollView {
-        let textView = PerchTextView()
+        let textView = EdgelarkTextView()
         textView.delegate = context.coordinator
         textView.commands = context.coordinator
         textView.allowsUndo = true
@@ -240,9 +240,9 @@ public struct NotesEditor: NSViewRepresentable {
             height: CGFloat.greatestFiniteMagnitude
         )
         textView.textContainer?.widthTracksTextView = true
-        textView.setAccessibilityLabel("Not metni")
+        textView.setAccessibilityLabel(String(localized: "Note text"))
         textView.setAccessibilityHelp(
-            "Markdown notu. Escape kaydedip paneli kapatır, Command-Return satırı onay kutusuna çevirir."
+            String(localized: "Markdown note. Escape saves and closes the panel, Command-Return turns the line into a checkbox.")
         )
 
         let scrollView = NSScrollView()
@@ -278,11 +278,11 @@ public struct NotesEditor: NSViewRepresentable {
     // MARK: Coordinator
 
     /// `NSTextView` ile SwiftUI arasındaki köprü: vurgulama, kısayollar, tıklama.
-    public final class Coordinator: NSObject, NSTextViewDelegate, PerchTextViewCommands {
+    public final class Coordinator: NSObject, NSTextViewDelegate, EdgelarkTextViewCommands {
         // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
         nonisolated deinit {}
 
-        var textView: PerchTextView?
+        var textView: EdgelarkTextView?
         var onTextChange: (String) -> Void
         var onEscape: () -> Void
         var appliedFocusToken = -1
@@ -314,7 +314,7 @@ public struct NotesEditor: NSViewRepresentable {
             onTextChange(textView.string)
         }
 
-        // MARK: PerchTextViewCommands
+        // MARK: EdgelarkTextViewCommands
 
         func textViewDidRequestDismiss() {
             onEscape()
@@ -379,7 +379,7 @@ public struct NotesEditor: NSViewRepresentable {
 
         /// Gövde metni — semantik `.body` ölçeği.
         static var bodyFont: NSFont { .preferredFont(forTextStyle: .body) }
-        /// Kod için SF Mono, gövdeyle aynı punto (`Font.perchMono` karşılığı).
+        /// Kod için SF Mono, gövdeyle aynı punto (`Font.edgelarkMono` karşılığı).
         static var monoFont: NSFont {
             .monospacedSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .body).pointSize, weight: .regular)
         }
@@ -431,7 +431,7 @@ public struct NotesEditor: NSViewRepresentable {
 
 /// Editörün klavye ve fare olaylarını karşılayan taraf.
 @MainActor
-protocol PerchTextViewCommands: AnyObject {
+protocol EdgelarkTextViewCommands: AnyObject {
     /// Escape.
     func textViewDidRequestDismiss()
     /// ⌘↩.
@@ -441,11 +441,11 @@ protocol PerchTextViewCommands: AnyObject {
 }
 
 /// Escape, ⌘↩ ve checkbox tıklamasını yakalayan `NSTextView`.
-final class PerchTextView: NSTextView {
+final class EdgelarkTextView: NSTextView {
     // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
     nonisolated deinit {}
 
-    weak var commands: (any PerchTextViewCommands)?
+    weak var commands: (any EdgelarkTextViewCommands)?
 
     override func cancelOperation(_ sender: Any?) {
         commands?.textViewDidRequestDismiss()

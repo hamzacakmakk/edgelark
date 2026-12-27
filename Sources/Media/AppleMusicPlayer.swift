@@ -68,7 +68,7 @@ public final class AppleMusicPlayer: MediaPlayer {
     /// (`appleMusic:derived:…`) kütüphanede aranamaz; bu durumda hata atar.
     public func play(trackID: String) async throws {
         guard !trackID.hasPrefix("\(MediaPlayerID.appleMusic.rawValue):derived:") else {
-            throw MediaPlayerError.scriptFailed(code: -1728, message: "Parça kütüphanede değil")
+            throw MediaPlayerError.scriptFailed(code: -1728, message: String(localized: "Track isn't in the library"))
         }
         _ = try await core.run(MediaScripts.play(.appleMusic, trackID: trackID))
     }

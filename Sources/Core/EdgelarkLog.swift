@@ -1,9 +1,9 @@
 import OSLog
 
 /// Alt sistem başına logger'lar. `log(...)` yerine bunları kullan;
-/// Console.app'te "com.hamzacakmak.perch" ile filtrelenebilir.
-nonisolated public enum PerchLog {
-    private static let subsystem = "com.hamzacakmak.perch"
+/// Console.app'te "com.hamzacakmak.edgelark" ile filtrelenebilir.
+nonisolated public enum EdgelarkLog {
+    private static let subsystem = "com.hamzacakmak.edgelark"
 
     public static let app = Logger(subsystem: subsystem, category: "app")
     public static let shell = Logger(subsystem: subsystem, category: "shell")

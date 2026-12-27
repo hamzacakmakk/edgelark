@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Üst kenar tetikleyicileri: notch'lu ekranda orta zone notch'un kendisidir,
 /// köşeler ekranın en üst piksel sırasında (menü çubuğunun içinde) durur.

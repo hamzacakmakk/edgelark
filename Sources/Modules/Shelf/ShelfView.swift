@@ -32,13 +32,13 @@ public struct ShelfPeek: View {
         PeekStripLayout(edge: edge, tint: tint) {
             Image(systemName: isDragActive ? "tray.and.arrow.down" : "tray.full")
                 .symbolRenderingMode(.hierarchical)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
             if let badge {
-                PerchBadge(badge, tint: isDragActive ? .accentColor : .secondary)
+                EdgelarkBadge(badge, tint: isDragActive ? .accentColor : .secondary)
             }
             if showsNewBadge {
-                PerchBadge("yeni", tint: .accentColor)
+                EdgelarkBadge("yeni", tint: .accentColor)
                     .transition(.opacity)
             }
         }
@@ -82,23 +82,23 @@ nonisolated public enum ShelfEmptyState {
     /// - Parameters:
     ///   - isWatchingScreenshots: Ekran görüntüsü klasörü izleniyor mu?
     ///   - capturesScreenshots: `shelf.capturesScreenshots` tercihi.
-    public static func empty(isWatchingScreenshots: Bool, capturesScreenshots: Bool) -> PerchEmptyStateContent {
+    public static func empty(isWatchingScreenshots: Bool, capturesScreenshots: Bool) -> EdgelarkEmptyStateContent {
         let isCatchingScreenshots = isWatchingScreenshots && capturesScreenshots
         guard isCatchingScreenshots else {
-            return PerchEmptyStateContent(
-                title: String(localized: "Buraya sürükle"),
+            return EdgelarkEmptyStateContent(
+                title: String(localized: "Drag things here"),
                 symbol: "tray",
-                description: String(localized: "Dosya, bağlantı, metin ya da görsel bırak; öğeler projeye göre ayrılır."),
-                status: PerchEmptyStateStatus(String(localized: "Ekran görüntüsü izleme kapalı"), isLive: false),
-                hint: PerchEmptyStateHint(String(localized: "panodakini rafa ekler"), keys: "⌘⇧V")
+                description: String(localized: "Drop files, links, text or images; items are grouped by project."),
+                status: EdgelarkEmptyStateStatus(String(localized: "Screenshot watching is off"), isLive: false),
+                hint: EdgelarkEmptyStateHint(String(localized: "adds the clipboard to the shelf"), keys: "⌘⇧V")
             )
         }
-        return PerchEmptyStateContent(
-            title: String(localized: "Buraya sürükle"),
+        return EdgelarkEmptyStateContent(
+            title: String(localized: "Drag things here"),
             symbol: "tray",
-            description: String(localized: "Dosya, bağlantı, metin ya da görsel bırak. Panodaki için ⌘⇧V."),
-            status: PerchEmptyStateStatus(String(localized: "Ekran görüntülerini izliyor"), isLive: true),
-            hint: PerchEmptyStateHint(String(localized: "aldığın ekran görüntüsü buraya düşer"), keys: "⌘⇧4")
+            description: String(localized: "Drop files, links, text or images. ⌘⇧V for the clipboard."),
+            status: EdgelarkEmptyStateStatus(String(localized: "Watching for screenshots"), isLive: true),
+            hint: EdgelarkEmptyStateHint(String(localized: "screenshots you take land here"), keys: "⌘⇧4")
         )
     }
 }
@@ -134,8 +134,8 @@ public struct ShelfPanel: View {
                 Image(systemName: "doc.on.clipboard")
             }
             .keyboardShortcut("v", modifiers: [.command, .shift])
-            .help("Panodakini rafa ekle (⌘⇧V)")
-            .accessibilityLabel("Panodakini rafa ekle")
+            .help("Add the clipboard to the shelf (⌘⇧V)")
+            .accessibilityLabel("Add the clipboard to the shelf")
         }
         .overlay { dropHighlight }
         .onDrop(of: ShelfDropReader.acceptedTypes, isTargeted: $isDropTargeted) { providers in
@@ -158,7 +158,7 @@ public struct ShelfPanel: View {
     }
 
     private var emptyState: some View {
-        PerchEmptyState(ShelfEmptyState.empty(
+        EdgelarkEmptyState(ShelfEmptyState.empty(
             isWatchingScreenshots: module.isWatchingScreenshots,
             capturesScreenshots: module.capturesScreenshots
         ))
@@ -186,10 +186,10 @@ public struct ShelfPanel: View {
     }
 
     private func sectionHeader(_ title: String, count: Int) -> some View {
-        PerchSectionHeader(title) {
-            PerchBadge("\(count)")
+        EdgelarkSectionHeader(title) {
+            EdgelarkBadge("\(count)")
         }
-        .accessibilityLabel("\(title), \(count) öğe")
+        .accessibilityLabel("\(title), items: \(count)")
     }
 
     private func rows(_ items: [ShelfItem], showsProject: Bool) -> some View {
@@ -203,12 +203,12 @@ public struct ShelfPanel: View {
     @ViewBuilder private var statusLabel: some View {
         if let errorMessage = module.errorMessage {
             Label(errorMessage, systemImage: "exclamationmark.triangle")
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.red)
-                .accessibilityLabel("Hata: \(errorMessage)")
+                .accessibilityLabel("Error: \(errorMessage)")
         } else if let message = module.transientMessage {
             Text(message)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
                 .transition(.opacity)
         } else if module.isLoading {
@@ -218,16 +218,16 @@ public struct ShelfPanel: View {
             // Raf boşken "Boş" demek modülün çalışıp çalışmadığını gizliyordu;
             // boş hâlde alt çubuk da ekran görüntüsü izlemesinin hâlini söyler.
             Text(statusText)
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
         }
     }
 
     private var statusText: String {
-        guard module.items.isEmpty else { return String(localized: "\(module.items.count) öğe") }
+        guard module.items.isEmpty else { return String(localized: "\(module.items.count) items") }
         return module.isWatchingScreenshots && module.capturesScreenshots
-            ? String(localized: "Ekran görüntüleri izleniyor")
-            : String(localized: "Boş")
+            ? String(localized: "Watching screenshots")
+            : String(localized: "Empty")
     }
 
     // MARK: Bırakma vurgusu
@@ -272,7 +272,7 @@ struct ShelfRow: View {
 
             VStack(alignment: .leading, spacing: Metrics.grid / 4) {
                 Text(item.displayName)
-                    .font(.perchRowTitle)
+                    .font(.edgelarkRowTitle)
                     .foregroundStyle(.primary)
                 HStack(spacing: Metrics.grid / 2) {
                     if item.recognizedTextFirstLine != nil {
@@ -286,7 +286,7 @@ struct ShelfRow: View {
                         Text(project)
                     }
                 }
-                .font(.perchCaption)
+                .font(.edgelarkCaption)
                 .foregroundStyle(.secondary)
             }
             .lineLimit(1)
@@ -294,8 +294,8 @@ struct ShelfRow: View {
 
             Spacer(minLength: Metrics.grid)
 
-            Text(item.addedAt, format: .relative(presentation: .named).locale(Locale(identifier: "tr_TR")))
-                .font(.perchCaption.monospacedDigit())
+            Text(item.addedAt, format: .relative(presentation: .named).locale(AppLocale.current))
+                .font(.edgelarkCaption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -312,16 +312,16 @@ struct ShelfRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.accessibilityLabel)
         .accessibilityValue(accessibilityValue)
-        .accessibilityAction(named: Text("Kopyala")) { module.copy(item) }
+        .accessibilityAction(named: Text("Copy")) { module.copy(item) }
         .accessibilityActions {
             if hasRecognizedText {
-                Button("Metni Kopyala") { module.copyRecognizedText(item) }
+                Button("Copy Text") { module.copyRecognizedText(item) }
             }
             if case .file = item.content {
-                Button("Finder'da Göster") { module.revealInFinder(item) }
+                Button("Show in Finder") { module.revealInFinder(item) }
             }
         }
-        .accessibilityAction(named: Text("Sil")) { module.remove(item) }
+        .accessibilityAction(named: Text("Delete")) { module.remove(item) }
         .accessibilityAction(named: Text(openTitle)) { module.open(item) }
         .task(id: item.id) {
             thumbnail = await module.thumbnail(for: item, pointSize: Self.thumbnailSize, scale: displayScale)
@@ -344,14 +344,14 @@ struct ShelfRow: View {
         } else {
             Image(systemName: item.symbolName)
                 .symbolRenderingMode(.hierarchical)
-                .font(.perchPanelTitle)
+                .font(.edgelarkPanelTitle)
                 .foregroundStyle(.secondary)
         }
     }
 
     private var dragPreview: some View {
         Label(item.displayName, systemImage: item.symbolName)
-            .font(.perchRowTitle)
+            .font(.edgelarkRowTitle)
             .lineLimit(1)
             .padding(.horizontal, Metrics.grid)
             .padding(.vertical, Metrics.grid / 2)
@@ -361,20 +361,20 @@ struct ShelfRow: View {
     @ViewBuilder private var menuItems: some View {
         switch item.content {
         case .file:
-            Button("Finder'da Göster", systemImage: "folder") { module.revealInFinder(item) }
-            Button("Aç", systemImage: "arrow.up.forward.app") { module.open(item) }
+            Button("Show in Finder", systemImage: "folder") { module.revealInFinder(item) }
+            Button("Open", systemImage: "arrow.up.forward.app") { module.open(item) }
         case .link:
-            Button("Tarayıcıda Aç", systemImage: "safari") { module.open(item) }
+            Button("Open in Browser", systemImage: "safari") { module.open(item) }
         case .text, .image:
             EmptyView()
         }
-        Button("Kopyala", systemImage: "doc.on.doc") { module.copy(item) }
+        Button("Copy", systemImage: "doc.on.doc") { module.copy(item) }
         if item.isOCRCandidate {
-            Button("Metni Kopyala", systemImage: "text.viewfinder") { module.copyRecognizedText(item) }
+            Button("Copy Text", systemImage: "text.viewfinder") { module.copyRecognizedText(item) }
                 .disabled(!hasRecognizedText)
         }
         Divider()
-        Button("Sil", systemImage: "trash", role: .destructive) { module.remove(item) }
+        Button("Delete", systemImage: "trash", role: .destructive) { module.remove(item) }
     }
 
     /// OCR metin buldu mu?
@@ -385,17 +385,17 @@ struct ShelfRow: View {
     /// Varsayılan VoiceOver eylemi; dosyada "Finder'da Göster" ayrı eylemdir.
     private var openTitle: String {
         switch item.content {
-        case .file: "Aç"
-        case .link: "Tarayıcıda Aç"
-        case .text, .image: "Aç"
+        case .file: String(localized: "Open")
+        case .link: String(localized: "Open in Browser")
+        case .text, .image: String(localized: "Open")
         }
     }
 
     private var accessibilityValue: String {
         var parts = [item.sourceDescription]
-        if let firstLine = item.recognizedTextFirstLine { parts.append("Metin: \(firstLine)") }
+        if let firstLine = item.recognizedTextFirstLine { parts.append(String(localized: "Text: \(firstLine)")) }
         if showsProject, let project = item.projectName { parts.append(project) }
-        parts.append(item.addedAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "tr_TR"))))
+        parts.append(item.addedAt.formatted(.relative(presentation: .named).locale(AppLocale.current)))
         return parts.joined(separator: ", ")
     }
 }
@@ -422,7 +422,7 @@ private final class WindowReaderView: NSView {
     var onWindow: ((NSWindow?) -> Void)?
 
     /// Açık deinit: örtük deinit macOS 15 hedefinde isolated-deinit back-deploy
-    /// shim'ine düşer ve macOS 26'da çöker (bkz. `PerchSettings.deinit`).
+    /// shim'ine düşer ve macOS 26'da çöker (bkz. `EdgelarkSettings.deinit`).
     deinit {}
 
     override func viewDidMoveToWindow() {

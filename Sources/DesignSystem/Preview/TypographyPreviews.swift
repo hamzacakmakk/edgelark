@@ -4,17 +4,17 @@ import SwiftUI
 /// Tipografi ölçeği ve izin verilen semantik renkler tek ekranda.
 private struct TypographyGallery: View {
     var body: some View {
-        PerchSurface {
+        EdgelarkSurface {
             VStack(alignment: .leading, spacing: Metrics.grid) {
-                Text("Panel başlığı").font(.perchPanelTitle).foregroundStyle(.primary)
-                Text("Satır başlığı").font(.perchRowTitle).foregroundStyle(.primary)
-                Text("Satır değeri · 1 234").font(.perchValue).foregroundStyle(.secondary)
-                Text("Bölüm başlığı").font(.perchSectionTitle).textCase(.uppercase).foregroundStyle(.secondary)
-                Text("Alt başlık ve ipucu").font(.perchCaption).foregroundStyle(.secondary)
-                Text("128k · 42% · 03:12").font(.perchMono).foregroundStyle(.secondary)
-                PerchBadge("42", tint: .accentColor)
+                Text("Panel title").font(.edgelarkPanelTitle).foregroundStyle(.primary)
+                Text("Row title").font(.edgelarkRowTitle).foregroundStyle(.primary)
+                Text("Row value · 1,234").font(.edgelarkValue).foregroundStyle(.secondary)
+                Text("Section title").font(.edgelarkSectionTitle).textCase(.uppercase).foregroundStyle(.secondary)
+                Text("Subtitle and hint").font(.edgelarkCaption).foregroundStyle(.secondary)
+                Text("128k · 42% · 03:12").font(.edgelarkMono).foregroundStyle(.secondary)
+                EdgelarkBadge("42", tint: .accentColor)
                 Divider()
-                Text("Accent").font(.perchRowTitle).foregroundStyle(.tint)
+                Text("Accent").font(.edgelarkRowTitle).foregroundStyle(.tint)
             }
             .padding(Metrics.gutter)
         }
@@ -23,7 +23,7 @@ private struct TypographyGallery: View {
     }
 }
 
-#Preview("Tipografi") {
+#Preview("Typography") {
     TypographyGallery()
 }
 #endif

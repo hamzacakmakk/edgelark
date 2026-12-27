@@ -25,7 +25,7 @@ nonisolated public struct AppleScriptValue: Sendable, Equatable {
 nonisolated public enum AppleScriptFailure: Error, Sendable, Equatable {
     /// Script derlenemedi (sözdizimi ya da sözlük çözümlenemedi).
     case compileFailed(String)
-    /// Perch tarafındaki 2 sn sınır ya da AppleEvent zaman aşımı (`-1712`).
+    /// Edgelark tarafındaki 2 sn sınır ya da AppleEvent zaman aşımı (`-1712`).
     case timeout
     /// Automation izni reddedildi (`-1743`, `errAEEventNotPermitted`).
     case automationDenied
@@ -63,7 +63,7 @@ nonisolated public enum AppleScriptOutcome: Sendable {
 ///   havuzundaki bir iş parçacığını ya da MainActor'ı asla bloklamaz.
 /// - Aynı kaynak metni bir kez derlenir, sonra tekrar kullanılır (`NSAppleScript`
 ///   derlemesi pahalıdır: hedef uygulamanın sözlüğü çözümlenir).
-/// - Her çağrı Perch tarafında `timeout` ile sınırlanır. Uygulama askıdaysa ya da
+/// - Her çağrı Edgelark tarafında `timeout` ile sınırlanır. Uygulama askıdaysa ya da
 ///   Automation diyaloğu bekliyorsa çağıran taraf `.timeout` alır ve arayüz
 ///   donmaz. Çağıranı zaman aşımıyla dönmüş bir iş sırası geldiğinde **hiç
 ///   çalıştırılmaz**: bayat yoklamalar birikip uygulamayı yeniden uyandırmaz.
@@ -91,7 +91,7 @@ nonisolated public final class AppleScriptRunner: Sendable {
     /// Bekleyen işler ve yoldaki birleştirilebilir scriptler.
     private let pending = Mutex(PendingJobs())
 
-    public init(label: String = "com.hamzacakmak.perch.media.applescript") {
+    public init(label: String = "com.hamzacakmak.edgelark.media.applescript") {
         queue = DispatchQueue(label: label, qos: .userInitiated)
     }
 
@@ -99,7 +99,7 @@ nonisolated public final class AppleScriptRunner: Sendable {
     ///
     /// - Parameters:
     ///   - source: AppleScript kaynak metni. Aynı metin tekrar gelirse derlenmiş hâli kullanılır.
-    ///   - timeout: Perch tarafındaki üst sınır; aşılırsa `.failure(.timeout)` döner.
+    ///   - timeout: Edgelark tarafındaki üst sınır; aşılırsa `.failure(.timeout)` döner.
     ///   - targetBundleID: Scriptin konuştuğu uygulama. Verilirse çalıştırmadan hemen
     ///     önce çalışıp çalışmadığına bakılır; çalışmıyorsa `.targetNotRunning`.
     ///   - coalescing: Yoklama gibi tekrarlanan işler için `true`: aynı script hâlâ
@@ -181,7 +181,7 @@ nonisolated public final class AppleScriptRunner: Sendable {
             script = cached
         } else {
             guard let fresh = NSAppleScript(source: source) else {
-                return .failure(.compileFailed("Kaynak metin boş"))
+                return .failure(.compileFailed(String(localized: "Source text is empty")))
             }
             var compileError: NSDictionary?
             guard fresh.compileAndReturnError(&compileError) else {
@@ -207,7 +207,7 @@ nonisolated public final class AppleScriptRunner: Sendable {
         let code = (error?[NSAppleScript.errorNumber] as? Int) ?? 0
         let message = (error?[NSAppleScript.errorMessage] as? String)
             ?? (error?[NSAppleScript.errorBriefMessage] as? String)
-            ?? "Bilinmeyen AppleScript hatası"
+            ?? String(localized: "Unknown AppleScript error")
         return AppleScriptFailure.classify(code: code, message: message)
     }
 }

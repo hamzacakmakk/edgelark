@@ -230,7 +230,7 @@ public final class ScreenshotWatcher {
     private var rescanRequested = false
     private var rearmTask: Task<Void, Never>?
 
-    nonisolated private static let logger = Logger(subsystem: "com.hamzacakmak.perch", category: "shelf")
+    nonisolated private static let logger = Logger(subsystem: "com.hamzacakmak.edgelark", category: "shelf")
 
     /// - Parameters:
     ///   - resolveDirectory: İzlenecek klasör; varsayılanı `screencapture` ayarı.
@@ -341,7 +341,7 @@ public final class ScreenshotWatcher {
     private func rearm(_ url: URL) -> Bool {
         let descriptor = open(url.path, O_EVTONLY)
         guard descriptor >= 0 else {
-            Self.logger.error("Ekran görüntüsü klasörü açılamadı: \(url.path, privacy: .public)")
+            Self.logger.error("Couldn't open screenshot folder: \(url.path, privacy: .public)")
             return false
         }
         let source = DispatchSource.makeFileSystemObjectSource(

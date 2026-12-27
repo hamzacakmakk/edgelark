@@ -165,7 +165,7 @@ nonisolated public final class GitCommitWatcher: @unchecked Sendable {
     ///   - handler: Yeni satırlar geldiğinde çağrılır (yalnız ayrıştırılabilenler).
     public init(
         logURL: URL,
-        queue: DispatchQueue = DispatchQueue(label: "com.hamzacakmak.perch.session.gitwatch", qos: .utility),
+        queue: DispatchQueue = DispatchQueue(label: "com.hamzacakmak.edgelark.session.gitwatch", qos: .utility),
         handler: @escaping Handler
     ) {
         self.logURL = logURL

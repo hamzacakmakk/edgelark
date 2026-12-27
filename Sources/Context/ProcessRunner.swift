@@ -38,13 +38,13 @@ public nonisolated enum ProcessRunner {
     /// Süreçlerin çalıştığı seri kuyruk. Bilinçli olarak tek kuyruk:
     /// bağlam çözümlemesi hiçbir zaman paralel onlarca süreç doğurmamalı.
     private static let queue = DispatchQueue(
-        label: "com.hamzacakmak.perch.context.process",
+        label: "com.hamzacakmak.edgelark.context.process",
         qos: .utility
     )
 
     /// Kullanıcı işlerinin kuyruğu (bkz. ``Lane/user``).
     private static let userQueue = DispatchQueue(
-        label: "com.hamzacakmak.perch.process.user",
+        label: "com.hamzacakmak.edgelark.process.user",
         qos: .userInitiated
     )
 

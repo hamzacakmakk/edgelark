@@ -20,12 +20,12 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     /// Sidebar ve pencere başlığında görünen ad.
     public var title: String {
         switch self {
-        case .general: String(localized: "Genel")
-        case .edges: String(localized: "Kenarlar")
-        case .modules: String(localized: "Modüller")
-        case .shortcuts: String(localized: "Kısayollar")
-        case .permissions: String(localized: "İzinler")
-        case .about: String(localized: "Hakkında")
+        case .general: String(localized: "General")
+        case .edges: String(localized: "Edges")
+        case .modules: String(localized: "Modules")
+        case .shortcuts: String(localized: "Shortcuts")
+        case .permissions: String(localized: "Permissions")
+        case .about: String(localized: "About")
         }
     }
 
@@ -132,7 +132,7 @@ public final class SystemLoginItemController: LoginItemController {
 
 /// Ayarlar penceresinin ve onboarding'in tek modeli.
 ///
-/// Kalıcı değerler `PerchSettings`'te, yerleşim `ModuleRegistry`'de yaşar; bu nesne
+/// Kalıcı değerler `EdgelarkSettings`'te, yerleşim `ModuleRegistry`'de yaşar; bu nesne
 /// ikisini birleştirir ve Shell'e canlı uygulanması gereken değişimleri closure'larla
 /// dışarı verir. AppDelegate şunları bağlar:
 ///
@@ -151,7 +151,7 @@ public final class SettingsModel {
     public let modules: [ModuleDescriptor]
 
     /// Kullanıcı tercihleri. Görünümler bağlama için doğrudan okur.
-    @ObservationIgnored public let settings: PerchSettings
+    @ObservationIgnored public let settings: EdgelarkSettings
 
     /// Agent HUD'ın tercihleri; Modüller sekmesi doğrudan bağlar.
     @ObservationIgnored public let agentHUDPreferences: AgentHUDPreferences
@@ -198,7 +198,7 @@ public final class SettingsModel {
     ///   - modules: Kayıtlı modüller; yalnız `id`, `title`, `symbolName` okunur.
     public convenience init(
         registry: ModuleRegistry,
-        settings: PerchSettings,
+        settings: EdgelarkSettings,
         modules: [any WorkspaceModule],
         shortcuts: ShortcutManager = ShortcutManager()
     ) {
@@ -213,7 +213,7 @@ public final class SettingsModel {
     /// Bağımlılıkları tek tek veren başlatıcı — testler ve önizlemeler için.
     public init(
         registry: ModuleRegistry,
-        settings: PerchSettings,
+        settings: EdgelarkSettings,
         moduleDescriptors: [ModuleDescriptor],
         shortcuts: ShortcutManager = ShortcutManager(),
         agentHUDPreferences: AgentHUDPreferences = .shared,
@@ -264,7 +264,7 @@ public final class SettingsModel {
     /// Zone'a modül atar; `nil` zone'u boşaltır. Modül başka zone'daysa oradan taşınır.
     public func assign(_ id: ModuleID?, to zone: Zone) {
         if let id, descriptor(for: id) == nil {
-            PerchLog.ui.notice("Bilinmeyen modül atanmak istendi: \(id.rawValue, privacy: .public)")
+            EdgelarkLog.ui.notice("Tried to assign an unknown module: \(id.rawValue, privacy: .public)")
             return
         }
         guard moduleID(in: zone) != id else { return }
@@ -364,7 +364,7 @@ public final class SettingsModel {
             launchAtLoginError = nil
         } catch {
             launchAtLoginError = error.localizedDescription
-            PerchLog.ui.error("Giriş öğesi değiştirilemedi: \(error.localizedDescription, privacy: .public)")
+            EdgelarkLog.ui.error("Couldn't change login item: \(error.localizedDescription, privacy: .public)")
         }
         refreshLaunchAtLogin()
     }

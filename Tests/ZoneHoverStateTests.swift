@@ -1,7 +1,7 @@
 import CoreGraphics
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Hover durum makinesinin eşik ve geçiş testleri.
 ///

@@ -5,7 +5,7 @@ import Foundation
 /// Bir projede en son çalan parça — "focus preset".
 ///
 /// Kullanıcı projeye döndüğünde panelde "Bu projede: <parça>" satırı ve ▶ çıkar.
-/// **Otomatik çalma yok**: Perch kullanıcının sesini izinsiz açmaz.
+/// **Otomatik çalma yok**: Edgelark kullanıcının sesini izinsiz açmaz.
 nonisolated public struct FocusPreset: Codable, Sendable, Equatable {
     public var playerID: MediaPlayerID
     public var trackID: String
@@ -39,16 +39,16 @@ nonisolated public struct FocusPreset: Codable, Sendable, Equatable {
     }
 }
 
-public extension PerchDefaultsKeys {
+public extension EdgelarkDefaultsKeys {
     /// Proje kimliği → JSON kodlanmış ``FocusPreset``.
-    static let nowPlayingPresets = PerchDefaultsKey<[String: String]>("nowPlaying.lastTrackByProject", default: [:])
+    static let nowPlayingPresets = EdgelarkDefaultsKey<[String: String]>("nowPlaying.lastTrackByProject", default: [:])
 }
 
 // MARK: - Hafıza
 
 /// Proje başına "en son ne çalıyordu" hafızası.
 ///
-/// `UserDefaults`'ta `[projectID: JSON]` olarak durur; ``PerchDefaults`` kalıbına
+/// `UserDefaults`'ta `[projectID: JSON]` olarak durur; ``EdgelarkDefaults`` kalıbına
 /// uyar (tip güvenli anahtar, nesnede kopya yok). Aynı parça tekrar hatırlanırsa
 /// yazılmaz — 1 sn'lik yoklamalar diski meşgul etmez.
 public final class FocusPresetStore {
@@ -102,11 +102,11 @@ public final class FocusPresetStore {
 
     private var table: [String: String] {
         get {
-            [String: String].perchRead(from: defaults, key: PerchDefaultsKeys.nowPlayingPresets.name)
-                ?? PerchDefaultsKeys.nowPlayingPresets.defaultValue
+            [String: String].edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.nowPlayingPresets.name)
+                ?? EdgelarkDefaultsKeys.nowPlayingPresets.defaultValue
         }
         set {
-            newValue.perchWrite(to: defaults, key: PerchDefaultsKeys.nowPlayingPresets.name)
+            newValue.edgelarkWrite(to: defaults, key: EdgelarkDefaultsKeys.nowPlayingPresets.name)
         }
     }
 }

@@ -1,18 +1,18 @@
 import Foundation
 import Testing
 
-@testable import Perch
+@testable import Edgelark
 
 /// Transcript özeti önbelleği.
 ///
-/// Perch'in kasmasının tek büyük kaynağı buydu: her yoklamada on iki transcript
+/// Edgelark'ın kasmasının tek büyük kaynağı buydu: her yoklamada on iki transcript
 /// dosyası baştan okunup ayrıştırılıyordu, oysa yoklamalar arasında yalnız aktif
 /// oturumun dosyası değişiyor. Bu testler önbelleğin **ne zaman** hesapladığını
 /// kilitliyor — hızlanma bir kez kazanılıp sessizce kaybedilmesin.
 @Suite("Transcript özeti önbelleği")
 struct TranscriptCacheTests {
     private func makeURL(_ name: String = "a.jsonl") -> URL {
-        URL(fileURLWithPath: "/tmp/perch-tests/\(name)")
+        URL(fileURLWithPath: "/tmp/edgelark-tests/\(name)")
     }
 
     @Test("Aynı boyut ve tarihte yeniden hesaplamaz")

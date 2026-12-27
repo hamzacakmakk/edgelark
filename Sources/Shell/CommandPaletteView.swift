@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Komut paletinin görünümü: arama alanı, süzülmüş liste, ipucu çubuğu.
 ///
-/// Spotlight/Raycast dili ama Perch'in kendi cam yüzeyiyle. Klavye: yazmak arar,
+/// Spotlight/Raycast dili ama Edgelark'ın kendi cam yüzeyiyle. Klavye: yazmak arar,
 /// ↑/↓ seçer, ↩ çalıştırır, ⎋ kapatır.
 struct CommandPaletteView: View {
     @Bindable var model: CommandPaletteModel
@@ -14,7 +14,7 @@ struct CommandPaletteView: View {
     private static let visibleRowCount = 7
 
     var body: some View {
-        PerchSurface {
+        EdgelarkSurface {
             VStack(alignment: .leading, spacing: 0) {
                 field
                 if !model.results.isEmpty {
@@ -28,7 +28,7 @@ struct CommandPaletteView: View {
             }
         }
         .frame(width: CommandPaletteController.size.width)
-        .environment(\.locale, Locale(identifier: "tr_TR"))
+        .environment(\.locale, AppLocale.current)
         .onAppear { isFieldFocused = true }
         .onExitCommand { model.onDismiss?() }
     }
@@ -40,7 +40,7 @@ struct CommandPaletteView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField(String(localized: "Perch'te ara"), text: $model.query)
+            TextField(String(localized: "Search Edgelark"), text: $model.query)
                 .textFieldStyle(.plain)
                 .font(.title3)
                 .focused($isFieldFocused)
@@ -81,24 +81,24 @@ struct CommandPaletteView: View {
         return CGFloat(rows) * (Metrics.rowHeight + 6) + Metrics.grid
     }
 
-    private func row(_ command: PerchCommand, isSelected: Bool) -> some View {
+    private func row(_ command: EdgelarkCommand, isSelected: Bool) -> some View {
         HStack(spacing: Metrics.grid) {
             Image(systemName: command.symbolName)
                 .symbolRenderingMode(.hierarchical)
                 .frame(width: Metrics.grid * 2.5)
                 .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
             Text(command.title)
-                .font(.perchRowTitle)
+                .font(.edgelarkRowTitle)
                 .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             if let subtitle = command.subtitle {
                 Text(subtitle)
-                    .font(.perchCaption)
+                    .font(.edgelarkCaption)
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.75)) : AnyShapeStyle(.secondary))
             }
             Spacer(minLength: Metrics.grid)
             if let shortcut = command.shortcut {
                 Text(shortcut.displayString)
-                    .font(.perchMono)
+                    .font(.edgelarkMono)
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
             }
         }
@@ -117,8 +117,8 @@ struct CommandPaletteView: View {
     // MARK: Boş ve ipuçları
 
     private var empty: some View {
-        Text(String(localized: "“\(model.query)” ile eşleşen komut yok"))
-            .font(.perchCaption)
+        Text(String(localized: "No command matches “\(model.query)”"))
+            .font(.edgelarkCaption)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Metrics.gutter)
@@ -127,12 +127,12 @@ struct CommandPaletteView: View {
 
     private var hints: some View {
         HStack(spacing: Metrics.grid * 1.5) {
-            hint("↑↓", String(localized: "seç"))
-            hint("↩", String(localized: "aç"))
-            hint("⎋", String(localized: "kapat"))
+            hint("↑↓", String(localized: "select"))
+            hint("↩", String(localized: "open"))
+            hint("⎋", String(localized: "close"))
             Spacer()
-            Text("Perch")
-                .font(.perchCaption)
+            Text("Edgelark")
+                .font(.edgelarkCaption)
                 .foregroundStyle(.tertiary)
         }
         .padding(.horizontal, Metrics.gutter)
@@ -141,8 +141,8 @@ struct CommandPaletteView: View {
 
     private func hint(_ key: String, _ label: String) -> some View {
         HStack(spacing: 4) {
-            Text(key).font(.perchMono)
-            Text(label).font(.perchCaption)
+            Text(key).font(.edgelarkMono)
+            Text(label).font(.edgelarkCaption)
         }
         .foregroundStyle(.secondary)
         .accessibilityElement(children: .combine)

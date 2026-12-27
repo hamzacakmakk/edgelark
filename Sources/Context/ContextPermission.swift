@@ -41,7 +41,7 @@ public final class ContextPermissionWatcher {
                 self.poll()
             }
         }
-        PerchLog.context.notice("Erişilebilirlik izni yok — izin yoklaması başladı")
+        EdgelarkLog.context.notice("No Accessibility access — polling for permission")
     }
 
     /// Yoklamayı durdurur.
@@ -54,7 +54,7 @@ public final class ContextPermissionWatcher {
         guard AccessibilityPermission.isTrusted else { return }
         isTrusted = true
         stop()
-        PerchLog.context.notice("Erişilebilirlik izni verildi — pencere başlığı okuma açıldı")
+        EdgelarkLog.context.notice("Accessibility access granted — window title reading enabled")
         onGranted?()
     }
 }

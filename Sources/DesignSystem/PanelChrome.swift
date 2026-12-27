@@ -4,10 +4,10 @@ import SwiftUI
 /// Panel iskeleti: başlık, içerik ve alt eylem çubuğu. Her modülün `expandedView`'ı
 /// bunun içine sarılır.
 ///
-/// `PanelChrome` cam yüzeyi kendisi kurar (`PerchSurface`) — Shell paneli ikinci bir
+/// `PanelChrome` cam yüzeyi kendisi kurar (`EdgelarkSurface`) — Shell paneli ikinci bir
 /// yüzeyle sarmalamaz.
 ///
-/// Kenar farkındalığı: bileşen bağlı olduğu kenarı `\.perchScreenEdge` ortamından
+/// Kenar farkındalığı: bileşen bağlı olduğu kenarı `\.edgelarkScreenEdge` ortamından
 /// okur. Başlık her zaman panelin yapıştığı kenara en yakın tarafta durur, bu yüzden
 /// alt kenara bağlı panelde yığın ters çevrilir. Yan kenarlarda eylem çubuğu o kenara
 /// doğru hizalanır.
@@ -23,7 +23,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
     private let content: Content
     private let actions: Actions
 
-    @Environment(\.perchScreenEdge) private var edge
+    @Environment(\.edgelarkScreenEdge) private var edge
     @AccessibilityFocusState private var titleFocused: Bool
 
     /// - Parameters:
@@ -95,7 +95,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
     }
 
     public var body: some View {
-        PerchSurface {
+        EdgelarkSurface {
             VStack(spacing: 0) {
                 if isMirrored {
                     if hasActions {
@@ -132,7 +132,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
             } else {
                 Image(systemName: symbol)
                     .symbolRenderingMode(.hierarchical)
-                    .font(.perchPanelTitle)
+                    .font(.edgelarkPanelTitle)
                     .foregroundStyle(.secondary)
                     .frame(width: Metrics.symbolColumn, alignment: .center)
                     .accessibilityHidden(true)
@@ -140,15 +140,15 @@ public struct PanelChrome<Content: View, Actions: View>: View {
 
             VStack(alignment: .leading, spacing: Metrics.grid / 4) {
                 Text(title)
-                    .font(.perchPanelTitle)
+                    .font(.edgelarkPanelTitle)
                     .foregroundStyle(.primary)
                 if let subtitleView {
                     subtitleView
-                        .font(.perchCaption)
+                        .font(.edgelarkCaption)
                         .foregroundStyle(.secondary)
                 } else if let subtitle {
                     Text(subtitle)
-                        .font(.perchCaption)
+                        .font(.edgelarkCaption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -176,7 +176,7 @@ public struct PanelChrome<Content: View, Actions: View>: View {
         HStack(spacing: Metrics.grid * 1.5) { actions }
             .buttonStyle(.borderless)
             .foregroundStyle(.primary)
-            .font(.perchRowTitle)
+            .font(.edgelarkRowTitle)
             .frame(maxWidth: .infinity, minHeight: Metrics.actionBar, alignment: actionsAlignment)
             .padding(.horizontal, Metrics.gutter)
             .padding(.vertical, Metrics.grid / 2)
@@ -223,8 +223,8 @@ public extension View {
     /// Eylem çubuğundaki birincil düğme: yine `.borderless`, ama accent renkte ve
     /// yarı kalın. `enabled` `false` ise sıradan düğme gibi kalır (ör. planlanan
     /// süre dolmadan "Bitir").
-    func perchPrimaryAction(_ enabled: Bool = true) -> some View {
-        modifier(PerchPrimaryActionModifier(enabled: enabled))
+    func edgelarkPrimaryAction(_ enabled: Bool = true) -> some View {
+        modifier(EdgelarkPrimaryActionModifier(enabled: enabled))
     }
 }
 
@@ -244,7 +244,7 @@ private struct PanelRule: View {
     }
 }
 
-private struct PerchPrimaryActionModifier: ViewModifier {
+private struct EdgelarkPrimaryActionModifier: ViewModifier {
     let enabled: Bool
 
     func body(content: Content) -> some View {

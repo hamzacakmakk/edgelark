@@ -1,48 +1,48 @@
 #if DEBUG
 import SwiftUI
 
-/// Panel iskeleti. Kenar `\.perchScreenEdge` ile verilir; alt kenarda başlık ve
+/// Panel iskeleti. Kenar `\.edgelarkScreenEdge` ile verilir; alt kenarda başlık ve
 /// eylem çubuğu yer değiştirir, yan kenarlarda eylemler kenara doğru hizalanır.
 private struct PanelChromeSample: View {
     let edge: ScreenEdge
 
     var body: some View {
-        PanelChrome(title: "Agent HUD", symbol: "bird", subtitle: "perch · main") {
+        PanelChrome(title: "Agent HUD", symbol: "bird", subtitle: "edgelark · main") {
             VStack(spacing: Metrics.grid) {
-                PerchRow("Claude Code", symbol: "sparkles") {
+                EdgelarkRow("Claude Code", symbol: "sparkles") {
                     UsageRing(progress: 0.42, diameter: 20, lineWidth: 2.5, active: true)
                 }
-                PerchRow("Codex", symbol: "chevron.left.forwardslash.chevron.right") {
+                EdgelarkRow("Codex", symbol: "chevron.left.forwardslash.chevron.right") {
                     UsageRing(progress: 0.78, diameter: 20, lineWidth: 2.5, waiting: true)
                 }
             }
         } actions: {
-            Button("Yenile") {}
-            Button("Ayarlar…") {}
+            Button("Refresh") {}
+            Button("Settings…") {}
         }
         .buttonStyle(.accessoryBar)
-        .perchScreenEdge(edge)
+        .edgelarkScreenEdge(edge)
         .frame(width: PanelSize.compact.width)
         .padding(Metrics.gutter * 2)
     }
 }
 
-#Preview("PanelChrome — üst kenar") {
+#Preview("PanelChrome — top edge") {
     PanelChromeSample(edge: .top)
 }
 
-#Preview("PanelChrome — alt kenar") {
+#Preview("PanelChrome — bottom edge") {
     PanelChromeSample(edge: .bottom)
 }
 
-#Preview("PanelChrome — sol kenar") {
+#Preview("PanelChrome — left edge") {
     PanelChromeSample(edge: .leading)
 }
 
-#Preview("PanelChrome — eylemsiz") {
-    PanelChrome(title: "Notlar", symbol: "note.text", subtitle: "matchcut") {
-        Text("Escape kaydeder ve kapatır.")
-            .font(.perchCaption)
+#Preview("PanelChrome — no actions") {
+    PanelChrome(title: String(localized: "Notes"), symbol: "note.text", subtitle: "matchcut") {
+        Text("Escape saves and closes.")
+            .font(.edgelarkCaption)
             .foregroundStyle(.secondary)
     }
     .frame(width: PanelSize.compact.width)

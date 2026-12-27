@@ -14,9 +14,9 @@ nonisolated public enum SessionEndReason: String, Codable, Sendable, CaseIterabl
     /// Olay akışında ve özet kartında gösterilen Türkçe ad.
     public var localizedName: String {
         switch self {
-        case .completed: "tamamlandı"
-        case .manual: "elle bitirildi"
-        case .abandoned: "yarım kaldı"
+        case .completed: String(localized: "completed")
+        case .manual: String(localized: "ended by hand")
+        case .abandoned: String(localized: "left unfinished")
         }
     }
 }
@@ -32,9 +32,9 @@ nonisolated public enum SessionEventKind: Codable, Hashable, Sendable {
     case paused
     /// Kullanıcı devam etti; süre yeniden sayar.
     case resumed
-    /// Bir agent oturumu bitti (`.perchAgentSessionDidFinish`, durum `finished`).
+    /// Bir agent oturumu bitti (`.edgelarkAgentSessionDidFinish`, durum `finished`).
     case agentFinished(providerID: String, title: String)
-    /// Bir agent kullanıcıdan girdi bekliyor (`.perchAgentSessionDidFinish`, durum `waitingForInput`).
+    /// Bir agent kullanıcıdan girdi bekliyor (`.edgelarkAgentSessionDidFinish`, durum `waitingForInput`).
     case agentWaiting(providerID: String, title: String)
     /// Aktif projede yeni bir commit atıldı (`.git/logs/HEAD` izlemesi).
     case commit(subject: String)
@@ -65,16 +65,16 @@ nonisolated public enum SessionEventKind: Codable, Hashable, Sendable {
     /// Olay akışında gösterilen tek satırlık Türkçe açıklama.
     public var localizedDescription: String {
         switch self {
-        case .started: "Başladı"
-        case .paused: "Duraklatıldı"
-        case .resumed: "Devam edildi"
-        case let .agentFinished(_, title): "\(title) bitti"
-        case let .agentWaiting(_, title): "\(title) girdi bekliyor"
-        case let .commit(subject): "Commit: \(subject)"
-        case .noteEdited: "Not düzenlendi"
-        case let .projectSwitched(_, name): "Projeye geçildi: \(name ?? "—")"
-        case .plannedDurationReached: "Planlanan süre doldu"
-        case let .ended(reason): "Bitti — \(reason.localizedName)"
+        case .started: String(localized: "Started")
+        case .paused: String(localized: "Paused")
+        case .resumed: String(localized: "Resumed")
+        case let .agentFinished(_, title): String(localized: "\(title) finished")
+        case let .agentWaiting(_, title): String(localized: "\(title) is waiting for input")
+        case let .commit(subject): String(localized: "Commit: \(subject)")
+        case .noteEdited: String(localized: "Note edited")
+        case let .projectSwitched(_, name): String(localized: "Switched to project: \(name ?? "—")")
+        case .plannedDurationReached: String(localized: "Planned time is up")
+        case let .ended(reason): String(localized: "Ended — \(reason.localizedName)")
         }
     }
 

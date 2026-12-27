@@ -2,15 +2,15 @@ import AppKit
 import SwiftUI
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Ayarlar ve onboarding'in görsel denetimi: her sekme ve her adım, açık ve koyu
 /// görünümde PNG'ye basılır. Test "geçti" demek görüntülerin üretildiği demektir;
 /// tasarımın doğruluğu PNG'lere bakılarak denetlenir.
 ///
-/// Çıktı dizini `PERCH_SNAPSHOT_DIR` ortam değişkenidir; `xcodebuild`'e
-/// `TEST_RUNNER_PERCH_SNAPSHOT_DIR=/yol make test` ile geçer. Verilmezse geçici
-/// dizin altına `perch-design/` yazılır ve yol test günlüğüne düşer.
+/// Çıktı dizini `EDGELARK_SNAPSHOT_DIR` ortam değişkenidir; `xcodebuild`'e
+/// `TEST_RUNNER_EDGELARK_SNAPSHOT_DIR=/yol make test` ile geçer. Verilmezse geçici
+/// dizin altına `edgelark-design/` yazılır ve yol test günlüğüne düşer.
 ///
 /// Sınıf `nonisolated`, üyeler `@MainActor` ve `async`: varsayılan MainActor
 /// izolasyonundaki sınıflar senkron testte görev bağlamı dışında serbest kalınca
@@ -21,8 +21,8 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
     @MainActor
     func testSettingsPanesRender() async throws {
         // Gerçek pencere açar (~10 sn); yalnız tasarım geçişinde, açıkça istenince koşar:
-        // TEST_RUNNER_PERCH_SNAPSHOT_DIR=<dizin> make test
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["PERCH_SNAPSHOT_DIR"] != nil, "PERCH_SNAPSHOT_DIR verilmedi")
+        // TEST_RUNNER_EDGELARK_SNAPSHOT_DIR=<dizin> make test
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EDGELARK_SNAPSHOT_DIR"] != nil, "EDGELARK_SNAPSHOT_DIR verilmedi")
 
         for pane in SettingsPane.allCases {
             for dark in [false, true] {
@@ -44,8 +44,8 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
     @MainActor
     func testOnboardingStepsRender() async throws {
         // Gerçek pencere açar (~10 sn); yalnız tasarım geçişinde, açıkça istenince koşar:
-        // TEST_RUNNER_PERCH_SNAPSHOT_DIR=<dizin> make test
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["PERCH_SNAPSHOT_DIR"] != nil, "PERCH_SNAPSHOT_DIR verilmedi")
+        // TEST_RUNNER_EDGELARK_SNAPSHOT_DIR=<dizin> make test
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EDGELARK_SNAPSHOT_DIR"] != nil, "EDGELARK_SNAPSHOT_DIR verilmedi")
 
         for step in OnboardingStep.allCases {
             for dark in [false, true] {
@@ -148,9 +148,9 @@ nonisolated final class SettingsSnapshotTests: XCTestCase {
     }
 
     private static func outputDirectory() throws -> URL {
-        let environment = ProcessInfo.processInfo.environment["PERCH_SNAPSHOT_DIR"]
+        let environment = ProcessInfo.processInfo.environment["EDGELARK_SNAPSHOT_DIR"]
         let directory = environment.map { URL(fileURLWithPath: $0, isDirectory: true) }
-            ?? FileManager.default.temporaryDirectory.appendingPathComponent("perch-design", isDirectory: true)
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("edgelark-design", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }

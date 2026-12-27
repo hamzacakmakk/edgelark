@@ -23,30 +23,30 @@ public struct PermissionsSettingsView: View {
                     StatusBadge(
                         granted: model.permissions.accessibility,
                         text: model.permissions.accessibility
-                            ? String(localized: "Verildi")
-                            : String(localized: "Verilmedi")
+                            ? String(localized: "Granted")
+                            : String(localized: "Not granted")
                     )
                     if model.permissions.accessibility {
-                        Button(String(localized: "Sistem Ayarları'nı Aç")) {
+                        Button(String(localized: "Open System Settings")) {
                             PermissionSettingsLink.openAccessibility()
                         }
                     } else {
-                        Button(String(localized: "İzin Ver…")) { model.requestAccessibility() }
+                        Button(String(localized: "Allow…")) { model.requestAccessibility() }
                     }
                 } label: {
-                    Label(String(localized: "Erişilebilirlik"), systemImage: "accessibility")
-                    Text(String(localized: "İmleç kenara gelince paneli açmak ve hangi projede olduğunuzu pencere başlığından anlamak için."))
+                    Label(String(localized: "Accessibility"), systemImage: "accessibility")
+                    Text(String(localized: "To open panels when the pointer reaches an edge, and to tell your project from the window title."))
                 }
             }
 
             Section {
                 LabeledContent {
-                    Button(String(localized: "Sistem Ayarları'nı Aç")) {
+                    Button(String(localized: "Open System Settings")) {
                         PermissionSettingsLink.openAutomation()
                     }
                 } label: {
-                    Label(String(localized: "Otomasyon"), systemImage: "gearshape")
-                    Text(String(localized: "Çalan parçayı gösterip kontrol etmek için Spotify ve Müzik ile konuşmak gerekir; izin ilk kullanımda istenir."))
+                    Label(String(localized: "Automation"), systemImage: "gearshape")
+                    Text(String(localized: "Needed to talk to Spotify and Music to show and control the current track; asked for on first use."))
                 }
                 ForEach(AutomationTarget.all) { target in
                     LabeledContent {
@@ -61,17 +61,17 @@ public struct PermissionsSettingsView: View {
                 LabeledContent {
                     notificationBadge
                     if model.permissions.notifications == .notDetermined {
-                        Button(String(localized: "İzin İste…")) {
+                        Button(String(localized: "Ask…")) {
                             Task { await model.requestNotifications() }
                         }
                     } else {
-                        Button(String(localized: "Sistem Ayarları'nı Aç")) {
+                        Button(String(localized: "Open System Settings")) {
                             PermissionSettingsLink.openNotifications()
                         }
                     }
                 } label: {
-                    Label(String(localized: "Bildirimler"), systemImage: "bell.badge")
-                    Text(String(localized: "Bir agent oturumu bitince ya da girdi beklediğinde haber vermek için."))
+                    Label(String(localized: "Notifications"), systemImage: "bell.badge")
+                    Text(String(localized: "To tell you when an agent session finishes or waits for input."))
                 }
             }
         }
@@ -88,13 +88,13 @@ public struct PermissionsSettingsView: View {
     private func automationBadge(for target: AutomationTarget) -> some View {
         switch model.permissions.automation(for: target) {
         case .granted:
-            StatusBadge(granted: true, text: String(localized: "Verildi"))
+            StatusBadge(granted: true, text: String(localized: "Granted"))
         case .denied:
-            StatusBadge(granted: false, text: String(localized: "Reddedildi"))
+            StatusBadge(granted: false, text: String(localized: "Denied"))
         case .notDetermined:
-            StatusBadge(granted: false, text: String(localized: "İlk kullanımda istenir"))
+            StatusBadge(granted: false, text: String(localized: "Asked on first use"))
         case .appNotRunning:
-            StatusBadge(granted: false, text: String(localized: "Uygulama açık değil"))
+            StatusBadge(granted: false, text: String(localized: "App isn't open"))
         }
     }
 
@@ -102,13 +102,13 @@ public struct PermissionsSettingsView: View {
     private var notificationBadge: some View {
         switch model.permissions.notifications {
         case .authorized:
-            StatusBadge(granted: true, text: String(localized: "Açık"))
+            StatusBadge(granted: true, text: String(localized: "On"))
         case .denied:
-            StatusBadge(granted: false, text: String(localized: "Kapalı"))
+            StatusBadge(granted: false, text: String(localized: "Off"))
         case .notDetermined:
-            StatusBadge(granted: false, text: String(localized: "İlk kullanımda istenir"))
+            StatusBadge(granted: false, text: String(localized: "Asked on first use"))
         case .unavailable:
-            StatusBadge(granted: false, text: String(localized: "Kullanılamıyor"))
+            StatusBadge(granted: false, text: String(localized: "Unavailable"))
         }
     }
 }
@@ -137,7 +137,7 @@ struct StatusBadge: View {
 // MARK: - Önizleme
 
 #if DEBUG
-#Preview("İzinler") {
+#Preview("Permissions") {
     PermissionsSettingsView(model: .preview)
         .frame(width: 520, height: 480)
 }

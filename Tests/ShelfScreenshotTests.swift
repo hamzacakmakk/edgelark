@@ -5,7 +5,7 @@ import Testing
 import UniformTypeIdentifiers
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Yardımcılar
 
@@ -38,7 +38,7 @@ private nonisolated final class ScreenshotTemporaryDirectory {
 
     init() throws {
         url = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appending(path: "perch-shelf-shot-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "edgelark-shelf-shot-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }
 
@@ -182,7 +182,7 @@ struct ScreenshotVerifierTests {
 @Suite("Raf: ekran görüntüsü klasörü")
 struct ScreenshotLocationTests {
     private func suite() throws -> UserDefaults {
-        try #require(UserDefaults(suiteName: "perch.tests.screencapture.\(UUID().uuidString)"))
+        try #require(UserDefaults(suiteName: "edgelark.tests.screencapture.\(UUID().uuidString)"))
     }
 
     @Test("Ayar yoksa ~/Desktop")
@@ -195,7 +195,7 @@ struct ScreenshotLocationTests {
     @Test("Tilde genişletilir, klasör varsa kullanılır")
     func expandsTilde() throws {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let name = "perch-shot-\(UUID().uuidString)"
+        let name = "edgelark-shot-\(UUID().uuidString)"
         let folder = home.appending(path: name, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -410,20 +410,20 @@ struct ShelfOCRSearchTests {
 struct ShelfScreenshotPreferenceTests {
     @Test("İkisi de varsayılan açık, kalıcı ve kapatılabilir")
     func defaults() throws {
-        let name = "perch.tests.shelfshot.\(UUID().uuidString)"
+        let name = "edgelark.tests.shelfshot.\(UUID().uuidString)"
         let suite = try #require(UserDefaults(suiteName: name))
-        let settings = PerchSettings(defaults: suite)
+        let settings = EdgelarkSettings(defaults: suite)
         #expect(settings.shelfCapturesScreenshots)
         #expect(settings.shelfRevealsOnScreenshot)
         settings.shelfCapturesScreenshots = false
         settings.shelfRevealsOnScreenshot = false
         #expect(suite.bool(forKey: "shelf.capturesScreenshots") == false)
         #expect(suite.object(forKey: "shelf.revealsOnScreenshot") as? Bool == false)
-        let reread = PerchSettings(defaults: suite)
+        let reread = EdgelarkSettings(defaults: suite)
         #expect(reread.shelfCapturesScreenshots == false)
         #expect(reread.shelfRevealsOnScreenshot == false)
-        #expect(PerchDefaultsKeys.shelfCapturesScreenshots.name == "shelf.capturesScreenshots")
-        #expect(PerchDefaultsKeys.shelfRevealsOnScreenshot.name == "shelf.revealsOnScreenshot")
+        #expect(EdgelarkDefaultsKeys.shelfCapturesScreenshots.name == "shelf.capturesScreenshots")
+        #expect(EdgelarkDefaultsKeys.shelfRevealsOnScreenshot.name == "shelf.revealsOnScreenshot")
     }
 }
 
@@ -434,7 +434,7 @@ nonisolated final class ShelfScreenshotModuleTests: XCTestCase {
 
     override func setUpWithError() throws {
         directory = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appending(path: "perch-shelf-shotmod-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "edgelark-shelf-shotmod-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
@@ -445,10 +445,10 @@ nonisolated final class ShelfScreenshotModuleTests: XCTestCase {
     @MainActor
     private func makeModule(
         center: NotificationCenter,
-        configure: (PerchSettings) -> Void = { _ in }
+        configure: (EdgelarkSettings) -> Void = { _ in }
     ) throws -> ShelfModule {
-        let suite = try XCTUnwrap(UserDefaults(suiteName: "perch.tests.shelfshot.\(UUID().uuidString)"))
-        let settings = PerchSettings(defaults: suite)
+        let suite = try XCTUnwrap(UserDefaults(suiteName: "edgelark.tests.shelfshot.\(UUID().uuidString)"))
+        let settings = EdgelarkSettings(defaults: suite)
         configure(settings)
         let ocr = ShelfOCR { _ in
             [ShelfOCR.Fragment("Build succeeded", boundingBox: CGRect(x: 0.1, y: 0.8, width: 0.4, height: 0.05)),
@@ -474,12 +474,12 @@ nonisolated final class ShelfScreenshotModuleTests: XCTestCase {
         let center = NotificationCenter()
         let module = try makeModule(center: center)
         await module.awaitPendingWork()
-        let project = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+        let project = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
         module.contextDidChange(WorkContext(project: project))
 
-        let expand = XCTNSNotificationExpectation(name: .perchModuleRequestsExpand, object: nil, notificationCenter: center)
+        let expand = XCTNSNotificationExpectation(name: .edgelarkModuleRequestsExpand, object: nil, notificationCenter: center)
         expand.handler = { note in
-            note.userInfo?[PerchModuleNotification.moduleIDKey] as? String == "shelf"
+            note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String == "shelf"
                 && note.userInfo?["reason"] as? String == "screenshot"
         }
 
@@ -509,7 +509,7 @@ nonisolated final class ShelfScreenshotModuleTests: XCTestCase {
     func testPreferencesDisableCaptureAndReveal() async throws {
         let center = NotificationCenter()
         let posted = FakeScreenCaptureAttribute([])
-        let token = center.addObserver(forName: .perchModuleRequestsExpand, object: nil, queue: nil) { _ in
+        let token = center.addObserver(forName: .edgelarkModuleRequestsExpand, object: nil, queue: nil) { _ in
             // Sayaç olarak sahte sağlayıcının çağrı sayısı kullanılır (kilitli, Sendable).
             _ = posted.isScreenCapture(URL(fileURLWithPath: "/"))
         }
@@ -561,7 +561,7 @@ nonisolated final class ShelfScreenshotModuleTests: XCTestCase {
         let module = try makeModule(center: NotificationCenter())
         await module.awaitPendingWork()
 
-        let pasteboard = NSPasteboard(name: NSPasteboard.Name("perch.tests.ocr.\(UUID().uuidString)"))
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("edgelark.tests.ocr.\(UUID().uuidString)"))
         module.copyRecognizedText(item, to: pasteboard)
         XCTAssertEqual(pasteboard.string(forType: .string), "Merhaba dünya")
         pasteboard.releaseGlobally()

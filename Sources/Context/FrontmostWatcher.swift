@@ -181,8 +181,8 @@ public final class FrontmostWatcher {
     private func logMissingPermissionOnce() {
         guard !didLogMissingPermission else { return }
         didLogMissingPermission = true
-        PerchLog.context.notice(
-            "Erişilebilirlik izni yok — bağlam yalnız uygulama kimliğiyle sınırlı çalışıyor"
+        EdgelarkLog.context.notice(
+            "No Accessibility access — context is limited to the app identity"
         )
     }
 
@@ -237,9 +237,9 @@ public final class FrontmostWatcher {
         observedApplication = application
 
         var observer: AXObserver?
-        let created = AXObserverCreate(pid, perchAXObserverCallback, &observer)
+        let created = AXObserverCreate(pid, edgelarkAXObserverCallback, &observer)
         guard created == .success, let observer else {
-            PerchLog.context.debug("AXObserver kurulamadı (pid \(pid, privacy: .public)) — yoklamaya düşülüyor")
+            EdgelarkLog.context.debug("Couldn't create AXObserver (pid \(pid, privacy: .public)) — falling back to polling")
             startPolling()
             return
         }
@@ -269,7 +269,7 @@ public final class FrontmostWatcher {
             stopPolling()
         } else {
             // Uygulama hiç bildirim kabul etmedi (bazı Electron ve oyun kabukları).
-            PerchLog.context.debug("AX bildirimi eklenemedi (pid \(pid, privacy: .public)) — yoklamaya düşülüyor")
+            EdgelarkLog.context.debug("Couldn't add AX notification (pid \(pid, privacy: .public)) — falling back to polling")
             startPolling()
         }
     }
@@ -388,7 +388,7 @@ public final class FrontmostWatcher {
 ///
 /// Çalışma döngüsü kaynağı ana döngüye eklendiği için bu fonksiyon ana iş
 /// parçacığında çalışır; `MainActor.assumeIsolated` bu yüzden güvenlidir.
-private nonisolated func perchAXObserverCallback(
+private nonisolated func edgelarkAXObserverCallback(
     _ observer: AXObserver,
     _ element: AXUIElement,
     _ notification: CFString,

@@ -5,26 +5,26 @@ import UniformTypeIdentifiers
 // MARK: - Bildirimler
 
 /// Sürükleme oturumu bildirimleri. Modüller (ör. Raf) bunları dinleyip peek
-/// şeridini vurgular. `userInfo[PerchModuleNotification.moduleIDKey]` hedef modül.
+/// şeridini vurgular. `userInfo[EdgelarkModuleNotification.moduleIDKey]` hedef modül.
 ///
 /// Not: Bu adlar modül → Shell sözleşmesinin parçası olduğu için ileride
 /// `Core/ModuleNotifications.swift`'e taşınmalı; Shell dışı dosyalara dokunulmadığı
 /// için şimdilik burada tanımlı.
 public extension Notification.Name {
     /// Rafa uygun bir sürükleme başladı.
-    static let perchDragSessionDidBegin = Notification.Name("com.hamzacakmak.perch.drag.sessionDidBegin")
+    static let edgelarkDragSessionDidBegin = Notification.Name("com.hamzacakmak.edgelark.drag.sessionDidBegin")
     /// Sürükleme bitti (bırakıldı ya da iptal edildi).
-    static let perchDragSessionDidEnd = Notification.Name("com.hamzacakmak.perch.drag.sessionDidEnd")
+    static let edgelarkDragSessionDidEnd = Notification.Name("com.hamzacakmak.edgelark.drag.sessionDidEnd")
 }
 
 /// `DragReveal`'ın gönderdiği bildirimlerin ek `userInfo` anahtarları.
 nonisolated public enum DragRevealNotification {
-    /// `perchModuleRequestsExpand` için gerekçe anahtarı; değer ``reasonDrag``.
+    /// `edgelarkModuleRequestsExpand` için gerekçe anahtarı; değer ``reasonDrag``.
     public static let reasonKey = "reason"
     /// Panel bir sürükleme nedeniyle açıldı.
     public static let reasonDrag = "drag-entered"
     /// Sürüklenen içeriğin pano türleri (`[String]`).
-    public static let pasteboardTypesKey = "perch.drag.pasteboardTypes"
+    public static let pasteboardTypesKey = "edgelark.drag.pasteboardTypes"
 }
 
 // MARK: - Yönlendirme tablosu
@@ -55,8 +55,8 @@ public struct DragRoute: Equatable, Sendable {
 /// Gerçek sürükleme doğrulaması `NSPasteboard(name: .drag).changeCount` ile yapılır:
 /// pencere taşımak da `leftMouseDragged` üretir ama sürükleme panosunu değiştirmez.
 ///
-/// `ZoneManager`'a dokunulmaz; iletişim yalnız `.perchModuleRequestsExpand` /
-/// `.perchModuleRequestsDismiss` bildirimleriyledir. Açılan panel pinlenmez;
+/// `ZoneManager`'a dokunulmaz; iletişim yalnız `.edgelarkModuleRequestsExpand` /
+/// `.edgelarkModuleRequestsDismiss` bildirimleriyledir. Açılan panel pinlenmez;
 /// bırakma bizim panelimize olmadıysa `dismissDelay` sonra kapatılır. Sürükleme
 /// uzun sürerse `holdRefreshInterval` aralıklarla yeniden `expand` gönderilir ki
 /// `ZoneManager`'ın reveal bekleme süresi dolup panel elin altından kaybolmasın.
@@ -85,7 +85,7 @@ public final class DragReveal {
     public var isDragging: Bool { session != nil }
 
     private let topology: ScreenTopology
-    private let settings: PerchSettings
+    private let settings: EdgelarkSettings
     private let routes: [DragRoute]
     private let center: NotificationCenter
     private let activity: SystemActivityObserver
@@ -121,7 +121,7 @@ public final class DragReveal {
     ///   - clock: Monotonik saat; testlerde değiştirilebilir.
     public init(
         topology: ScreenTopology = .shared,
-        settings: PerchSettings = .shared,
+        settings: EdgelarkSettings = .shared,
         routes: [DragRoute] = DragReveal.defaultRoutes,
         center: NotificationCenter = .default,
         activity: SystemActivityObserver = .shared,
@@ -161,7 +161,7 @@ public final class DragReveal {
             // Uyanışta global monitör ölmüş olabilir; yeniden kurulur.
             activityToken = activity.addObserver(onWake: { [weak self] in self?.restart() })
         }
-        PerchLog.shell.info("Sürükleme izleme başladı")
+        EdgelarkLog.shell.info("Drag tracking started")
     }
 
     /// Global monitörü sıfırdan kurar. Uykudan dönüşte kendiliğinden çağrılır.
@@ -176,7 +176,7 @@ public final class DragReveal {
     public func stop() {
         teardown()
         isActive = false
-        PerchLog.shell.info("Sürükleme izleme durdu")
+        EdgelarkLog.shell.info("Drag tracking stopped")
     }
 
     private func teardown() {
@@ -190,7 +190,7 @@ public final class DragReveal {
         watchdog = nil
         if session != nil {
             session = nil
-            post(.perchDragSessionDidEnd, module: nil)
+            post(.edgelarkDragSessionDidEnd, module: nil)
         }
     }
 
@@ -261,7 +261,7 @@ public final class DragReveal {
         let types = (pasteboard.types ?? []).map(\.rawValue)
         guard let module = Self.module(forPasteboardTypes: types, routes: routes) else { return }
         guard let zone = settings.zone(for: module) else {
-            PerchLog.shell.debug("Sürükleme: \(module.rawValue, privacy: .public) bir zone'a atanmamış")
+            EdgelarkLog.shell.debug("Drag: \(module.rawValue, privacy: .public) isn't assigned to a zone")
             return
         }
 
@@ -276,14 +276,14 @@ public final class DragReveal {
         )
         startWatchdog()
         center.post(
-            name: .perchDragSessionDidBegin,
+            name: .edgelarkDragSessionDidBegin,
             object: nil,
             userInfo: [
-                PerchModuleNotification.moduleIDKey: module.rawValue,
+                EdgelarkModuleNotification.moduleIDKey: module.rawValue,
                 DragRevealNotification.pasteboardTypesKey: types,
             ]
         )
-        PerchLog.shell.debug("Sürükleme başladı → \(module.rawValue, privacy: .public)")
+        EdgelarkLog.shell.debug("Drag started → \(module.rawValue, privacy: .public)")
     }
 
     private func startDwell() {
@@ -314,7 +314,7 @@ public final class DragReveal {
         dwellTask = nil
         watchdog?.invalidate()
         watchdog = nil
-        post(.perchDragSessionDidEnd, module: current.module)
+        post(.edgelarkDragSessionDidEnd, module: current.module)
 
         let droppedOnPanel = Self.isPointerOverOpenPanel()
         guard current.revealed, !current.wasOpenBefore, !droppedOnPanel else { return }
@@ -327,9 +327,9 @@ public final class DragReveal {
             // Bu arada imleç panele geldiyse kullanıcı ilgileniyor; kapatma.
             guard !Self.isPointerOverOpenPanel() else { return }
             self.center.post(
-                name: .perchModuleRequestsDismiss,
+                name: .edgelarkModuleRequestsDismiss,
                 object: nil,
-                userInfo: [PerchModuleNotification.moduleIDKey: module.rawValue]
+                userInfo: [EdgelarkModuleNotification.moduleIDKey: module.rawValue]
             )
         }
     }
@@ -354,10 +354,10 @@ public final class DragReveal {
 
     private func postExpand(_ module: ModuleID) {
         center.post(
-            name: .perchModuleRequestsExpand,
+            name: .edgelarkModuleRequestsExpand,
             object: nil,
             userInfo: [
-                PerchModuleNotification.moduleIDKey: module.rawValue,
+                EdgelarkModuleNotification.moduleIDKey: module.rawValue,
                 DragRevealNotification.reasonKey: DragRevealNotification.reasonDrag,
             ]
         )
@@ -365,7 +365,7 @@ public final class DragReveal {
 
     private func post(_ name: Notification.Name, module: ModuleID?) {
         var userInfo: [String: Any] = [:]
-        if let module { userInfo[PerchModuleNotification.moduleIDKey] = module.rawValue }
+        if let module { userInfo[EdgelarkModuleNotification.moduleIDKey] = module.rawValue }
         center.post(name: name, object: nil, userInfo: userInfo)
     }
 

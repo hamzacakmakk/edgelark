@@ -31,12 +31,12 @@ public extension View {
     /// - Parameters:
     ///   - edge: Panelin yaslandığı kenar; büyümenin çıpası bundan gelir.
     ///   - state: Pencerenin açılışta tetiklediği sayaç.
-    func perchPanelEntry(edge: ScreenEdge, state: PanelEntryState) -> some View {
+    func edgelarkPanelEntry(edge: ScreenEdge, state: PanelEntryState) -> some View {
         modifier(PanelEntryScale(edge: edge, state: state))
     }
 }
 
-/// `perchPanelEntry(edge:state:)`'in gövdesi.
+/// `edgelarkPanelEntry(edge:state:)`'in gövdesi.
 private struct PanelEntryScale: ViewModifier {
     let edge: ScreenEdge
     let state: PanelEntryState

@@ -29,7 +29,7 @@ nonisolated public enum ModuleIntent: Equatable, Sendable {
     case named(String)
 }
 
-/// Perch'in ekosistem sözleşmesi. Her kenar paneli bunu uygular.
+/// Edgelark'ın ekosistem sözleşmesi. Her kenar paneli bunu uygular.
 ///
 /// Shell yalnız bu protokolü bilir: modülün ne yaptığını değil, nereye yakıştığını,
 /// kapalıyken ne gösterdiğini ve bağlam değişince haberdar edilmesi gerektiğini bilir.

@@ -2,9 +2,9 @@ import SwiftUI
 
 /// Küçük yuvarlak rozet: peek şeridindeki sayı, bölüm başlığındaki adet, kısa durum.
 ///
-/// Tek stil: `Font.perchBadge` ölçeği, `tint` renginde metin ve aynı rengin soluk
+/// Tek stil: `Font.edgelarkBadge` ölçeği, `tint` renginde metin ve aynı rengin soluk
 /// dolgusu. Modüller kendi rozetini uydurmaz.
-public struct PerchBadge: View {
+public struct EdgelarkBadge: View {
     private let text: String
     private let tint: Color
 
@@ -20,7 +20,7 @@ public struct PerchBadge: View {
 
     public var body: some View {
         Text(text)
-            .font(.perchBadge)
+            .font(.edgelarkBadge)
             .foregroundStyle(tint)
             .lineLimit(1)
             .padding(.horizontal, Metrics.badgeInsetHorizontal)

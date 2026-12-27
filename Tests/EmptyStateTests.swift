@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import Testing
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Yardımcılar
 
@@ -32,7 +32,7 @@ private nonisolated func event(
 }
 
 /// Boş durumun kullanıcıya görünen bütün metni.
-private nonisolated func allText(_ content: PerchEmptyStateContent) -> String {
+private nonisolated func allText(_ content: EdgelarkEmptyStateContent) -> String {
     [
         content.title,
         content.description ?? "",
@@ -44,7 +44,7 @@ private nonisolated func allText(_ content: PerchEmptyStateContent) -> String {
 
 /// Metin "izliyorum" diyor mu? Türkçe büyük İ yüzünden `lowercased()` güvenilmez;
 /// iki yazım da elle aranır.
-private nonisolated func claimsWatching(_ content: PerchEmptyStateContent) -> Bool {
+private nonisolated func claimsWatching(_ content: EdgelarkEmptyStateContent) -> Bool {
     let text = allText(content)
     return text.contains("İzliyor") || text.contains("izliyor")
 }
@@ -54,7 +54,7 @@ private nonisolated func claimsWatching(_ content: PerchEmptyStateContent) -> Bo
 @Suite("Boş durum: yalan söylemez")
 struct EmptyStateHonestyTests {
     /// Her modülün "izleyici kapalı" hâli. Listeye yeni modül girdikçe burası büyür.
-    private var stoppedStates: [PerchEmptyStateContent] {
+    private var stoppedStates: [EdgelarkEmptyStateContent] {
         [
             ClipboardEmptyState.history(isWatching: false),
             ShelfEmptyState.empty(isWatchingScreenshots: false, capturesScreenshots: true),
@@ -66,12 +66,12 @@ struct EmptyStateHonestyTests {
             ),
             AgentHUDEmptyState.content(explicitlyHiddenCount: 0, isWatching: false),
             NotesEmptyState.emptyNote(hasFile: false),
-            SessionEmptyState.idle(projectName: "perch", hasFocusShortcut: true),
+            SessionEmptyState.idle(projectName: "edgelark", hasFocusShortcut: true),
         ]
     }
 
     /// Her modülün "izleyici açık" hâli.
-    private var runningStates: [PerchEmptyStateContent] {
+    private var runningStates: [EdgelarkEmptyStateContent] {
         [
             ClipboardEmptyState.history(isWatching: true),
             ShelfEmptyState.empty(isWatchingScreenshots: true, capturesScreenshots: true),
@@ -123,7 +123,7 @@ struct ClipboardEmptyStateTests {
     func watching() {
         let content = ClipboardEmptyState.history(isWatching: true)
         #expect(content.title == "İlk kopyanı bekliyor")
-        #expect(content.status == PerchEmptyStateStatus("İzliyor", isLive: true))
+        #expect(content.status == EdgelarkEmptyStateStatus("İzliyor", isLive: true))
         #expect(content.hint?.keys == "⌘C")
         #expect(content.hint?.text == "bir şey kopyala, buraya düşsün")
         // Tıklamanın ne yaptığı yazmalı: kullanıcı satıra basıp hiçbir şey olmadığını sanmasın.
@@ -135,7 +135,7 @@ struct ClipboardEmptyStateTests {
     func stopped() {
         let content = ClipboardEmptyState.history(isWatching: false)
         #expect(content.title == "Pano izlenmiyor")
-        #expect(content.status == PerchEmptyStateStatus("İzleme kapalı", isLive: false))
+        #expect(content.status == EdgelarkEmptyStateStatus("İzleme kapalı", isLive: false))
         #expect(content.hint == nil)
         #expect(content.description?.contains("kaydedilmiyor") == true)
     }
@@ -157,7 +157,7 @@ struct ShelfEmptyStateTests {
     @Test("İzleyici ve tercih birlikte açıkken ekran görüntüsü sözü verilir")
     func watchingAndEnabled() {
         let content = ShelfEmptyState.empty(isWatchingScreenshots: true, capturesScreenshots: true)
-        #expect(content.status == PerchEmptyStateStatus("Ekran görüntülerini izliyor", isLive: true))
+        #expect(content.status == EdgelarkEmptyStateStatus("Ekran görüntülerini izliyor", isLive: true))
         #expect(content.hint?.keys == "⌘⇧4")
         #expect(content.description?.contains("Dosya, bağlantı, metin ya da görsel") == true)
     }
@@ -165,7 +165,7 @@ struct ShelfEmptyStateTests {
     @Test("Tercih kapalıyken ekran görüntüsü sözü verilmez")
     func preferenceOff() {
         let content = ShelfEmptyState.empty(isWatchingScreenshots: true, capturesScreenshots: false)
-        #expect(content.status == PerchEmptyStateStatus("Ekran görüntüsü izleme kapalı", isLive: false))
+        #expect(content.status == EdgelarkEmptyStateStatus("Ekran görüntüsü izleme kapalı", isLive: false))
         #expect(content.hint?.keys == "⌘⇧V")
         #expect(!allText(content).contains("⌘⇧4"))
     }
@@ -184,7 +184,7 @@ struct ShelfEmptyStateTests {
 
 @Suite("Boş durum: Takvim")
 struct CalendarEmptyStateTests {
-    private func content(_ events: [CalendarEvent], now: Date, isWatching: Bool = true) -> PerchEmptyStateContent {
+    private func content(_ events: [CalendarEvent], now: Date, isWatching: Bool = true) -> EdgelarkEmptyStateContent {
         CalendarEmptyState.day(events: events, now: now, calendar: utcCalendar, isWatching: isWatching)
     }
 
@@ -193,7 +193,7 @@ struct CalendarEmptyStateTests {
         let result = content([], now: at(12))
         #expect(result.title == "Bugün toplantı yok")
         #expect(result.description == "Yarın da boş.")
-        #expect(result.status == PerchEmptyStateStatus("Takvimi izliyor", isLive: true))
+        #expect(result.status == EdgelarkEmptyStateStatus("Takvimi izliyor", isLive: true))
     }
 
     @Test("Bugünküler bittiyse başlık bunu söyler")
@@ -223,7 +223,7 @@ struct CalendarEmptyStateTests {
     @Test("İzleme durmuşsa canlı nokta sönük")
     func notWatching() {
         let result = content([], now: at(12), isWatching: false)
-        #expect(result.status == PerchEmptyStateStatus("Takvim izlenmiyor", isLive: false))
+        #expect(result.status == EdgelarkEmptyStateStatus("Takvim izlenmiyor", isLive: false))
     }
 }
 
@@ -247,7 +247,7 @@ struct NowPlayingEmptyStateTests {
         )
         #expect(content.title == "Oynatıcı açık değil")
         #expect(content.description == "Spotify ya da Müzik aç ve bir şey çal; parça, süre ve kontroller buraya gelir.")
-        #expect(content.status == PerchEmptyStateStatus("Oynatıcıları izliyor", isLive: true))
+        #expect(content.status == EdgelarkEmptyStateStatus("Oynatıcıları izliyor", isLive: true))
 
         // Tek oynatıcı kuruluysa olmayanın adı anılmaz.
         let single = NowPlayingEmptyState.content(
@@ -278,7 +278,7 @@ struct NowPlayingEmptyStateTests {
         let content = NowPlayingEmptyState.content(
             runningPlayers: [.spotify], installedPlayers: [.spotify], isWatching: false
         )
-        #expect(content.status == PerchEmptyStateStatus("Oynatıcı izlenmiyor", isLive: false))
+        #expect(content.status == EdgelarkEmptyStateStatus("Oynatıcı izlenmiyor", isLive: false))
     }
 }
 
@@ -290,7 +290,7 @@ struct RemainingEmptyStateTests {
     func agentHUDHidden() {
         let none = AgentHUDEmptyState.content(explicitlyHiddenCount: 0, isWatching: true)
         #expect(none.title == "Çalışan agent yok")
-        #expect(none.status == PerchEmptyStateStatus("Sağlayıcıları yokluyor", isLive: true))
+        #expect(none.status == EdgelarkEmptyStateStatus("Sağlayıcıları yokluyor", isLive: true))
 
         let hidden = AgentHUDEmptyState.content(explicitlyHiddenCount: 2, isWatching: true)
         #expect(hidden.title == "Sağlayıcıların hepsi gizli")
@@ -301,7 +301,7 @@ struct RemainingEmptyStateTests {
     @Test("Agent HUD yoklama durunca bunu söyler")
     func agentHUDStopped() {
         let content = AgentHUDEmptyState.content(explicitlyHiddenCount: 0, isWatching: false)
-        #expect(content.status == PerchEmptyStateStatus("Yoklama durdu", isLive: false))
+        #expect(content.status == EdgelarkEmptyStateStatus("Yoklama durdu", isLive: false))
     }
 
     @Test("Notlar boş notta kaydetmeyi ve kısayolu söyler")
@@ -309,7 +309,7 @@ struct RemainingEmptyStateTests {
         let content = NotesEmptyState.emptyNote(hasFile: true)
         #expect(content.title == "Bu not boş")
         #expect(content.description == "Yazmaya başla; yazdıkların kendiliğinden diske yazılır.")
-        #expect(content.status == PerchEmptyStateStatus("Yazdıkça kaydediyor", isLive: true))
+        #expect(content.status == EdgelarkEmptyStateStatus("Yazdıkça kaydediyor", isLive: true))
         #expect(content.hint?.keys == "⌘↩")
     }
 
@@ -317,16 +317,16 @@ struct RemainingEmptyStateTests {
     func notesWithoutFile() {
         let content = NotesEmptyState.emptyNote(hasFile: false)
         #expect(content.title == "Not dosyası açılamadı")
-        #expect(content.status == PerchEmptyStateStatus("Kaydetme kapalı", isLive: false))
+        #expect(content.status == EdgelarkEmptyStateStatus("Kaydetme kapalı", isLive: false))
         #expect(content.hint == nil)
     }
 
     @Test("Oturum boştayken sayacın durduğunu söyler")
     func sessionIdle() {
-        let withProject = SessionEmptyState.idle(projectName: "perch", hasFocusShortcut: true)
+        let withProject = SessionEmptyState.idle(projectName: "edgelark", hasFocusShortcut: true)
         #expect(withProject.title == "Oturum yok")
-        #expect(withProject.description == "Başlayınca commit'lerin ve biten agent'ların perch oturumuna yazılır.")
-        #expect(withProject.status == PerchEmptyStateStatus("Sayaç durdu", isLive: false))
+        #expect(withProject.description == "Başlayınca commit'lerin ve biten agent'ların edgelark oturumuna yazılır.")
+        #expect(withProject.status == EdgelarkEmptyStateStatus("Sayaç durdu", isLive: false))
         #expect(withProject.hint?.keys == "↩")
         #expect(withProject.hint?.text == "başlat: Rahatsız Etmeyin açılır, sayaç döner")
 
@@ -340,27 +340,27 @@ struct RemainingEmptyStateTests {
 // MARK: - Görünüm sözleşmesi
 
 @Suite("Boş durum: görünüm sözleşmesi")
-struct PerchEmptyStateViewTests {
+struct EdgelarkEmptyStateViewTests {
     @Test("Eski çağrı biçimleri derlenmeye devam eder")
     @MainActor
     func legacyInitializers() {
-        let plain = PerchEmptyState("Başlık", symbol: "tray")
-        #expect(type(of: plain) == PerchEmptyState<EmptyView>.self)
+        let plain = EdgelarkEmptyState("Başlık", symbol: "tray")
+        #expect(type(of: plain) == EdgelarkEmptyState<EmptyView>.self)
 
-        let described = PerchEmptyState("Başlık", symbol: "tray", description: "Açıklama")
-        #expect(type(of: described) == PerchEmptyState<EmptyView>.self)
+        let described = EdgelarkEmptyState("Başlık", symbol: "tray", description: "Açıklama")
+        #expect(type(of: described) == EdgelarkEmptyState<EmptyView>.self)
 
-        let acting = PerchEmptyState("Başlık", symbol: "tray", description: "Açıklama") {
+        let acting = EdgelarkEmptyState("Başlık", symbol: "tray", description: "Açıklama") {
             Button("Aç") {}
         }
-        #expect(type(of: acting) == PerchEmptyState<Button<Text>>.self)
+        #expect(type(of: acting) == EdgelarkEmptyState<Button<Text>>.self)
     }
 
     @Test("Modül içeriği düğmeyle ve düğmesiz çizilebilir")
     @MainActor
     func contentInitializers() {
         let content = ClipboardEmptyState.history(isWatching: true)
-        #expect(type(of: PerchEmptyState(content)) == PerchEmptyState<EmptyView>.self)
-        #expect(type(of: PerchEmptyState(content) { Button("Aç") {} }) == PerchEmptyState<Button<Text>>.self)
+        #expect(type(of: EdgelarkEmptyState(content)) == EdgelarkEmptyState<EmptyView>.self)
+        #expect(type(of: EdgelarkEmptyState(content) { Button("Aç") {} }) == EdgelarkEmptyState<Button<Text>>.self)
     }
 }

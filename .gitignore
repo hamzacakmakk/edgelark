@@ -21,7 +21,8 @@ Package.resolved
 dist/
 Scripts/*.local.sh
 
-# Gizli
+# Gizli / kişisel
+Config/Signing.local.xcconfig
 .env
 *.p12
 *.provisionprofile

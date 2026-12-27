@@ -18,18 +18,18 @@ public extension Zone {
     /// Kullanıcıya gösterilen ad: "Sol kenar", "Sağ üst köşe" gibi.
     var localizedTitle: String {
         switch (edge, anchor) {
-        case (.top, .start): String(localized: "Sol üst köşe")
-        case (.top, .center): String(localized: "Üst kenar")
-        case (.top, .end): String(localized: "Sağ üst köşe")
-        case (.bottom, .start): String(localized: "Sol alt köşe")
-        case (.bottom, .center): String(localized: "Alt kenar")
-        case (.bottom, .end): String(localized: "Sağ alt köşe")
-        case (.leading, .center): String(localized: "Sol kenar")
-        case (.trailing, .center): String(localized: "Sağ kenar")
-        case (.leading, .start): String(localized: "Sol kenar, üst")
-        case (.leading, .end): String(localized: "Sol kenar, alt")
-        case (.trailing, .start): String(localized: "Sağ kenar, üst")
-        case (.trailing, .end): String(localized: "Sağ kenar, alt")
+        case (.top, .start): String(localized: "Top left corner")
+        case (.top, .center): String(localized: "Top edge")
+        case (.top, .end): String(localized: "Top right corner")
+        case (.bottom, .start): String(localized: "Bottom left corner")
+        case (.bottom, .center): String(localized: "Bottom edge")
+        case (.bottom, .end): String(localized: "Bottom right corner")
+        case (.leading, .center): String(localized: "Left edge")
+        case (.trailing, .center): String(localized: "Right edge")
+        case (.leading, .start): String(localized: "Left edge, top")
+        case (.leading, .end): String(localized: "Left edge, bottom")
+        case (.trailing, .start): String(localized: "Right edge, top")
+        case (.trailing, .end): String(localized: "Right edge, bottom")
         }
     }
 }
@@ -119,7 +119,7 @@ public struct ZoneMapView: View {
             .overlay(alignment: .bottom) { slot(Zone(.bottom, .center)) }
             .overlay(alignment: .bottomTrailing) { slot(Zone(.bottom, .end)) }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(String(localized: "Kenar haritası"))
+            .accessibilityLabel(String(localized: "Edge map"))
     }
 
     private func slot(_ zone: Zone) -> some View {
@@ -165,7 +165,7 @@ private struct ZoneSlotView: View {
                     .foregroundStyle(.secondary)
             }
             .frame(width: size, height: size)
-            .help(String(localized: "Dock burada; bu kenar kullanılmaz"))
+            .help(String(localized: "The Dock is here; this edge isn't used"))
             .accessibilityLabel(zone.localizedTitle)
             .accessibilityValue(String(localized: "Dock"))
     }
@@ -193,10 +193,10 @@ private struct ZoneSlotView: View {
                     .strokeBorder(.tint, lineWidth: 2)
             }
         }
-        .help(descriptor?.title ?? String(localized: "Boş"))
+        .help(descriptor?.title ?? String(localized: "Empty"))
         .accessibilityLabel(zone.localizedTitle)
-        .accessibilityValue(descriptor?.title ?? String(localized: "Boş"))
-        .accessibilityHint(String(localized: "Modül seçmek için etkinleştirin; taşımak için başka bir slota sürükleyin."))
+        .accessibilityValue(descriptor?.title ?? String(localized: "Empty"))
+        .accessibilityHint(String(localized: "Activate to choose a module; drag to another slot to move it."))
         .modifier(DraggableIfPresent(id: descriptor?.id, title: descriptor?.title ?? ""))
         .dropDestination(for: ModuleID.self) { items, _ in
             guard let id = items.first else { return false }
@@ -303,7 +303,7 @@ private final class ZoneSlotMenu: NSObject {
         if !modules.isEmpty {
             menu.addItem(.separator())
         }
-        let empty = NSMenuItem(title: String(localized: "Boş"), action: #selector(choose(_:)), keyEquivalent: "")
+        let empty = NSMenuItem(title: String(localized: "Empty"), action: #selector(choose(_:)), keyEquivalent: "")
         empty.target = self
         empty.state = current == nil ? .on : .off
         menu.addItem(empty)
@@ -325,7 +325,7 @@ private final class ZoneSlotMenu: NSObject {
 // MARK: - Önizleme
 
 #if DEBUG
-#Preview("Kenar haritası") {
+#Preview("Edge map") {
     VStack(spacing: Metrics.gutter * 2) {
         ZoneMapView(model: .preview, style: .full, hasNotch: true)
         ZoneMapView(model: .preview, style: .compact, hasNotch: false)

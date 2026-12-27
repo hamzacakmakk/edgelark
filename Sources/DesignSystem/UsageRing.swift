@@ -77,7 +77,7 @@ public struct UsageRing: View {
         .animation(valueAnimation, value: active)
         .animation(valueAnimation, value: waiting)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label ?? "Kullanım")
+        .accessibilityLabel(label ?? String(localized: "Usage"))
         .accessibilityValue(percentText)
         .accessibilityHint(Text(stateHint))
         .accessibilityAddTraits(active ? .updatesFrequently : [])
@@ -86,7 +86,7 @@ public struct UsageRing: View {
     @ViewBuilder private var centerLabel: some View {
         if let label {
             Text(label)
-                .font(.perchMono)
+                .font(.edgelarkMono)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -106,7 +106,7 @@ public struct UsageRing: View {
 
     /// Durum, yüzdenin yerini almaz; `accessibilityValue` her zaman orandır.
     private var stateHint: String {
-        if waiting { "Girdi bekleniyor" } else if active { "Çalışıyor" } else { "" }
+        if waiting { String(localized: "Waiting for input") } else if active { String(localized: "Running") } else { "" }
     }
 }
 

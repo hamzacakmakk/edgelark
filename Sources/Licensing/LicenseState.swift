@@ -70,13 +70,13 @@ nonisolated public enum LicensePolicy {
         switch response.status {
         case .granted:
             if let expires = response.expiresAt, expires <= now {
-                return .invalid(reason: "Lisansın süresi \(Self.shortDate(expires)) tarihinde doldu.")
+                return .invalid(reason: String(localized: "The license expired on \(Self.shortDate(expires))."))
             }
             return .pro(expires: response.expiresAt)
         case .revoked:
-            return .invalid(reason: "Lisans anahtarı iptal edilmiş.")
+            return .invalid(reason: String(localized: "The license key has been revoked."))
         case .disabled:
-            return .invalid(reason: "Lisans anahtarı devre dışı bırakılmış.")
+            return .invalid(reason: String(localized: "The license key has been disabled."))
         }
     }
 
@@ -88,7 +88,7 @@ nonisolated public enum LicensePolicy {
         if now.timeIntervalSince(cached.validatedAt) <= gracePeriod {
             return cached.state
         }
-        return .invalid(reason: "Lisans 7 günü aşkın süredir doğrulanamadı. İnternete bağlanınca yeniden denenir.")
+        return .invalid(reason: String(localized: "The license hasn't been verified for over 7 days. It will be retried once you're online."))
     }
 
     /// Yeniden doğrulama zamanı geldi mi?

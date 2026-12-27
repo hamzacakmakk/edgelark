@@ -2,21 +2,21 @@
 # Apple notarization: notarytool submit --wait → stapler staple.
 #
 # Kullanım:
-#   Scripts/notarize.sh [dist/Perch.app | dist/Perch-1.0.0.dmg]
-#   (varsayılan dist/Perch.app)
+#   Scripts/notarize.sh [dist/Edgelark.app | dist/Edgelark-1.0.0.dmg]
+#   (varsayılan dist/Edgelark.app)
 #
 # .app için önce zip'lenir (ditto), zip gönderilir, bilet .app'e zımbalanır.
 # .dmg doğrudan gönderilir ve zımbalanır.
 #
 # Ortam:
-#   NOTARY_PROFILE   notarytool keychain profili (varsayılan "perch-notary").
+#   NOTARY_PROFILE   notarytool keychain profili (varsayılan "edgelark-notary").
 #                    Yoksa store-credentials komutu tam olarak yazdırılır.
 #   DRY_RUN=1        Gönderim yapmaz.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 TARGET="${1:-$DIST_DIR/$APP_NAME.app}"
-PROFILE="${NOTARY_PROFILE:-perch-notary}"
+PROFILE="${NOTARY_PROFILE:-edgelark-notary}"
 
 STORE_HELP="Profil oluşturmak için (bir kez):
    xcrun notarytool store-credentials \"$PROFILE\" \\

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Perch'in izin verilen tüm animasyonları. Custom easing yasaktır
+/// Edgelark'ın izin verilen tüm animasyonları. Custom easing yasaktır
 /// (`PLAN.md` bölüm 5, madde 4): yalnız Apple spring'leri, 200–350 ms bandında.
 public enum Motion {
     /// Panel aç/kapa süresi.

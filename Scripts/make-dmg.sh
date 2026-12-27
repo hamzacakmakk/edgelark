@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# DMG üretimi: Perch.app + Applications kısayolu, sade (arka plan görseli yok).
+# DMG üretimi: Edgelark.app + Applications kısayolu, sade (arka plan görseli yok).
 # Ardından DMG imzalanır ve notarize edilir (Scripts/notarize.sh).
 #
-# Çıktı: dist/Perch-<sürüm>.dmg — volume adı "Perch <sürüm>".
+# Çıktı: dist/Edgelark-<sürüm>.dmg — volume adı "Edgelark <sürüm>".
 #
 # Ortam:
 #   VERSION            Varsayılan project.yml MARKETING_VERSION.
-#   APP_PATH           Varsayılan dist/Perch.app (build-release.sh çıktısı).
+#   APP_PATH           Varsayılan dist/Edgelark.app (build-release.sh çıktısı).
 #   SIGNING_IDENTITY   Varsayılan "Developer ID Application".
 #   NOTARY_PROFILE     notarize.sh'e geçer.
 #   SKIP_NOTARIZE=1    DMG'yi notarize etme (yalnız yerel deneme).

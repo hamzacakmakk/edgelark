@@ -6,13 +6,13 @@ import SwiftUI
 /// Başlık ile satırlar arasında ek boşluk bırakılmaz; başlığın kendi yüksekliği
 /// (`Metrics.sectionHeight`) nefes payıdır. Satırdan (`Metrics.rowHeight`)
 /// alçaktır: aynı yükseklikte olunca başlık da bir satır gibi okunuyordu.
-public struct PerchSectionHeader<Trailing: View>: View {
+public struct EdgelarkSectionHeader<Trailing: View>: View {
     private let title: String
     private let trailing: Trailing
 
     /// - Parameters:
     ///   - title: Bölüm adı; büyük harfe çevrilerek gösterilir.
-    ///   - trailing: Sağdaki adet/değer — genelde `PerchBadge`.
+    ///   - trailing: Sağdaki adet/değer — genelde `EdgelarkBadge`.
     public init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.trailing = trailing()
@@ -21,7 +21,7 @@ public struct PerchSectionHeader<Trailing: View>: View {
     public var body: some View {
         HStack(spacing: Metrics.grid) {
             Text(title)
-                .font(.perchSectionTitle)
+                .font(.edgelarkSectionTitle)
                 .textCase(.uppercase)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -34,7 +34,7 @@ public struct PerchSectionHeader<Trailing: View>: View {
     }
 }
 
-public extension PerchSectionHeader where Trailing == EmptyView {
+public extension EdgelarkSectionHeader where Trailing == EmptyView {
     /// Sağ tarafı boş bölüm başlığı.
     init(_ title: String) {
         self.init(title) { EmptyView() }

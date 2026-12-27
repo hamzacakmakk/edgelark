@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// Perch'in tüm ölçü sabitleri. 8 pt grid ve concentric köşe yarıçapı kuralı
+/// Edgelark'ın tüm ölçü sabitleri. 8 pt grid ve concentric köşe yarıçapı kuralı
 /// (`PLAN.md` bölüm 5, madde 6) burada tek noktadan tanımlanır.
 ///
 /// Modüller kendi sayılarını uydurmaz; boşluk gerektiğinde `grid` katları kullanılır.

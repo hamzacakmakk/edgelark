@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import Testing
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Yardımcılar
 
@@ -13,7 +13,7 @@ private func joined(_ fields: [String]) -> String {
 
 /// Testler arası sızmayan `UserDefaults`.
 private func isolatedDefaults() -> UserDefaults {
-    let name = "com.hamzacakmak.perch.tests.nowplaying.\(UUID().uuidString)"
+    let name = "com.hamzacakmak.edgelark.tests.nowplaying.\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name)!
     defaults.removePersistentDomain(forName: name)
     return defaults
@@ -322,21 +322,21 @@ struct NowPlayingFormattingTests {
 struct AppleScriptRunnerTests {
     @Test("Basit script metin döndürür ve derlenmiş hâli tekrar kullanılır")
     func runsAndCaches() async {
-        let runner = AppleScriptRunner(label: "perch.tests.applescript")
-        let source = "return \"perch\" & (character id 31) & \"ok\""
+        let runner = AppleScriptRunner(label: "edgelark.tests.applescript")
+        let source = "return \"edgelark\" & (character id 31) & \"ok\""
         for _ in 0 ..< 2 {
             let outcome = await runner.run(source)
             guard case let .success(value) = outcome else {
                 Issue.record("Beklenmeyen sonuç: \(outcome)")
                 return
             }
-            #expect(value.text == "perch\u{1F}ok")
+            #expect(value.text == "edgelark\u{1F}ok")
         }
     }
 
     @Test("Derleme hatası sınıflandırılır")
     func compileFailure() async {
-        let runner = AppleScriptRunner(label: "perch.tests.applescript.compile")
+        let runner = AppleScriptRunner(label: "edgelark.tests.applescript.compile")
         let outcome = await runner.run("set st to \"reserved word\"")
         guard case let .failure(failure) = outcome, case .compileFailed = failure else {
             Issue.record("Derleme hatası bekleniyordu: \(outcome)")
@@ -344,9 +344,9 @@ struct AppleScriptRunnerTests {
         }
     }
 
-    @Test("Uzun süren script Perch tarafında zaman aşımına uğrar, MainActor beklemez")
+    @Test("Uzun süren script Edgelark tarafında zaman aşımına uğrar, MainActor beklemez")
     func timesOut() async {
-        let runner = AppleScriptRunner(label: "perch.tests.applescript.timeout")
+        let runner = AppleScriptRunner(label: "edgelark.tests.applescript.timeout")
         let started = ContinuousClock.now
         let outcome = await runner.run("delay 3\nreturn \"late\"", timeout: .milliseconds(300))
         let elapsed = ContinuousClock.now - started

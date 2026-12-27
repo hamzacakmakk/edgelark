@@ -4,7 +4,7 @@ import SwiftUI
 /// Yüzeyin yükseltisi: gölgesinin ne kadar geniş olduğu ve ne kadar uzağa düştüğü.
 ///
 /// İki basamak yetiyor — ekrandan ayrılan panel ve kenarda duran küçük çip.
-public enum PerchElevation: Sendable {
+public enum EdgelarkElevation: Sendable {
     /// Açık panel; ekrandan belirgin biçimde ayrılır.
     case panel
     /// Peek çipi gibi küçük kutular.
@@ -15,7 +15,7 @@ public enum PerchElevation: Sendable {
     var shadowScale: CGFloat { self == .panel ? 1 : 0.5 }
 }
 
-/// Perch'in tek cam katmanı. Panel, peek şeridi ve açılır kartlar bunun içine girer.
+/// Edgelark'ın tek cam katmanı. Panel, peek şeridi ve açılır kartlar bunun içine girer.
 ///
 /// Üç görsel yol vardır ve üçü de aynı köşe yarıçapını, aynı saç teli kenarını ve
 /// aynı gölgeyi üretir — yalnız dolgu değişir:
@@ -26,18 +26,18 @@ public enum PerchElevation: Sendable {
 /// - Reduce Transparency açık: opak `windowBackgroundColor` dolgusu.
 ///
 /// Erişilebilirlik kontrolü burada yapılır; modüller Reduce Transparency'yi
-/// bir daha sorgulamaz. Kenar bilgisi `\.perchScreenEdge` ortamından okunur:
+/// bir daha sorgulamaz. Kenar bilgisi `\.edgelarkScreenEdge` ortamından okunur:
 /// gölge her zaman ekranın içine düşer.
-public struct PerchSurface<Content: View>: View {
+public struct EdgelarkSurface<Content: View>: View {
     private let cornerRadius: CGFloat
     private let tint: Color?
-    private let elevation: PerchElevation
+    private let elevation: EdgelarkElevation
     private let content: Content
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.perchScreenEdge) private var edge
+    @Environment(\.edgelarkScreenEdge) private var edge
 
     /// - Parameters:
     ///   - cornerRadius: Dış köşe yarıçapı. İç elemanlar `Metrics.cornerInner` kullanır.
@@ -47,7 +47,7 @@ public struct PerchSurface<Content: View>: View {
     public init(
         cornerRadius: CGFloat = Metrics.cornerOuter,
         tint: Color? = nil,
-        elevation: PerchElevation = .panel,
+        elevation: EdgelarkElevation = .panel,
         @ViewBuilder content: () -> Content
     ) {
         self.cornerRadius = cornerRadius
@@ -162,7 +162,7 @@ public struct PerchSurface<Content: View>: View {
 /// Cam kenarının ve gölgesinin ışık değerleri.
 ///
 /// Genel tiplerde saklanan `static let` tanımlanamadığı için ayrı bir isim
-/// alanında durur; yoksa hepsi `PerchSurface`'ın içinde olurdu.
+/// alanında durur; yoksa hepsi `EdgelarkSurface`'ın içinde olurdu.
 enum SurfaceInk {
     /// Kenarın üst ucundaki parlama, koyu temada: cam ince bir ışık şeridiyle biter.
     static let rimDark: Double = 0.22
@@ -203,13 +203,13 @@ public extension View {
     /// macOS 26'da `GlassEffectContainer` (yani `NSGlassEffectContainerView`) davranışı:
     /// birbirine yaklaşan yüzeyler birleşir ve tek bir kırılma üretir. macOS 15'te
     /// gruplamanın karşılığı yoktur, görünüm olduğu gibi döner.
-    func perchGlassGroup(spacing: CGFloat = Metrics.grid) -> some View {
-        PerchGlassGroup(spacing: spacing) { self }
+    func edgelarkGlassGroup(spacing: CGFloat = Metrics.grid) -> some View {
+        EdgelarkGlassGroup(spacing: spacing) { self }
     }
 }
 
-/// `perchGlassGroup(spacing:)` için sürüm ayrımını tek yerde tutan sarmalayıcı.
-private struct PerchGlassGroup<Content: View>: View {
+/// `edgelarkGlassGroup(spacing:)` için sürüm ayrımını tek yerde tutan sarmalayıcı.
+private struct EdgelarkGlassGroup<Content: View>: View {
     let spacing: CGFloat
     @ViewBuilder let content: Content
 
@@ -225,7 +225,7 @@ private struct PerchGlassGroup<Content: View>: View {
 /// macOS 15 cam fallback'i: HUD malzemesi, pencere arkasını bulanıklaştırır.
 ///
 /// `NSVisualEffectView` köşe yuvarlamayı kendi yapmaz; yarıçap ve gölge
-/// `PerchSurface` tarafında verilir ki iki yol birebir aynı geometriye otursun.
+/// `EdgelarkSurface` tarafında verilir ki iki yol birebir aynı geometriye otursun.
 struct VisualEffectBackdrop: NSViewRepresentable {
     var material: NSVisualEffectView.Material = .hudWindow
     var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow

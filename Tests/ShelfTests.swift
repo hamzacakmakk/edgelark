@@ -4,7 +4,7 @@ import ImageIO
 import Testing
 import UniformTypeIdentifiers
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Tür tespiti
 
@@ -86,7 +86,7 @@ struct ShelfItemCodableTests {
         ShelfItem(
             id: UUID(),
             addedAt: Date(timeIntervalSince1970: 1_700_000_000),
-            projectID: "/Users/h/code/perch",
+            projectID: "/Users/h/code/edgelark",
             content: .file(URL(fileURLWithPath: "/Users/h/Desktop/tasarım.sketch"), bookmark: Data([1, 2, 3]))
         ),
         ShelfItem(content: .link(URL(string: "https://example.com/a?b=c")!, title: "Örnek")),
@@ -307,7 +307,7 @@ struct ShelfStoreTests {
 
     @Test("Varsayılan yol Application Support altındadır")
     func defaultDirectory() {
-        #expect(ShelfStore.defaultDirectory.path.hasSuffix("Application Support/Perch/Shelf"))
+        #expect(ShelfStore.defaultDirectory.path.hasSuffix("Application Support/Edgelark/Shelf"))
     }
 }
 
@@ -317,8 +317,8 @@ struct ShelfStoreTests {
 struct ShelfSettingsTests {
     @Test("Öğe üst sınırı varsayılanı 200, aralığa kırpılır")
     func maximumItemCount() throws {
-        let suite = try #require(UserDefaults(suiteName: "perch.tests.\(UUID().uuidString)"))
-        let settings = PerchSettings(defaults: suite)
+        let suite = try #require(UserDefaults(suiteName: "edgelark.tests.\(UUID().uuidString)"))
+        let settings = EdgelarkSettings(defaults: suite)
         #expect(settings.shelfMaximumItemCount == 200)
         settings.shelfMaximumItemCount = 5
         #expect(settings.shelfMaximumItemCount == 10)
@@ -414,7 +414,7 @@ private final class TemporaryDirectory {
 
     init() throws {
         url = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appending(path: "perch-shelf-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "edgelark-shelf-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }
 

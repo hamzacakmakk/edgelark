@@ -140,7 +140,7 @@ public final class ScreenTopology {
     private var dockObserver: (any NSObjectProtocol)?
 
     /// Dock'un yaslandığı kenar. O kenarın orta zone'u kullanılmaz: imleci oraya
-    /// itmek Dock'u çağırır, Perch araya girmez. Dock köşelere kadar uzanmaz;
+    /// itmek Dock'u çağırır, Edgelark araya girmez. Dock köşelere kadar uzanmaz;
     /// köşe zone'ları kalır.
     public private(set) var dockEdge: ScreenEdge = ScreenTopology.readDockEdge()
 
@@ -265,7 +265,7 @@ public final class ScreenTopology {
         dockEdge = Self.readDockEdge()
         layouts = NSScreen.screens.map { Self.makeLayout(for: $0, metrics: metrics, dockEdge: dockEdge) }
         let count = layouts.count
-        PerchLog.shell.debug("Ekran topolojisi kuruldu: \(count, privacy: .public) ekran")
+        EdgelarkLog.shell.debug("Screen topology built: \(count, privacy: .public) screens")
     }
 
     // MARK: - Panel yerleşimi
@@ -448,7 +448,7 @@ private extension CGRect {
     /// ekran çerçevesi ne de üst tetikleme şeridi onu tutar — imleci yukarı itmek,
     /// yani üst panellerin asıl jesti, hiç çalışmıyordu. Üstelik aynı anda
     /// `ZoneManager.isNearEdge` de `false` dönüp yakınlık yoklamasını kapatıyordu:
-    /// menü çubuğundayken `mouseMoved` gelmediği için Perch tamamen kör kalıyordu.
+    /// menü çubuğundayken `mouseMoved` gelmediği için Edgelark tamamen kör kalıyordu.
     ///
     /// Alt ve sol kenarda sorun yok (`minX`/`minY` zaten dahil), sağ kenarda da yok
     /// (imleç `maxX`'e değil `maxX - 0.02`'ye konuyor).

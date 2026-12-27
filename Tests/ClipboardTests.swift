@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import Testing
 
-@testable import Perch
+@testable import Edgelark
 
 // MARK: - Model
 
@@ -29,9 +29,9 @@ struct ClipboardItemTests {
         #expect(ClipboardItem.looksLikeCode("NSPasteboard.general.changeCount"))
         #expect(!ClipboardItem.looksLikeCode("Toplantı yarın saat üçte, gündem ekte."))
         #expect(!ClipboardItem.looksLikeCode("Merhaba"))
-        #expect(!ClipboardItem.looksLikeCode("hamza@perch.app"))
-        #expect(ClipboardItem.looksLikeCode("PERCH_DIR=/tmp/snap make test"))
-        #expect(ClipboardItem.looksLikeCode("xcodebuild -scheme Perch test"))
+        #expect(!ClipboardItem.looksLikeCode("hamza@example.com"))
+        #expect(ClipboardItem.looksLikeCode("EDGELARK_DIR=/tmp/snap make test"))
+        #expect(ClipboardItem.looksLikeCode("xcodebuild -scheme Edgelark test"))
     }
 
     @Test("Erişilebilirlik etiketi tür: önizleme biçimindedir")
@@ -81,7 +81,7 @@ struct ClipboardItemTests {
 struct ClipboardStoreTests {
     private func makeStore(limit: Int = 300) throws -> ClipboardStore {
         let url = FileManager.default.temporaryDirectory
-            .appending(path: "perch-clipboard-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "edgelark-clipboard-\(UUID().uuidString)", directoryHint: .isDirectory)
         return ClipboardStore(directory: url, maximumItemCount: limit)
     }
 
@@ -171,7 +171,7 @@ struct ClipboardStoreTests {
 struct ClipboardWatcherTests {
     @MainActor
     private func makePasteboard() -> NSPasteboard {
-        NSPasteboard(name: NSPasteboard.Name("com.hamzacakmak.perch.tests.\(UUID().uuidString)"))
+        NSPasteboard(name: NSPasteboard.Name("com.hamzacakmak.edgelark.tests.\(UUID().uuidString)"))
     }
 
     @Test("Yeni metin yakalanır; değişiklik yoksa hiçbir şey")
@@ -275,7 +275,7 @@ struct ClipboardWatcherTests {
         pasteboard.releaseGlobally()
     }
 
-    @Test("Perch'in kendi geri koyması yeni kopya sayılmaz")
+    @Test("Edgelark'ın kendi geri koyması yeni kopya sayılmaz")
     @MainActor
     func ownWritesIgnored() async {
         let pasteboard = makePasteboard()
@@ -297,7 +297,7 @@ struct ClipboardWatcherTests {
         #expect(watcher.poll() == .link(URL(string: "https://apple.com")!))
 
         pasteboard.clearContents()
-        let file = URL(fileURLWithPath: "/tmp/perch-test.txt")
+        let file = URL(fileURLWithPath: "/tmp/edgelark-test.txt")
         pasteboard.writeObjects([file as NSURL])
         #expect(watcher.poll()?.kind == .file)
         pasteboard.releaseGlobally()
@@ -311,9 +311,9 @@ struct ClipboardModuleTests {
     @MainActor
     private func makeModule(center: NotificationCenter = NotificationCenter()) -> (ClipboardModule, NSPasteboard) {
         let directory = FileManager.default.temporaryDirectory
-            .appending(path: "perch-clipboard-module-\(UUID().uuidString)", directoryHint: .isDirectory)
-        let pasteboard = NSPasteboard(name: NSPasteboard.Name("com.hamzacakmak.perch.tests.\(UUID().uuidString)"))
-        let defaults = UserDefaults(suiteName: "com.hamzacakmak.perch.tests.clipboard.\(UUID().uuidString)")!
+            .appending(path: "edgelark-clipboard-module-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("com.hamzacakmak.edgelark.tests.\(UUID().uuidString)"))
+        let defaults = UserDefaults(suiteName: "com.hamzacakmak.edgelark.tests.clipboard.\(UUID().uuidString)")!
         let module = ClipboardModule(
             store: ClipboardStore(directory: directory),
             defaults: defaults,
@@ -342,7 +342,7 @@ struct ClipboardModuleTests {
     @MainActor
     func projectTagging() async {
         let (module, pasteboard) = makeModule()
-        let project = Project(root: URL(fileURLWithPath: "/tmp/perch"), name: "perch")
+        let project = Project(root: URL(fileURLWithPath: "/tmp/edgelark"), name: "edgelark")
         module.contextDidChange(WorkContext(project: project))
 
         pasteboard.clearContents()
@@ -369,8 +369,8 @@ struct ClipboardModuleTests {
         await module.awaitPendingWork()
 
         let dismissedModule = ClipboardTestBox<String?>(nil)
-        let token = center.addObserver(forName: .perchModuleRequestsDismiss, object: nil, queue: nil) { note in
-            dismissedModule.value = note.userInfo?[PerchModuleNotification.moduleIDKey] as? String
+        let token = center.addObserver(forName: .edgelarkModuleRequestsDismiss, object: nil, queue: nil) { note in
+            dismissedModule.value = note.userInfo?[EdgelarkModuleNotification.moduleIDKey] as? String
         }
         module.restore(at: 1)
         await module.awaitPendingWork()
@@ -389,15 +389,15 @@ struct ClipboardModuleTests {
         let center = NotificationCenter()
         let (module, pasteboard) = makeModule(center: center)
         let box = ClipboardTestBox<[[String: String]]>([])
-        let token = center.addObserver(forName: .perchShelfAddRequest, object: nil, queue: nil) { note in
+        let token = center.addObserver(forName: .edgelarkShelfAddRequest, object: nil, queue: nil) { note in
             box.value.append(note.userInfo as? [String: String] ?? [:])
         }
         module.sendToShelf(ClipboardItem(content: .text("not")))
         module.sendToShelf(ClipboardItem(content: .link(URL(string: "https://apple.com")!)))
         let payloads = box.value
         #expect(payloads.count == 2)
-        #expect(payloads.first?[PerchShelfAddRequestKey.text] == "not")
-        #expect(payloads.last?[PerchShelfAddRequestKey.url] == "https://apple.com")
+        #expect(payloads.first?[EdgelarkShelfAddRequestKey.text] == "not")
+        #expect(payloads.last?[EdgelarkShelfAddRequestKey.url] == "https://apple.com")
         #expect(!module.canSendToShelf(ClipboardItem(content: .image(Data([1])))))
         center.removeObserver(token)
         pasteboard.releaseGlobally()

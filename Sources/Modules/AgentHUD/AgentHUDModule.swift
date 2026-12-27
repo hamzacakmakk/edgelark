@@ -4,24 +4,24 @@ import SwiftUI
 
 // MARK: - Shell sözleşmesi
 
-// `perchModuleRequestsExpand` Core'da (`ModuleNotifications.swift`) tanımlıdır;
+// `edgelarkModuleRequestsExpand` Core'da (`ModuleNotifications.swift`) tanımlıdır;
 // bu modül `userInfo`'ya ek olarak `reason` ve `sessionID` de koyar.
 public extension Notification.Name {
     /// Bir agent oturumu koşmayı bıraktı (bitti ya da girdi bekliyor).
     ///
     /// Bilgilendirmedir: Session ve Günün Özeti modülleri de bunu dinleyebilir.
     ///
-    /// `userInfo`: ``PerchNotificationKey`` altındaki `providerID`, `sessionID`,
+    /// `userInfo`: ``EdgelarkNotificationKey`` altındaki `providerID`, `sessionID`,
     /// `projectPath`, `state`, `title`, `hostBundleID`.
-    static let perchAgentSessionDidFinish =
-        Notification.Name("com.hamzacakmak.perch.agent.sessionDidFinish")
+    static let edgelarkAgentSessionDidFinish =
+        Notification.Name("com.hamzacakmak.edgelark.agent.sessionDidFinish")
 }
 
 /// ``Notification/userInfo`` anahtarları. Değerlerin tamamı `String`'dir —
 /// bildirimler süreç içi ama aktörler arası geçtiği için basit tutulur.
-nonisolated public enum PerchNotificationKey {
-    /// Shell'in okuduğu anahtarla aynı — bkz. `PerchModuleNotification.moduleIDKey`.
-    public static let moduleID = PerchModuleNotification.moduleIDKey
+nonisolated public enum EdgelarkNotificationKey {
+    /// Shell'in okuduğu anahtarla aynı — bkz. `EdgelarkModuleNotification.moduleIDKey`.
+    public static let moduleID = EdgelarkModuleNotification.moduleIDKey
     public static let reason = "reason"
     public static let providerID = "providerID"
     public static let sessionID = "sessionID"
@@ -31,8 +31,8 @@ nonisolated public enum PerchNotificationKey {
     public static let hostBundleID = "hostBundleID"
 }
 
-/// ``Notification/Name/perchModuleRequestsExpand`` için standart gerekçeler.
-nonisolated public enum PerchExpandReason {
+/// ``Notification/Name/edgelarkModuleRequestsExpand`` için standart gerekçeler.
+nonisolated public enum EdgelarkExpandReason {
     /// Bir agent oturumu bitti.
     public static let agentSessionFinished = "agent-session-finished"
     /// Bir agent kullanıcıdan girdi bekliyor.
@@ -79,15 +79,15 @@ public final class AgentHUDPreferences {
 
     /// `UserDefaults` anahtarları — Ayarlar paneli (Faz 5) aynılarını yazar.
     public enum Keys {
-        public static let notifyOnSessionEnd = "perch.agentHUD.notifyOnSessionEnd"
-        public static let autoExpandOnSessionEnd = "perch.agentHUD.autoExpandOnSessionEnd"
-        public static let activateHostAppOnSessionEnd = "perch.agentHUD.activateHostAppOnSessionEnd"
-        public static let minimumRunSecondsForWaitingAlert = "perch.agentHUD.minimumRunSecondsForWaitingAlert"
-        public static let playSound = "perch.agentHUD.playSound"
-        public static let hiddenProviders = "perch.agentHUD.hiddenProviders"
-        public static let pinnedProviders = "perch.agentHUD.pinnedProviders"
-        public static let showsLivePeek = "perch.agentHUD.showsLivePeek"
-        public static let approvalsStayInFrontmostTerminal = "perch.agentHUD.approvalsStayInFrontmostTerminal"
+        public static let notifyOnSessionEnd = "edgelark.agentHUD.notifyOnSessionEnd"
+        public static let autoExpandOnSessionEnd = "edgelark.agentHUD.autoExpandOnSessionEnd"
+        public static let activateHostAppOnSessionEnd = "edgelark.agentHUD.activateHostAppOnSessionEnd"
+        public static let minimumRunSecondsForWaitingAlert = "edgelark.agentHUD.minimumRunSecondsForWaitingAlert"
+        public static let playSound = "edgelark.agentHUD.playSound"
+        public static let hiddenProviders = "edgelark.agentHUD.hiddenProviders"
+        public static let pinnedProviders = "edgelark.agentHUD.pinnedProviders"
+        public static let showsLivePeek = "edgelark.agentHUD.showsLivePeek"
+        public static let approvalsStayInFrontmostTerminal = "edgelark.agentHUD.approvalsStayInFrontmostTerminal"
     }
 
     /// Agent'ın terminali öndeyse izin sorusu terminalde kalsın mı? Varsayılan
@@ -153,7 +153,7 @@ public final class AgentHUDPreferences {
 
 // MARK: - Modül
 
-/// Agent HUD — Perch'in ilk kancası.
+/// Agent HUD — Edgelark'ın ilk kancası.
 ///
 /// Peek'te sağlayıcı başına küçük halkalar; açıkken sağlayıcı satırları,
 /// kalan yüzde, reset geri sayımı ve altında koşan oturumlar. Codenotch'tan
@@ -168,7 +168,7 @@ public final class AgentHUDModule: WorkspaceModule {
     // MARK: WorkspaceModule
 
     public static let id = ModuleID.agentHUD
-    public let title = "Agent'lar"
+    public let title = String(localized: "Agents")
     public let symbolName = "circle.hexagongrid"
     public let preferredZones: [Zone] = [Zone(.top, .center)]
     public let intrinsicSize: PanelSize = .regular
@@ -288,12 +288,12 @@ public final class AgentHUDModule: WorkspaceModule {
         if transition.newState == .waitingForInput,
            let ran = transition.runDuration,
            ran < preferences.minimumRunSecondsForWaitingAlert {
-            PerchLog.ui.debug("Kısa tur (\(Int(ran), privacy: .public) s) — uyarı yok: \(transition.session.title, privacy: .public)")
+            EdgelarkLog.ui.debug("Short turn (\(Int(ran), privacy: .public) s) — no alert: \(transition.session.title, privacy: .public)")
             return false
         }
         if let host = transition.session.hostBundleID,
            host == context.frontmostBundleID {
-            PerchLog.ui.debug("Barındıran uygulama ön planda — uyarı yok: \(transition.session.title, privacy: .public)")
+            EdgelarkLog.ui.debug("Host app is frontmost — no alert: \(transition.session.title, privacy: .public)")
             return false
         }
         return true
@@ -372,7 +372,7 @@ public final class AgentHUDModule: WorkspaceModule {
             return
         }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
-            PerchLog.ui.notice("Öne alınacak uygulama bulunamadı: \(bundleID, privacy: .public)")
+            EdgelarkLog.ui.notice("Couldn't find the app to bring forward: \(bundleID, privacy: .public)")
             return
         }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
@@ -424,13 +424,13 @@ public final class AgentHUDModule: WorkspaceModule {
     /// `needsAuth` satırındaki eylem düğmesi.
     ///
     /// İpucu metninde ters tırnak içinde bir komut varsa panoya kopyalanır;
-    /// yoksa yalnız yeniden yoklama yapılır. Perch kullanıcının terminaline
+    /// yoksa yalnız yeniden yoklama yapılır. Edgelark kullanıcının terminaline
     /// izinsiz komut yazmaz.
     public func performAuthAction(for snapshot: ProviderSnapshot) {
         if let command = Self.command(in: snapshot.authHint) {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(command, forType: .string)
-            transientMessage = "`\(command)` panoya kopyalandı"
+            transientMessage = String(localized: "Copied `\(command)` to the clipboard")
         } else {
             transientMessage = nil
         }
@@ -440,7 +440,7 @@ public final class AgentHUDModule: WorkspaceModule {
 
     /// `needsAuth` düğmesinin başlığı.
     public func authActionTitle(for snapshot: ProviderSnapshot) -> String {
-        Self.command(in: snapshot.authHint) == nil ? "Yeniden dene" : "Komutu kopyala"
+        Self.command(in: snapshot.authHint) == nil ? String(localized: "Try again") : String(localized: "Copy command")
     }
 
     /// İpucu metnindeki ters tırnaklı komutu çıkarır.
@@ -462,9 +462,9 @@ public final class AgentHUDModule: WorkspaceModule {
         }
         guard transition.isCompletion else { return }
         guard shouldAlert(for: transition) else { return }
-        PerchLog.ui.info(
+        EdgelarkLog.ui.info(
             """
-            Oturum durumu değişti: \(transition.session.title, privacy: .public) \
+            Session state changed: \(transition.session.title, privacy: .public) \
             \(transition.previousState.rawValue, privacy: .public) → \
             \(transition.newState.rawValue, privacy: .public)
             """
@@ -473,28 +473,28 @@ public final class AgentHUDModule: WorkspaceModule {
         notifier.notify(transition)
 
         center.post(
-            name: .perchAgentSessionDidFinish,
+            name: .edgelarkAgentSessionDidFinish,
             object: nil,
             userInfo: [
-                PerchNotificationKey.providerID: transition.session.providerID.rawValue,
-                PerchNotificationKey.sessionID: transition.session.id,
-                PerchNotificationKey.projectPath: transition.session.projectPath ?? "",
-                PerchNotificationKey.state: transition.newState.rawValue,
-                PerchNotificationKey.title: transition.session.title,
-                PerchNotificationKey.hostBundleID: transition.session.hostBundleID ?? "",
+                EdgelarkNotificationKey.providerID: transition.session.providerID.rawValue,
+                EdgelarkNotificationKey.sessionID: transition.session.id,
+                EdgelarkNotificationKey.projectPath: transition.session.projectPath ?? "",
+                EdgelarkNotificationKey.state: transition.newState.rawValue,
+                EdgelarkNotificationKey.title: transition.session.title,
+                EdgelarkNotificationKey.hostBundleID: transition.session.hostBundleID ?? "",
             ]
         )
 
         if preferences.autoExpandOnSessionEnd {
             center.post(
-                name: .perchModuleRequestsExpand,
+                name: .edgelarkModuleRequestsExpand,
                 object: nil,
                 userInfo: [
-                    PerchNotificationKey.moduleID: Self.id.rawValue,
-                    PerchNotificationKey.reason: transition.newState == .finished
-                        ? PerchExpandReason.agentSessionFinished
-                        : PerchExpandReason.agentSessionWaiting,
-                    PerchNotificationKey.sessionID: transition.session.id,
+                    EdgelarkNotificationKey.moduleID: Self.id.rawValue,
+                    EdgelarkNotificationKey.reason: transition.newState == .finished
+                        ? EdgelarkExpandReason.agentSessionFinished
+                        : EdgelarkExpandReason.agentSessionWaiting,
+                    EdgelarkNotificationKey.sessionID: transition.session.id,
                 ]
             )
         }

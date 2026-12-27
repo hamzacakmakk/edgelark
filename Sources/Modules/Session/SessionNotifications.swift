@@ -10,35 +10,35 @@ public extension Notification.Name {
     /// Bilgilendirmedir. Now Playing bunu dinleyip projenin focus preset'ine geçebilir;
     /// kullanıcının müzik tercihi `userInfo`'da gelir, dinleyen modül buna uyar.
     ///
-    /// `userInfo` (``PerchSessionNotificationKey``): `sessionID`, `projectID`,
+    /// `userInfo` (``EdgelarkSessionNotificationKey``): `sessionID`, `projectID`,
     /// `projectName`, `plannedSeconds`, `musicRequested`.
-    static let perchSessionDidStart =
-        Notification.Name("com.hamzacakmak.perch.session.didStart")
+    static let edgelarkSessionDidStart =
+        Notification.Name("com.hamzacakmak.edgelark.session.didStart")
 
     /// Bir Deep Work oturumu bitti.
     ///
-    /// `userInfo` (``PerchSessionNotificationKey``): `sessionID`, `projectID`,
+    /// `userInfo` (``EdgelarkSessionNotificationKey``): `sessionID`, `projectID`,
     /// `projectName`, `reason` (``SessionEndReason`` ham değeri), `elapsedSeconds`,
     /// `musicRequested`.
-    static let perchSessionDidEnd =
-        Notification.Name("com.hamzacakmak.perch.session.didEnd")
+    static let edgelarkSessionDidEnd =
+        Notification.Name("com.hamzacakmak.edgelark.session.didEnd")
 
     /// Notlar modülünden aktif nota metin eklenmesi isteniyor.
     ///
     /// Notlar bunu alınca `handle(.text(text))` çalıştırır. Gönderen taraf paneli
-    /// açmak için ayrıca `.perchModuleRequestsExpand` (`moduleID = "notes"`) yollar.
+    /// açmak için ayrıca `.edgelarkModuleRequestsExpand` (`moduleID = "notes"`) yollar.
     ///
-    /// `userInfo`: ``PerchSessionNotificationKey/text`` — eklenecek markdown metni;
-    /// ``PerchSessionNotificationKey/sourceModuleID`` — isteyen modül.
-    static let perchNotesAppendRequest =
-        Notification.Name("com.hamzacakmak.perch.notes.appendRequest")
+    /// `userInfo`: ``EdgelarkSessionNotificationKey/text`` — eklenecek markdown metni;
+    /// ``EdgelarkSessionNotificationKey/sourceModuleID`` — isteyen modül.
+    static let edgelarkNotesAppendRequest =
+        Notification.Name("com.hamzacakmak.edgelark.notes.appendRequest")
 }
 
 // MARK: - userInfo anahtarları
 
 /// Oturum bildirimlerinin `userInfo` anahtarları. Değerlerin tamamı `String`'dir —
 /// bildirimler aktörler arası geçtiği için basit tutulur.
-nonisolated public enum PerchSessionNotificationKey {
+nonisolated public enum EdgelarkSessionNotificationKey {
     /// `WorkSession.id.uuidString`.
     public static let sessionID = "sessionID"
     /// `Project.id` (depo kökü yolu); proje yoksa boş dize.
@@ -53,7 +53,7 @@ nonisolated public enum PerchSessionNotificationKey {
     public static let reason = "reason"
     /// Kullanıcı oturumla birlikte müzik istiyor mu: `"true"` / `"false"`.
     public static let musicRequested = "musicRequested"
-    /// `perchNotesAppendRequest` için eklenecek metin.
+    /// `edgelarkNotesAppendRequest` için eklenecek metin.
     public static let text = "text"
     /// İsteği gönderen modülün `ModuleID.rawValue`'su.
     public static let sourceModuleID = "sourceModuleID"

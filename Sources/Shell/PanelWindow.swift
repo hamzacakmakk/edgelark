@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Kenar panelinin taşıyıcı penceresi.
 ///
-/// Nonactivating bir `NSPanel`'dir: öne geldiğinde Perch'i aktif uygulama yapmaz,
+/// Nonactivating bir `NSPanel`'dir: öne geldiğinde Edgelark'ı aktif uygulama yapmaz,
 /// dolayısıyla kullanıcının yazdığı editörden odak çalınmaz. `.statusBar`
 /// seviyesinde ve `.canJoinAllSpaces + .fullScreenAuxiliary` davranışıyla tam ekran
 /// uygulamaların da üstünde, her Space'te görünür.
@@ -14,7 +14,7 @@ import SwiftUI
 /// yani tam ekran kenarında — kırpılır. Böylece pencere çerçevesi hiç oynamaz,
 /// spring animasyonu SwiftUI tarafında kalır.
 ///
-/// Açılış ölçeği (`perchPanelEntry`) buraya düşer: SwiftUI katmanı fazı biliyor
+/// Açılış ölçeği (`edgelarkPanelEntry`) buraya düşer: SwiftUI katmanı fazı biliyor
 /// ama "az önce açıldı" anını bilmiyor — paneli etkileşime açan taraf pencere.
 public final class PanelWindow: NSPanel {
     // Örtük isolated deinit macOS 15 back-deploy shim'inde çöküyor; açık ve nonisolated.
@@ -56,7 +56,7 @@ public final class PanelWindow: NSPanel {
         backgroundColor = .clear
         // AppKit'in pencere gölgesi cam/visual-effect katmanını opak sayıp panelin
         // TAMAMI için dikdörtgen gölge çiziyor — yuvarlak köşelerin arkasında kare
-        // görünüyordu. Gölgeyi yuvarlak şekilden PerchSurface çizer.
+        // görünüyordu. Gölgeyi yuvarlak şekilden EdgelarkSurface çizer.
         hasShadow = false
         collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
 
@@ -83,7 +83,7 @@ public final class PanelWindow: NSPanel {
     /// alanları (örneğin Scratch Notes) yazı alamaz.
     override public var canBecomeKey: Bool { true }
 
-    /// Panel hiçbir zaman ana pencere olmaz — Perch'in ana penceresi yoktur.
+    /// Panel hiçbir zaman ana pencere olmaz — Edgelark'ın ana penceresi yoktur.
     override public var canBecomeMain: Bool { false }
 
     /// SwiftUI içeriğini değiştirir (modül ataması değişince).
@@ -139,7 +139,7 @@ public final class PanelWindow: NSPanel {
     /// SwiftUI içeriğini açılış ölçeğiyle sarar. `init` içinde `self`'e
     /// dokunulamadığı için statik.
     private static func staged(_ view: AnyView, zone: Zone, entry: PanelEntryState) -> AnyView {
-        AnyView(view.perchPanelEntry(edge: zone.edge, state: entry))
+        AnyView(view.edgelarkPanelEntry(edge: zone.edge, state: entry))
     }
 
     /// Paneli odak çalmadan öne getirir.

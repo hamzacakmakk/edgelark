@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// VoiceOver için satırın tamamı tek öğedir; başlık, alt başlık ve sağdaki değer
 /// birlikte okunur.
-public struct PerchRow<Trailing: View>: View {
+public struct EdgelarkRow<Trailing: View>: View {
     private let title: String
     private let symbol: String?
     private let symbolTint: Color?
@@ -45,11 +45,11 @@ public struct PerchRow<Trailing: View>: View {
 
             VStack(alignment: .leading, spacing: Metrics.grid / 4) {
                 Text(title)
-                    .font(.perchRowTitle)
+                    .font(.edgelarkRowTitle)
                     .foregroundStyle(.primary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.perchCaption)
+                        .font(.edgelarkCaption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -58,7 +58,7 @@ public struct PerchRow<Trailing: View>: View {
             Spacer(minLength: Metrics.grid)
 
             trailing
-                .font(.perchValue)
+                .font(.edgelarkValue)
                 .foregroundStyle(.secondary)
         }
         .frame(minHeight: Metrics.rowHeight)
@@ -67,7 +67,7 @@ public struct PerchRow<Trailing: View>: View {
     }
 }
 
-public extension PerchRow where Trailing == EmptyView {
+public extension EdgelarkRow where Trailing == EmptyView {
     /// Sağ tarafı boş satır. Sözleşmedeki asıl imzanın kolaylık biçimidir.
     init(_ title: String, symbol: String? = nil, symbolTint: Color? = nil, subtitle: String? = nil) {
         self.init(title, symbol: symbol, symbolTint: symbolTint, subtitle: subtitle) { EmptyView() }

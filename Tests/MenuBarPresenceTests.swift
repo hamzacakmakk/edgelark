@@ -1,6 +1,6 @@
 import XCTest
 
-@testable import Perch
+@testable import Edgelark
 
 /// Menü çubuğu kuralı: durumdan gösterime giden eşleme. Sınanan şey saf
 /// `MenuBarPresenceModel`; `NSStatusItem` kurulmaz, saat okunmaz, tercih
@@ -18,7 +18,7 @@ nonisolated final class MenuBarPresenceTests: XCTestCase {
         XCTAssertNil(status.title)
         XCTAssertFalse(status.isEmphasized)
         XCTAssertNil(status.summary, "Veri yokken özet satırı hiç gösterilmemeli")
-        XCTAssertEqual(status.accessibilityLabel, "Perch")
+        XCTAssertEqual(status.accessibilityLabel, "Edgelark")
     }
 
     // MARK: Oturum
@@ -33,7 +33,7 @@ nonisolated final class MenuBarPresenceTests: XCTestCase {
         XCTAssertFalse(status.isEmphasized)
         XCTAssertEqual(status.mark, .brand)
         XCTAssertEqual(status.summary, "Oturum: 24 dk kaldı")
-        XCTAssertEqual(status.accessibilityLabel, "Perch — Oturum: 24 dk kaldı")
+        XCTAssertEqual(status.accessibilityLabel, "Edgelark — Oturum: 24 dk kaldı")
     }
 
     /// Geri sayım yukarı yuvarlanır: son dakika `1′` görünür, `0′` yalnız

@@ -164,7 +164,7 @@ nonisolated public enum CodexParsing {
         )
     }
 
-    /// Hız sınırı bloğunu Perch limit satırlarına çevirir.
+    /// Hız sınırı bloğunu Edgelark limit satırlarına çevirir.
     public static func limits(from rateLimits: CodexRateLimits) -> [UsageLimit] {
         var result: [UsageLimit] = []
         if let primary = rateLimits.primary {
@@ -180,7 +180,7 @@ nonisolated public enum CodexParsing {
         let kind = LimitWindowKind.from(windowMinutes: window.windowMinutes)
         return UsageLimit(
             id: id,
-            label: kind == .unknown ? "\(window.windowMinutes) dakikalık pencere" : kind.localizedName,
+            label: kind == .unknown ? String(localized: "\(window.windowMinutes)-minute window") : kind.localizedName,
             consumption: unlimited ? nil : Consumption(ratio: window.usedPercent / 100, basis: .vendorReported),
             window: LimitWindow(
                 kind: kind,
@@ -272,7 +272,7 @@ nonisolated public struct CodexProvider: UsageProvider {
     public let digestCache: CodexDigestCache
 
     public init(
-        root: URL = PerchPaths.home.appendingPathComponent(".codex", isDirectory: true),
+        root: URL = EdgelarkPaths.home.appendingPathComponent(".codex", isDirectory: true),
         stalenessHorizon: TimeInterval = 30 * 60,
         finishedRetention: TimeInterval = 30 * 60,
         official: CodexOfficialQuota? = nil,
@@ -307,7 +307,7 @@ nonisolated public struct CodexProvider: UsageProvider {
             return .needsAuth(
                 Self.id,
                 fidelity: fidelity,
-                hint: "Codex bu makinede kurulu değil.",
+                hint: String(localized: "Codex isn't installed on this Mac."),
                 at: now
             )
         }
@@ -315,7 +315,7 @@ nonisolated public struct CodexProvider: UsageProvider {
             return .needsAuth(
                 Self.id,
                 fidelity: fidelity,
-                hint: "Codex oturumu açık değil. Terminalde `codex login` çalıştır.",
+                hint: String(localized: "Not signed in to Codex. Run `codex login` in a terminal."),
                 at: now
             )
         }
@@ -416,8 +416,8 @@ nonisolated public struct CodexProvider: UsageProvider {
                 // var ama `rate_limits` yoksa şema değişmiş olabilir — görünür olsun.
                 let fallback: ProviderStatus = rollouts.isEmpty
                     ? .ok
-                    : .error("Rollout kayıtlarında `rate_limits` bulunamadı — şema değişmiş olabilir.")
-                let notes = [prefix, rollouts.isEmpty ? "Henüz oturum kaydı yok." : nil].compactMap { $0 }
+                    : .error(String(localized: "No `rate_limits` in the rollout logs — the schema may have changed."))
+                let notes = [prefix, rollouts.isEmpty ? String(localized: "No session logs yet.") : nil].compactMap { $0 }
                 return snapshot(
                     fidelity: .derived,
                     status: override ?? fallback,
@@ -428,7 +428,7 @@ nonisolated public struct CodexProvider: UsageProvider {
             }
             let age = now.timeIntervalSince(newest.observedAt)
             let status: ProviderStatus = override ?? (age > stalenessHorizon ? .stale(since: newest.observedAt) : .ok)
-            let notes = [prefix, newest.creditsUnlimited ? "Hesap sınırsız olarak bildirildi." : nil].compactMap { $0 }
+            let notes = [prefix, newest.creditsUnlimited ? String(localized: "The account is reported as unlimited.") : nil].compactMap { $0 }
             return snapshot(
                 fidelity: .derived,
                 status: status,
@@ -448,7 +448,7 @@ nonisolated public struct CodexProvider: UsageProvider {
                 fidelity: .official,
                 status: .ok,
                 limits: reading.limits,
-                note: reading.plan.map { "Plan: \($0)" }
+                note: reading.plan.map { String(localized: "Plan: \($0)") }
             )
         case .needsAuth(let hint):
             return derived(status: .needsAuth, authHint: hint)
@@ -458,7 +458,7 @@ nonisolated public struct CodexProvider: UsageProvider {
             }
             // Rollout'taki kopya gerçek bir satıcı sayısıdır: kendi eski/taze
             // durumuyla gösterilir, sebep notta görünür.
-            return derived(prefix: "Resmî kota alınamadı (\(reason))")
+            return derived(prefix: String(localized: "Couldn't get the official quota (\(reason))"))
         case .notApplicable(let reason):
             return derived(prefix: reason)
         }

@@ -7,81 +7,81 @@ import Observation
 ///
 /// Amaç tip güvenliği: anahtar adları ve tipler tek yerde tanımlanır, çağrı
 /// tarafında `as?` zinciri kalmaz.
-nonisolated public protocol PerchDefaultsValue: Sendable {
+nonisolated public protocol EdgelarkDefaultsValue: Sendable {
     /// Değeri okur; anahtar yoksa veya tip uyuşmuyorsa `nil`.
-    static func perchRead(from defaults: UserDefaults, key: String) -> Self?
+    static func edgelarkRead(from defaults: UserDefaults, key: String) -> Self?
     /// Değeri yazar.
-    func perchWrite(to defaults: UserDefaults, key: String)
+    func edgelarkWrite(to defaults: UserDefaults, key: String)
 }
 
-nonisolated extension Bool: PerchDefaultsValue {
-    public static func perchRead(from defaults: UserDefaults, key: String) -> Bool? {
+nonisolated extension Bool: EdgelarkDefaultsValue {
+    public static func edgelarkRead(from defaults: UserDefaults, key: String) -> Bool? {
         defaults.object(forKey: key) as? Bool
     }
 
-    public func perchWrite(to defaults: UserDefaults, key: String) {
+    public func edgelarkWrite(to defaults: UserDefaults, key: String) {
         defaults.set(self, forKey: key)
     }
 }
 
-nonisolated extension Int: PerchDefaultsValue {
-    public static func perchRead(from defaults: UserDefaults, key: String) -> Int? {
+nonisolated extension Int: EdgelarkDefaultsValue {
+    public static func edgelarkRead(from defaults: UserDefaults, key: String) -> Int? {
         defaults.object(forKey: key) as? Int
     }
 
-    public func perchWrite(to defaults: UserDefaults, key: String) {
+    public func edgelarkWrite(to defaults: UserDefaults, key: String) {
         defaults.set(self, forKey: key)
     }
 }
 
-nonisolated extension Double: PerchDefaultsValue {
-    public static func perchRead(from defaults: UserDefaults, key: String) -> Double? {
+nonisolated extension Double: EdgelarkDefaultsValue {
+    public static func edgelarkRead(from defaults: UserDefaults, key: String) -> Double? {
         defaults.object(forKey: key) as? Double
     }
 
-    public func perchWrite(to defaults: UserDefaults, key: String) {
+    public func edgelarkWrite(to defaults: UserDefaults, key: String) {
         defaults.set(self, forKey: key)
     }
 }
 
-nonisolated extension String: PerchDefaultsValue {
-    public static func perchRead(from defaults: UserDefaults, key: String) -> String? {
+nonisolated extension String: EdgelarkDefaultsValue {
+    public static func edgelarkRead(from defaults: UserDefaults, key: String) -> String? {
         defaults.string(forKey: key)
     }
 
-    public func perchWrite(to defaults: UserDefaults, key: String) {
+    public func edgelarkWrite(to defaults: UserDefaults, key: String) {
         defaults.set(self, forKey: key)
     }
 }
 
-nonisolated extension URL: PerchDefaultsValue {
+nonisolated extension URL: EdgelarkDefaultsValue {
     /// Dosya yolları plist'te okunabilir kalsın diye düz yol olarak saklanır.
-    public static func perchRead(from defaults: UserDefaults, key: String) -> URL? {
+    public static func edgelarkRead(from defaults: UserDefaults, key: String) -> URL? {
         guard let path = defaults.string(forKey: key), !path.isEmpty else { return nil }
         return URL(fileURLWithPath: (path as NSString).expandingTildeInPath).standardizedFileURL
     }
 
-    public func perchWrite(to defaults: UserDefaults, key: String) {
+    public func edgelarkWrite(to defaults: UserDefaults, key: String) {
         defaults.set(standardizedFileURL.path, forKey: key)
     }
 }
 
-nonisolated extension Dictionary: PerchDefaultsValue where Key == String, Value == String {
-    public static func perchRead(from defaults: UserDefaults, key: String) -> [String: String]? {
+nonisolated extension Dictionary: EdgelarkDefaultsValue where Key == String, Value == String {
+    public static func edgelarkRead(from defaults: UserDefaults, key: String) -> [String: String]? {
         defaults.dictionary(forKey: key) as? [String: String]
     }
 
-    public func perchWrite(to defaults: UserDefaults, key: String) {
+    public func edgelarkWrite(to defaults: UserDefaults, key: String) {
         defaults.set(self, forKey: key)
     }
 }
 
-nonisolated extension Array: PerchDefaultsValue where Element == String {
-    public static func perchRead(from defaults: UserDefaults, key: String) -> [String]? {
+nonisolated extension Array: EdgelarkDefaultsValue where Element == String {
+    public static func edgelarkRead(from defaults: UserDefaults, key: String) -> [String]? {
         defaults.stringArray(forKey: key)
     }
 
-    public func perchWrite(to defaults: UserDefaults, key: String) {
+    public func edgelarkWrite(to defaults: UserDefaults, key: String) {
         defaults.set(self, forKey: key)
     }
 }
@@ -89,7 +89,7 @@ nonisolated extension Array: PerchDefaultsValue where Element == String {
 // MARK: - Anahtar
 
 /// Tip güvenli bir `UserDefaults` anahtarı: ad + varsayılan değer bir arada.
-nonisolated public struct PerchDefaultsKey<Value: PerchDefaultsValue>: Sendable {
+nonisolated public struct EdgelarkDefaultsKey<Value: EdgelarkDefaultsValue>: Sendable {
     public let name: String
     public let defaultValue: Value
 
@@ -99,41 +99,41 @@ nonisolated public struct PerchDefaultsKey<Value: PerchDefaultsValue>: Sendable 
     }
 }
 
-/// Perch'in tüm `UserDefaults` anahtarları. Adlar kalıcıdır — değiştirilirse
+/// Edgelark'ın tüm `UserDefaults` anahtarları. Adlar kalıcıdır — değiştirilirse
 /// kullanıcının ayarı sıfırlanır.
-nonisolated public enum PerchDefaultsKeys {
+nonisolated public enum EdgelarkDefaultsKeys {
     /// Kullanıcının seçtiği not klasörü. Boşsa `FileStore.defaultNotesDirectory`.
-    public static let notesDirectory = PerchDefaultsKey<String>("notes.directory", default: "")
+    public static let notesDirectory = EdgelarkDefaultsKey<String>("notes.directory", default: "")
     /// Yazma durduktan sonra otomatik kaydetmeye kadar geçen süre (ms).
-    public static let notesAutosaveDelay = PerchDefaultsKey<Int>("notes.autosaveDelayMilliseconds", default: 800)
+    public static let notesAutosaveDelay = EdgelarkDefaultsKey<Int>("notes.autosaveDelayMilliseconds", default: 800)
     /// Panelde erişilebilir görev listesi gösterilsin mi?
-    public static let notesShowsTaskList = PerchDefaultsKey<Bool>("notes.showsTaskList", default: true)
+    public static let notesShowsTaskList = EdgelarkDefaultsKey<Bool>("notes.showsTaskList", default: true)
     /// Zone kimliği → modül kimliği eşleşmesi.
-    public static let zoneAssignments = PerchDefaultsKey<[String: String]>(ModuleRegistry.assignmentsDefaultsKey, default: [:])
+    public static let zoneAssignments = EdgelarkDefaultsKey<[String: String]>(ModuleRegistry.assignmentsDefaultsKey, default: [:])
     /// Raftaki öğe üst sınırı; aşılınca en eskiler düşer.
-    public static let shelfMaximumItemCount = PerchDefaultsKey<Int>("shelf.maximumItemCount", default: 200)
+    public static let shelfMaximumItemCount = EdgelarkDefaultsKey<Int>("shelf.maximumItemCount", default: 200)
     /// Pano geçmişindeki (sabitlenmemiş) öğe üst sınırı; aşılınca en eskiler düşer.
-    public static let clipboardMaximumItemCount = PerchDefaultsKey<Int>("clipboard.maximumItemCount", default: 300)
+    public static let clipboardMaximumItemCount = EdgelarkDefaultsKey<Int>("clipboard.maximumItemCount", default: 300)
     /// Kopyası pano geçmişine hiç alınmayan uygulamaların bundle kimlikleri.
-    public static let clipboardIgnoredBundleIDs = PerchDefaultsKey<[String]>("clipboard.ignoredBundleIDs", default: [])
+    public static let clipboardIgnoredBundleIDs = EdgelarkDefaultsKey<[String]>("clipboard.ignoredBundleIDs", default: [])
     /// Yeni macOS ekran görüntüleri rafa otomatik alınsın mı?
-    public static let shelfCapturesScreenshots = PerchDefaultsKey<Bool>("shelf.capturesScreenshots", default: true)
+    public static let shelfCapturesScreenshots = EdgelarkDefaultsKey<Bool>("shelf.capturesScreenshots", default: true)
     /// Yeni ekran görüntüsünde raf paneli kısa süre açılsın mı?
-    public static let shelfRevealsOnScreenshot = PerchDefaultsKey<Bool>("shelf.revealsOnScreenshot", default: true)
+    public static let shelfRevealsOnScreenshot = EdgelarkDefaultsKey<Bool>("shelf.revealsOnScreenshot", default: true)
 
-    /// Kısayol eylemi → tuş bileşimi (`PerchShortcut.storageString`). Burada yer
+    /// Kısayol eylemi → tuş bileşimi (`EdgelarkShortcut.storageString`). Burada yer
     /// almayan eylem varsayılanını kullanır; boş dize "kapatıldı" demektir.
-    public static let shortcutBindings = PerchDefaultsKey<[String: String]>("shortcuts.bindings", default: [:])
+    public static let shortcutBindings = EdgelarkDefaultsKey<[String: String]>("shortcuts.bindings", default: [:])
 
     // MARK: Genel
 
     /// İlk çalıştırma akışı tamamlandı mı (ya da pencere kapatılarak geçildi mi)?
-    public static let hasCompletedOnboarding = PerchDefaultsKey<Bool>("onboarding.completed", default: false)
+    public static let hasCompletedOnboarding = EdgelarkDefaultsKey<Bool>("onboarding.completed", default: false)
     /// Menü çubuğu simgesi gizli mi?
-    public static let hidesMenuBarIcon = PerchDefaultsKey<Bool>("general.hidesMenuBarIcon", default: false)
+    public static let hidesMenuBarIcon = EdgelarkDefaultsKey<Bool>("general.hidesMenuBarIcon", default: false)
     /// Menü çubuğu simgesi canlı durumu (oturum sayacı, kota uyarısı) göstersin mi?
     /// Varsayılan açık: sabit bir işaret hiçbir şey anlatmıyor.
-    public static let menuBarShowsLiveStatus = PerchDefaultsKey<Bool>("general.menuBarShowsLiveStatus", default: true)
+    public static let menuBarShowsLiveStatus = EdgelarkDefaultsKey<Bool>("general.menuBarShowsLiveStatus", default: true)
 
     // MARK: Kenar hassasiyeti (saniye)
 
@@ -142,26 +142,26 @@ nonisolated public enum PerchDefaultsKeys {
     // `nonisolated`, `ZoneHoverTuning`'in ise MainActor izolasyonunda olmasıdır.
 
     /// İmleç kenara değince ipucu şeridinin belirmesine kadar geçen süre.
-    public static let hoverPeekDelay = PerchDefaultsKey<Double>("shell.hover.peekDelay", default: 0.120)
+    public static let hoverPeekDelay = EdgelarkDefaultsKey<Double>("shell.hover.peekDelay", default: 0.120)
     /// İpucu şeridinden tam panele geçiş için beklenen ek süre.
-    public static let hoverExpandDelay = PerchDefaultsKey<Double>("shell.hover.expandDelay", default: 0.250)
+    public static let hoverExpandDelay = EdgelarkDefaultsKey<Double>("shell.hover.expandDelay", default: 0.250)
     /// İmleç çıktıktan sonra panelin açık kaldığı süre.
-    public static let hoverGraceInterval = PerchDefaultsKey<Double>("shell.hover.graceInterval", default: 0.400)
+    public static let hoverGraceInterval = EdgelarkDefaultsKey<Double>("shell.hover.graceInterval", default: 0.400)
     /// Modül isteğiyle (agent bitti vb.) kendiliğinden açılan panelin, imleç gelmezse
     /// ekranda kalma süresi. `ZoneManager.revealHoldDuration` ile aynı varsayılan.
-    public static let revealHoldDuration = PerchDefaultsKey<Double>("shell.revealHoldDuration", default: 8)
+    public static let revealHoldDuration = EdgelarkDefaultsKey<Double>("shell.revealHoldDuration", default: 8)
 
     // MARK: Modüller
 
     /// Kullanıcının kapattığı modüllerin kimlikleri (`ModuleID.rawValue`).
-    public static let disabledModules = PerchDefaultsKey<[String]>("modules.disabled", default: [])
+    public static let disabledModules = EdgelarkDefaultsKey<[String]>("modules.disabled", default: [])
 
     // MARK: Takvim
 
     /// Toplantıdan kaç dakika önce Takvim paneli kendiliğinden açılsın. 0 = kapalı.
-    public static let calendarRevealMinutesBefore = PerchDefaultsKey<Int>("calendar.revealMinutesBefore", default: 5)
+    public static let calendarRevealMinutesBefore = EdgelarkDefaultsKey<Int>("calendar.revealMinutesBefore", default: 5)
     /// Yaklaşan toplantı için sistem bildirimi gönderilsin mi? Varsayılan kapalı.
-    public static let calendarNotifies = PerchDefaultsKey<Bool>("calendar.notifies", default: false)
+    public static let calendarNotifies = EdgelarkDefaultsKey<Bool>("calendar.notifies", default: false)
 }
 
 // MARK: - Property wrapper
@@ -169,24 +169,24 @@ nonisolated public enum PerchDefaultsKeys {
 /// Tip güvenli `UserDefaults` erişimi.
 ///
 /// ```swift
-/// @PerchDefault(PerchDefaultsKeys.notesAutosaveDelay) var delay: Int
+/// @EdgelarkDefault(EdgelarkDefaultsKeys.notesAutosaveDelay) var delay: Int
 /// ```
 ///
-/// Gözlemlenebilir arayüz gerekiyorsa `PerchSettings` kullanılır; bu sarmalayıcı
+/// Gözlemlenebilir arayüz gerekiyorsa `EdgelarkSettings` kullanılır; bu sarmalayıcı
 /// arayüz dışı (UI'a bağlı olmayan) yerler içindir.
 @propertyWrapper
-nonisolated public struct PerchDefault<Value: PerchDefaultsValue> {
-    private let key: PerchDefaultsKey<Value>
+nonisolated public struct EdgelarkDefault<Value: EdgelarkDefaultsValue> {
+    private let key: EdgelarkDefaultsKey<Value>
     private let defaults: UserDefaults
 
-    public init(_ key: PerchDefaultsKey<Value>, defaults: UserDefaults = .standard) {
+    public init(_ key: EdgelarkDefaultsKey<Value>, defaults: UserDefaults = .standard) {
         self.key = key
         self.defaults = defaults
     }
 
     public var wrappedValue: Value {
-        get { Value.perchRead(from: defaults, key: key.name) ?? key.defaultValue }
-        nonmutating set { newValue.perchWrite(to: defaults, key: key.name) }
+        get { Value.edgelarkRead(from: defaults, key: key.name) ?? key.defaultValue }
+        nonmutating set { newValue.edgelarkWrite(to: defaults, key: key.name) }
     }
 
     /// Anahtarı tamamen siler — sonraki okuma varsayılana döner.
@@ -197,15 +197,15 @@ nonisolated public struct PerchDefault<Value: PerchDefaultsValue> {
 
 // MARK: - Gözlemlenebilir ayarlar
 
-/// Perch'in kullanıcı tercihleri. SwiftUI bunu gözlemler; disk tarafı
+/// Edgelark'ın kullanıcı tercihleri. SwiftUI bunu gözlemler; disk tarafı
 /// `FileStore`'a bu nesnedeki yollar verilerek kurulur.
 ///
 /// Tüm değerler `UserDefaults`'ta yaşar, nesnede kopya tutulmaz — başka bir
 /// süreç (ör. `defaults write`) değeri değiştirdiğinde bir sonraki okuma günceldir.
 @Observable
-public final class PerchSettings {
+public final class EdgelarkSettings {
     /// Uygulama genelinde paylaşılan örnek.
-    public static let shared = PerchSettings()
+    public static let shared = EdgelarkSettings()
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -226,20 +226,20 @@ public final class PerchSettings {
     // MARK: Notlar
 
     /// Notların tutulduğu klasör. Kullanıcı değiştirebilir; varsayılan
-    /// `~/Documents/Perch/Notes/`.
+    /// `~/Documents/Edgelark/Notes/`.
     ///
     /// Notlar kasıtlı olarak kullanıcının görebileceği bir yerde durur: düz `.md`
-    /// dosyaları, lock-in yok. Perch silinse bile notlar kullanıcıda kalır.
+    /// dosyaları, lock-in yok. Edgelark silinse bile notlar kullanıcıda kalır.
     public var notesDirectory: URL {
         get {
             access(keyPath: \.notesDirectory)
-            let raw = String.perchRead(from: defaults, key: PerchDefaultsKeys.notesDirectory.name) ?? ""
+            let raw = String.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.notesDirectory.name) ?? ""
             guard !raw.isEmpty else { return FileStore.defaultNotesDirectory }
             return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath).standardizedFileURL
         }
         set {
             withMutation(keyPath: \.notesDirectory) {
-                defaults.set(newValue.standardizedFileURL.path, forKey: PerchDefaultsKeys.notesDirectory.name)
+                defaults.set(newValue.standardizedFileURL.path, forKey: EdgelarkDefaultsKeys.notesDirectory.name)
             }
         }
     }
@@ -247,14 +247,14 @@ public final class PerchSettings {
     /// Kullanıcı kendi klasörünü seçmiş mi, yoksa varsayılanda mı?
     public var usesDefaultNotesDirectory: Bool {
         access(keyPath: \.notesDirectory)
-        let raw = String.perchRead(from: defaults, key: PerchDefaultsKeys.notesDirectory.name) ?? ""
+        let raw = String.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.notesDirectory.name) ?? ""
         return raw.isEmpty
     }
 
     /// Not klasörünü varsayılana döndürür.
     public func resetNotesDirectory() {
         withMutation(keyPath: \.notesDirectory) {
-            defaults.removeObject(forKey: PerchDefaultsKeys.notesDirectory.name)
+            defaults.removeObject(forKey: EdgelarkDefaultsKeys.notesDirectory.name)
         }
     }
 
@@ -262,13 +262,13 @@ public final class PerchSettings {
     public var notesAutosaveDelayMilliseconds: Int {
         get {
             access(keyPath: \.notesAutosaveDelayMilliseconds)
-            let value = Int.perchRead(from: defaults, key: PerchDefaultsKeys.notesAutosaveDelay.name)
-                ?? PerchDefaultsKeys.notesAutosaveDelay.defaultValue
+            let value = Int.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.notesAutosaveDelay.name)
+                ?? EdgelarkDefaultsKeys.notesAutosaveDelay.defaultValue
             return max(100, min(value, 10_000))
         }
         set {
             withMutation(keyPath: \.notesAutosaveDelayMilliseconds) {
-                defaults.set(newValue, forKey: PerchDefaultsKeys.notesAutosaveDelay.name)
+                defaults.set(newValue, forKey: EdgelarkDefaultsKeys.notesAutosaveDelay.name)
             }
         }
     }
@@ -282,12 +282,12 @@ public final class PerchSettings {
     public var notesShowsTaskList: Bool {
         get {
             access(keyPath: \.notesShowsTaskList)
-            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.notesShowsTaskList.name)
-                ?? PerchDefaultsKeys.notesShowsTaskList.defaultValue
+            return Bool.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.notesShowsTaskList.name)
+                ?? EdgelarkDefaultsKeys.notesShowsTaskList.defaultValue
         }
         set {
             withMutation(keyPath: \.notesShowsTaskList) {
-                defaults.set(newValue, forKey: PerchDefaultsKeys.notesShowsTaskList.name)
+                defaults.set(newValue, forKey: EdgelarkDefaultsKeys.notesShowsTaskList.name)
             }
         }
     }
@@ -298,13 +298,13 @@ public final class PerchSettings {
     public var shelfMaximumItemCount: Int {
         get {
             access(keyPath: \.shelfMaximumItemCount)
-            let value = Int.perchRead(from: defaults, key: PerchDefaultsKeys.shelfMaximumItemCount.name)
-                ?? PerchDefaultsKeys.shelfMaximumItemCount.defaultValue
+            let value = Int.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.shelfMaximumItemCount.name)
+                ?? EdgelarkDefaultsKeys.shelfMaximumItemCount.defaultValue
             return max(10, min(value, 2_000))
         }
         set {
             withMutation(keyPath: \.shelfMaximumItemCount) {
-                defaults.set(newValue, forKey: PerchDefaultsKeys.shelfMaximumItemCount.name)
+                defaults.set(newValue, forKey: EdgelarkDefaultsKeys.shelfMaximumItemCount.name)
             }
         }
     }
@@ -313,12 +313,12 @@ public final class PerchSettings {
     public var shelfCapturesScreenshots: Bool {
         get {
             access(keyPath: \.shelfCapturesScreenshots)
-            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.shelfCapturesScreenshots.name)
-                ?? PerchDefaultsKeys.shelfCapturesScreenshots.defaultValue
+            return Bool.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.shelfCapturesScreenshots.name)
+                ?? EdgelarkDefaultsKeys.shelfCapturesScreenshots.defaultValue
         }
         set {
             withMutation(keyPath: \.shelfCapturesScreenshots) {
-                defaults.set(newValue, forKey: PerchDefaultsKeys.shelfCapturesScreenshots.name)
+                defaults.set(newValue, forKey: EdgelarkDefaultsKeys.shelfCapturesScreenshots.name)
             }
         }
     }
@@ -328,12 +328,12 @@ public final class PerchSettings {
     public var shelfRevealsOnScreenshot: Bool {
         get {
             access(keyPath: \.shelfRevealsOnScreenshot)
-            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.shelfRevealsOnScreenshot.name)
-                ?? PerchDefaultsKeys.shelfRevealsOnScreenshot.defaultValue
+            return Bool.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.shelfRevealsOnScreenshot.name)
+                ?? EdgelarkDefaultsKeys.shelfRevealsOnScreenshot.defaultValue
         }
         set {
             withMutation(keyPath: \.shelfRevealsOnScreenshot) {
-                defaults.set(newValue, forKey: PerchDefaultsKeys.shelfRevealsOnScreenshot.name)
+                defaults.set(newValue, forKey: EdgelarkDefaultsKeys.shelfRevealsOnScreenshot.name)
             }
         }
     }
@@ -344,7 +344,7 @@ public final class PerchSettings {
     public var zoneAssignments: [Zone: ModuleID] {
         get {
             access(keyPath: \.zoneAssignments)
-            let raw = [String: String].perchRead(from: defaults, key: PerchDefaultsKeys.zoneAssignments.name) ?? [:]
+            let raw = [String: String].edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.zoneAssignments.name) ?? [:]
             var result: [Zone: ModuleID] = [:]
             for (zoneID, moduleID) in raw {
                 guard let zone = Zone(zoneID: zoneID) else { continue }
@@ -358,7 +358,7 @@ public final class PerchSettings {
                 for (zone, moduleID) in newValue {
                     raw[zone.id] = moduleID.rawValue
                 }
-                defaults.set(raw, forKey: PerchDefaultsKeys.zoneAssignments.name)
+                defaults.set(raw, forKey: EdgelarkDefaultsKeys.zoneAssignments.name)
             }
         }
     }
@@ -404,12 +404,12 @@ public final class PerchSettings {
     public var hasCompletedOnboarding: Bool {
         get {
             access(keyPath: \.hasCompletedOnboarding)
-            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.hasCompletedOnboarding.name)
-                ?? PerchDefaultsKeys.hasCompletedOnboarding.defaultValue
+            return Bool.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.hasCompletedOnboarding.name)
+                ?? EdgelarkDefaultsKeys.hasCompletedOnboarding.defaultValue
         }
         set {
             withMutation(keyPath: \.hasCompletedOnboarding) {
-                defaults.set(newValue, forKey: PerchDefaultsKeys.hasCompletedOnboarding.name)
+                defaults.set(newValue, forKey: EdgelarkDefaultsKeys.hasCompletedOnboarding.name)
             }
         }
     }
@@ -418,12 +418,12 @@ public final class PerchSettings {
     public var hidesMenuBarIcon: Bool {
         get {
             access(keyPath: \.hidesMenuBarIcon)
-            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.hidesMenuBarIcon.name)
-                ?? PerchDefaultsKeys.hidesMenuBarIcon.defaultValue
+            return Bool.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.hidesMenuBarIcon.name)
+                ?? EdgelarkDefaultsKeys.hidesMenuBarIcon.defaultValue
         }
         set {
             withMutation(keyPath: \.hidesMenuBarIcon) {
-                defaults.set(newValue, forKey: PerchDefaultsKeys.hidesMenuBarIcon.name)
+                defaults.set(newValue, forKey: EdgelarkDefaultsKeys.hidesMenuBarIcon.name)
             }
         }
     }
@@ -436,12 +436,12 @@ public final class PerchSettings {
     public var menuBarShowsLiveStatus: Bool {
         get {
             access(keyPath: \.menuBarShowsLiveStatus)
-            return Bool.perchRead(from: defaults, key: PerchDefaultsKeys.menuBarShowsLiveStatus.name)
-                ?? PerchDefaultsKeys.menuBarShowsLiveStatus.defaultValue
+            return Bool.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.menuBarShowsLiveStatus.name)
+                ?? EdgelarkDefaultsKeys.menuBarShowsLiveStatus.defaultValue
         }
         set {
             withMutation(keyPath: \.menuBarShowsLiveStatus) {
-                defaults.set(newValue, forKey: PerchDefaultsKeys.menuBarShowsLiveStatus.name)
+                defaults.set(newValue, forKey: EdgelarkDefaultsKeys.menuBarShowsLiveStatus.name)
             }
         }
     }
@@ -461,14 +461,14 @@ public final class PerchSettings {
         get {
             access(keyPath: \.hoverPeekDelay)
             return Self.clamped(
-                Double.perchRead(from: defaults, key: PerchDefaultsKeys.hoverPeekDelay.name)
-                    ?? PerchDefaultsKeys.hoverPeekDelay.defaultValue,
+                Double.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.hoverPeekDelay.name)
+                    ?? EdgelarkDefaultsKeys.hoverPeekDelay.defaultValue,
                 to: Self.hoverPeekDelayRange
             )
         }
         set {
             withMutation(keyPath: \.hoverPeekDelay) {
-                defaults.set(Self.clamped(newValue, to: Self.hoverPeekDelayRange), forKey: PerchDefaultsKeys.hoverPeekDelay.name)
+                defaults.set(Self.clamped(newValue, to: Self.hoverPeekDelayRange), forKey: EdgelarkDefaultsKeys.hoverPeekDelay.name)
             }
         }
     }
@@ -478,14 +478,14 @@ public final class PerchSettings {
         get {
             access(keyPath: \.hoverExpandDelay)
             return Self.clamped(
-                Double.perchRead(from: defaults, key: PerchDefaultsKeys.hoverExpandDelay.name)
-                    ?? PerchDefaultsKeys.hoverExpandDelay.defaultValue,
+                Double.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.hoverExpandDelay.name)
+                    ?? EdgelarkDefaultsKeys.hoverExpandDelay.defaultValue,
                 to: Self.hoverExpandDelayRange
             )
         }
         set {
             withMutation(keyPath: \.hoverExpandDelay) {
-                defaults.set(Self.clamped(newValue, to: Self.hoverExpandDelayRange), forKey: PerchDefaultsKeys.hoverExpandDelay.name)
+                defaults.set(Self.clamped(newValue, to: Self.hoverExpandDelayRange), forKey: EdgelarkDefaultsKeys.hoverExpandDelay.name)
             }
         }
     }
@@ -495,14 +495,14 @@ public final class PerchSettings {
         get {
             access(keyPath: \.hoverGraceInterval)
             return Self.clamped(
-                Double.perchRead(from: defaults, key: PerchDefaultsKeys.hoverGraceInterval.name)
-                    ?? PerchDefaultsKeys.hoverGraceInterval.defaultValue,
+                Double.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.hoverGraceInterval.name)
+                    ?? EdgelarkDefaultsKeys.hoverGraceInterval.defaultValue,
                 to: Self.hoverGraceIntervalRange
             )
         }
         set {
             withMutation(keyPath: \.hoverGraceInterval) {
-                defaults.set(Self.clamped(newValue, to: Self.hoverGraceIntervalRange), forKey: PerchDefaultsKeys.hoverGraceInterval.name)
+                defaults.set(Self.clamped(newValue, to: Self.hoverGraceIntervalRange), forKey: EdgelarkDefaultsKeys.hoverGraceInterval.name)
             }
         }
     }
@@ -516,14 +516,14 @@ public final class PerchSettings {
         get {
             access(keyPath: \.revealHoldDuration)
             return Self.clamped(
-                Double.perchRead(from: defaults, key: PerchDefaultsKeys.revealHoldDuration.name)
-                    ?? PerchDefaultsKeys.revealHoldDuration.defaultValue,
+                Double.edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.revealHoldDuration.name)
+                    ?? EdgelarkDefaultsKeys.revealHoldDuration.defaultValue,
                 to: Self.revealHoldDurationRange
             )
         }
         set {
             withMutation(keyPath: \.revealHoldDuration) {
-                defaults.set(Self.clamped(newValue, to: Self.revealHoldDurationRange), forKey: PerchDefaultsKeys.revealHoldDuration.name)
+                defaults.set(Self.clamped(newValue, to: Self.revealHoldDurationRange), forKey: EdgelarkDefaultsKeys.revealHoldDuration.name)
             }
         }
     }
@@ -534,10 +534,10 @@ public final class PerchSettings {
         access(keyPath: \.hoverExpandDelay)
         access(keyPath: \.hoverGraceInterval)
         access(keyPath: \.revealHoldDuration)
-        return defaults.object(forKey: PerchDefaultsKeys.hoverPeekDelay.name) == nil
-            && defaults.object(forKey: PerchDefaultsKeys.hoverExpandDelay.name) == nil
-            && defaults.object(forKey: PerchDefaultsKeys.hoverGraceInterval.name) == nil
-            && defaults.object(forKey: PerchDefaultsKeys.revealHoldDuration.name) == nil
+        return defaults.object(forKey: EdgelarkDefaultsKeys.hoverPeekDelay.name) == nil
+            && defaults.object(forKey: EdgelarkDefaultsKeys.hoverExpandDelay.name) == nil
+            && defaults.object(forKey: EdgelarkDefaultsKeys.hoverGraceInterval.name) == nil
+            && defaults.object(forKey: EdgelarkDefaultsKeys.revealHoldDuration.name) == nil
     }
 
     /// Üç eşik tek bir `ZoneHoverTuning` olarak. Hız koruması (velocity) kullanıcıya
@@ -561,16 +561,16 @@ public final class PerchSettings {
     /// `ZoneManager`'ın varsayılan bekleme süresine döner.
     public func resetHoverTuning() {
         withMutation(keyPath: \.hoverPeekDelay) {
-            defaults.removeObject(forKey: PerchDefaultsKeys.hoverPeekDelay.name)
+            defaults.removeObject(forKey: EdgelarkDefaultsKeys.hoverPeekDelay.name)
         }
         withMutation(keyPath: \.hoverExpandDelay) {
-            defaults.removeObject(forKey: PerchDefaultsKeys.hoverExpandDelay.name)
+            defaults.removeObject(forKey: EdgelarkDefaultsKeys.hoverExpandDelay.name)
         }
         withMutation(keyPath: \.hoverGraceInterval) {
-            defaults.removeObject(forKey: PerchDefaultsKeys.hoverGraceInterval.name)
+            defaults.removeObject(forKey: EdgelarkDefaultsKeys.hoverGraceInterval.name)
         }
         withMutation(keyPath: \.revealHoldDuration) {
-            defaults.removeObject(forKey: PerchDefaultsKeys.revealHoldDuration.name)
+            defaults.removeObject(forKey: EdgelarkDefaultsKeys.revealHoldDuration.name)
         }
     }
 
@@ -586,14 +586,14 @@ public final class PerchSettings {
     public var disabledModules: Set<ModuleID> {
         get {
             access(keyPath: \.disabledModules)
-            let raw = [String].perchRead(from: defaults, key: PerchDefaultsKeys.disabledModules.name)
-                ?? PerchDefaultsKeys.disabledModules.defaultValue
+            let raw = [String].edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.disabledModules.name)
+                ?? EdgelarkDefaultsKeys.disabledModules.defaultValue
             return Set(raw.map(ModuleID.init(_:)))
         }
         set {
             withMutation(keyPath: \.disabledModules) {
                 let raw = newValue.map(\.rawValue).sorted()
-                defaults.set(raw, forKey: PerchDefaultsKeys.disabledModules.name)
+                defaults.set(raw, forKey: EdgelarkDefaultsKeys.disabledModules.name)
             }
         }
     }
@@ -605,15 +605,15 @@ public final class PerchSettings {
     public var shortcutBindings: [String: String] {
         get {
             access(keyPath: \.shortcutBindings)
-            return [String: String].perchRead(from: defaults, key: PerchDefaultsKeys.shortcutBindings.name)
-                ?? PerchDefaultsKeys.shortcutBindings.defaultValue
+            return [String: String].edgelarkRead(from: defaults, key: EdgelarkDefaultsKeys.shortcutBindings.name)
+                ?? EdgelarkDefaultsKeys.shortcutBindings.defaultValue
         }
         set {
             withMutation(keyPath: \.shortcutBindings) {
                 if newValue.isEmpty {
-                    defaults.removeObject(forKey: PerchDefaultsKeys.shortcutBindings.name)
+                    defaults.removeObject(forKey: EdgelarkDefaultsKeys.shortcutBindings.name)
                 } else {
-                    newValue.perchWrite(to: defaults, key: PerchDefaultsKeys.shortcutBindings.name)
+                    newValue.edgelarkWrite(to: defaults, key: EdgelarkDefaultsKeys.shortcutBindings.name)
                 }
             }
         }

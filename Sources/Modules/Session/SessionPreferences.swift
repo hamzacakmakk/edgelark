@@ -16,14 +16,14 @@ public final class SessionPreferences {
 
     /// `UserDefaults` anahtarları — Ayarlar paneli (Faz 5) aynılarını yazar.
     public enum Keys {
-        public static let focusShortcutEnabled = "perch.session.focusShortcutEnabled"
-        public static let focusShortcutName = "perch.session.focusShortcutName"
-        public static let focusEndShortcutName = "perch.session.focusEndShortcutName"
-        public static let musicEnabled = "perch.session.musicEnabled"
-        public static let opensNotes = "perch.session.opensNotes"
-        public static let notifyOnPlannedEnd = "perch.session.notifyOnPlannedEnd"
-        public static let playSound = "perch.session.playSound"
-        public static let lastPlannedMinutes = "perch.session.lastPlannedMinutes"
+        public static let focusShortcutEnabled = "edgelark.session.focusShortcutEnabled"
+        public static let focusShortcutName = "edgelark.session.focusShortcutName"
+        public static let focusEndShortcutName = "edgelark.session.focusEndShortcutName"
+        public static let musicEnabled = "edgelark.session.musicEnabled"
+        public static let opensNotes = "edgelark.session.opensNotes"
+        public static let notifyOnPlannedEnd = "edgelark.session.notifyOnPlannedEnd"
+        public static let playSound = "edgelark.session.playSound"
+        public static let lastPlannedMinutes = "edgelark.session.lastPlannedMinutes"
     }
 
     /// Süre seçicideki seçenekler (dakika). `nil` açık uçlu.
@@ -73,7 +73,7 @@ public final class SessionPreferences {
     }
 
     /// Oturumla birlikte müzik istensin mi. Varsayılan: **kapalı**.
-    /// Now Playing modülü `perchSessionDidStart` ile bu değeri alır.
+    /// Now Playing modülü `edgelarkSessionDidStart` ile bu değeri alır.
     public var musicEnabled: Bool {
         get { access(keyPath: \.musicEnabled); return defaults.bool(forKey: Keys.musicEnabled) }
         set { withMutation(keyPath: \.musicEnabled) { defaults.set(newValue, forKey: Keys.musicEnabled) } }

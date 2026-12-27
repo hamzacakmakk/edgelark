@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<!--
-	  Hardened runtime altında Perch'in ihtiyaç duyduğu tek özel yetki.
+	  Hardened runtime altında Edgelark'ın ihtiyaç duyduğu tek özel yetki.
 	  Spotify ve Müzik uygulamasına AppleEvents (ScriptingBridge) göndermek için.
 	  Sandbox YOK (Accessibility + global mouse tracking sandbox'ta çalışmaz).
 	  disable-library-validation YOK (Sparkle dahil tüm framework'ler aynı Team ID ile imzalanır).

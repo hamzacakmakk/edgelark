@@ -1,0 +1,6905 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    " or " : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " ya da "
+          }
+        }
+      }
+    },
+    "## Rescued by Edgelark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "## Edgelark'tan kurtarılan"
+          }
+        }
+      }
+    },
+    "## Session — %@ %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "## Session — %1$@ %2$@ · %3$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "## Oturum — %@ %@ · %@"
+          }
+        }
+      }
+    },
+    "%@ ago" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ önce"
+          }
+        }
+      }
+    },
+    "%@ finished" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bitti"
+          }
+        }
+      }
+    },
+    "%@ for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ for %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ için %1$@"
+          }
+        }
+      }
+    },
+    "%@ has no shortcut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kısayolu yok"
+          }
+        }
+      }
+    },
+    "%@ is open, no track" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ açık, parça yok"
+          }
+        }
+      }
+    },
+    "%@ is running" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ koşuyor"
+          }
+        }
+      }
+    },
+    "%@ is waiting for input" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ girdi bekliyor"
+          }
+        }
+      }
+    },
+    "%@ isn't responding" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yanıt vermiyor"
+          }
+        }
+      }
+    },
+    "%@ needs permission" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için izin gerekiyor"
+          }
+        }
+      }
+    },
+    "%@ of focus done" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ odak tamamlandı"
+          }
+        }
+      }
+    },
+    "%@ s" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sn"
+          }
+        }
+      }
+    },
+    "%@ session finished" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oturumu bitti"
+          }
+        }
+      }
+    },
+    "%@ shortcut: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ shortcut: %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kısayolu: %@"
+          }
+        }
+      }
+    },
+    "%@ wasn't found on this Mac" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bu makinede bulunamadı"
+          }
+        }
+      }
+    },
+    "%@ weekly" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ haftalık"
+          }
+        }
+      }
+    },
+    "%@ · waiting %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · waiting %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ bekliyor"
+          }
+        }
+      }
+    },
+    "%@ — sign-in needed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — bağlantı gerekiyor"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%@, %@ left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@ left"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ kaldı"
+          }
+        }
+      }
+    },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%@, items: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, items: %2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %lld öğe"
+          }
+        }
+      }
+    },
+    "%@, planned time is up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, planlanan süre doldu"
+          }
+        }
+      }
+    },
+    "%@, related to the active project" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, aktif projeyle ilgili"
+          }
+        }
+      }
+    },
+    "%@: %lld%% left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld%% left"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: kalan %%%lld"
+          }
+        }
+      }
+    },
+    "%@: quota unavailable" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: kota ölçülemedi"
+          }
+        }
+      }
+    },
+    "%@: rate limited" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: hız sınırı"
+          }
+        }
+      }
+    },
+    "%lld changes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld change"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changes"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld değişiklik"
+          }
+        }
+      }
+    },
+    "%lld characters" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld karakter"
+          }
+        }
+      }
+    },
+    "%lld d %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld d %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld g %@"
+          }
+        }
+      }
+    },
+    "%lld h" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sa"
+          }
+        }
+      }
+    },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld h %2$lld min"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sa %lld dk"
+          }
+        }
+      }
+    },
+    "%lld hours" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hours"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld saat"
+          }
+        }
+      }
+    },
+    "%lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld öğe"
+          }
+        }
+      }
+    },
+    "%lld items added" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item added"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items added"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld öğe eklendi"
+          }
+        }
+      }
+    },
+    "%lld items · ⌘1–9 to copy back" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item · ⌘1–9 to copy back"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items · ⌘1–9 to copy back"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld öğe · ⌘1–9 geri koy"
+          }
+        }
+      }
+    },
+    "%lld left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kaldı"
+          }
+        }
+      }
+    },
+    "%lld lines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld satır"
+          }
+        }
+      }
+    },
+    "%lld meetings tomorrow; the first is %@ %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld meetings tomorrow; the first is %2$@ %3$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarın %lld toplantı var; ilki %@ %@."
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dk"
+          }
+        }
+      }
+    },
+    "%lld minutes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dakika"
+          }
+        }
+      }
+    },
+    "%lld more requests waiting" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more request waiting"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more requests waiting"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sırada %lld istek daha"
+          }
+        }
+      }
+    },
+    "%lld ms" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms"
+          }
+        }
+      }
+    },
+    "%lld percent" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yüzde %lld"
+          }
+        }
+      }
+    },
+    "%lld percent left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yüzde %lld kaldı"
+          }
+        }
+      }
+    },
+    "%lld results · ↩ to copy back" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result · ↩ to copy back"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results · ↩ to copy back"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sonuç · ↩ geri koy"
+          }
+        }
+      }
+    },
+    "%lld s" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sn"
+          }
+        }
+      }
+    },
+    "%lld seconds" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld second"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seconds"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld saniye"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%%%lld"
+          }
+        }
+      }
+    },
+    "%lld-minute window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dakikalık pencere"
+          }
+        }
+      }
+    },
+    "%lld. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "+%lld −%lld lines" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "+%1$lld −%2$lld lines"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld −%lld satır"
+          }
+        }
+      }
+    },
+    "- Commit list:" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Commit'ler:"
+          }
+        }
+      }
+    },
+    "- Commits: %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Commit: %lld"
+          }
+        }
+      }
+    },
+    "- Finished agents: %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Biten agent: %lld"
+          }
+        }
+      }
+    },
+    "- Planned: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Planlanan: %@"
+          }
+        }
+      }
+    },
+    "- Project: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "- Proje: %@"
+          }
+        }
+      }
+    },
+    "128k · 42% · 03:12" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "5-hour window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 saatlik pencere"
+          }
+        }
+      }
+    },
+    "78%" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "A glow travels along the strip while an agent works. When off, only the strip's color tells you it's running." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir agent çalışırken şerit boyunca bir parlaklık gezinir. Kapalıyken koşma bilgisi yalnız şeridin renginden okunur."
+          }
+        }
+      }
+    },
+    "A system sound with the notification. Off by default." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimle birlikte sistem sesi. Varsayılan kapalı."
+          }
+        }
+      }
+    },
+    "API key mode: no ChatGPT quota, reading local logs." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API anahtarı modu: ChatGPT kotası yok, yerel kayıt okunuyor."
+          }
+        }
+      }
+    },
+    "About" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hakkında"
+          }
+        }
+      }
+    },
+    "About %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Hakkında"
+          }
+        }
+      }
+    },
+    "Accent" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "Accent tint" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "Accessibility" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişilebilirlik"
+          }
+        }
+      }
+    },
+    "Accessibility Access" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişilebilirlik İzni"
+          }
+        }
+      }
+    },
+    "Accessibility access needed…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişilebilirlik izni gerekli…"
+          }
+        }
+      }
+    },
+    "Activate" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etkinleştir"
+          }
+        }
+      }
+    },
+    "Activate to choose a module; drag to another slot to move it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modül seçmek için etkinleştirin; taşımak için başka bir slota sürükleyin."
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekle"
+          }
+        }
+      }
+    },
+    "Add or hide providers" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağlayıcı ekle veya gizle"
+          }
+        }
+      }
+    },
+    "Add the \"Set Focus\" action: Turn Do Not Disturb On until Turned Off." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"Odak Ayarla\" eylemini ekle: Rahatsız Etmeyin → Aç, Kapatılana kadar."
+          }
+        }
+      }
+    },
+    "Add the clipboard to the shelf" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panodakini rafa ekle"
+          }
+        }
+      }
+    },
+    "Add the clipboard to the shelf (⌘⇧V)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panodakini rafa ekle (⌘⇧V)"
+          }
+        }
+      }
+    },
+    "Add the summary to Notes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özeti notlara ekle"
+          }
+        }
+      }
+    },
+    "Add to Notes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notlara ekle"
+          }
+        }
+      }
+    },
+    "Added from clipboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panodan eklendi"
+          }
+        }
+      }
+    },
+    "Added to Notes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notlara eklendi"
+          }
+        }
+      }
+    },
+    "Agents" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent'lar"
+          }
+        }
+      }
+    },
+    "All day" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm gün"
+          }
+        }
+      }
+    },
+    "All day tomorrow: %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarın tüm gün: %@."
+          }
+        }
+      }
+    },
+    "All providers are hidden" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağlayıcıların hepsi gizli"
+          }
+        }
+      }
+    },
+    "All shortcuts" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm kısayollar"
+          }
+        }
+      }
+    },
+    "Allow" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin ver"
+          }
+        }
+      }
+    },
+    "Allow calendar access" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvim erişimine izin ver"
+          }
+        }
+      }
+    },
+    "Allow…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin Ver…"
+          }
+        }
+      }
+    },
+    "Always allow this session: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturumda hep izin ver: %@"
+          }
+        }
+      }
+    },
+    "Animate the Edge Strip While Running" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koşarken Kenar Şeridi Canlansın"
+          }
+        }
+      }
+    },
+    "Another app is using this combination." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu bileşimi başka bir uygulama kullanıyor."
+          }
+        }
+      }
+    },
+    "Answer in terminal" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminalde yanıtla"
+          }
+        }
+      }
+    },
+    "Anthropic doesn't publish the quota locally. " : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kota Anthropic tarafından yerel olarak yayımlanmıyor. "
+          }
+        }
+      }
+    },
+    "Anthropic rate limit — retrying after %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anthropic hız sınırı — %@ sonrası yeniden denenecek"
+          }
+        }
+      }
+    },
+    "Anthropic rejected the token: run `claude` in a terminal to sign in again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anthropic belirteci reddetti: terminalde `claude` çalıştırıp girişi yenile."
+          }
+        }
+      }
+    },
+    "App isn't open" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulama açık değil"
+          }
+        }
+      }
+    },
+    "Approve" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onayla"
+          }
+        }
+      }
+    },
+    "Approve (⌘↩)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onayla (⌘↩)"
+          }
+        }
+      }
+    },
+    "Approve Claude Code Permissions from Edgelark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code İzinlerini Edgelark'tan Onayla"
+          }
+        }
+      }
+    },
+    "Approve plan" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planı onayla"
+          }
+        }
+      }
+    },
+    "Ask in the Terminal When It's in Front" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal Öndeyken Orada Sor"
+          }
+        }
+      }
+    },
+    "Asked on first use" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlk kullanımda istenir"
+          }
+        }
+      }
+    },
+    "Ask…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin İste…"
+          }
+        }
+      }
+    },
+    "Automation" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomasyon"
+          }
+        }
+      }
+    },
+    "Autosave" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik Kaydetme"
+          }
+        }
+      }
+    },
+    "Backing off — %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri çekilme sürüyor — %@"
+          }
+        }
+      }
+    },
+    "Before the hint strip appears." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İpucu şeridinin belirmesi."
+          }
+        }
+      }
+    },
+    "Before the panel opens while you rest on the strip." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şeritte durunca panelin açılması."
+          }
+        }
+      }
+    },
+    "Bottom edge" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt kenar"
+          }
+        }
+      }
+    },
+    "Bottom left corner" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol alt köşe"
+          }
+        }
+      }
+    },
+    "Bottom right corner" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağ alt köşe"
+          }
+        }
+      }
+    },
+    "Bring All to Front" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü Öne Getir"
+          }
+        }
+      }
+    },
+    "Bring the %@ session forward" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oturumunu öne al"
+          }
+        }
+      }
+    },
+    "Bring the App Forward" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulamayı Öne Al"
+          }
+        }
+      }
+    },
+    "Brings forward the editor or terminal the agent runs in." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent'ın koştuğu editör ya da terminal öne getirilir."
+          }
+        }
+      }
+    },
+    "Brings the session's app forward" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumun uygulamasını öne alır"
+          }
+        }
+      }
+    },
+    "Calendar" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvim"
+          }
+        }
+      }
+    },
+    "Calendar access" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvimine erişim"
+          }
+        }
+      }
+    },
+    "Calendar access is off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvim erişimi kapalı"
+          }
+        }
+      }
+    },
+    "Can't read without permission" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin olmadan okunamıyor"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vazgeç"
+          }
+        }
+      }
+    },
+    "Careful: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikkat: %@"
+          }
+        }
+      }
+    },
+    "Changes apply to the edges right away." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Değişiklikler kenarlara hemen uygulanır."
+          }
+        }
+      }
+    },
+    "Chat" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbet"
+          }
+        }
+      }
+    },
+    "Check again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden yokla"
+          }
+        }
+      }
+    },
+    "Check every provider again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm sağlayıcıları yeniden yokla"
+          }
+        }
+      }
+    },
+    "Check for Updates…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeleri Denetle…"
+          }
+        }
+      }
+    },
+    "Checked" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İşaretli"
+          }
+        }
+      }
+    },
+    "Checking providers" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağlayıcıları yokluyor"
+          }
+        }
+      }
+    },
+    "Checks stopped" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoklama durdu"
+          }
+        }
+      }
+    },
+    "Checks this provider again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sağlayıcıyı yeniden yoklar"
+          }
+        }
+      }
+    },
+    "Choose" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seç"
+          }
+        }
+      }
+    },
+    "Choose Your Edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenarları Seçin"
+          }
+        }
+      }
+    },
+    "Choose a shortcut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayol seç"
+          }
+        }
+      }
+    },
+    "Choose where to keep your notes. Existing notes move there; files with the same name aren't overwritten." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notların tutulacağı klasörü seçin. Mevcut notlar oraya taşınır; aynı adlı dosya varsa üzerine yazılmaz."
+          }
+        }
+      }
+    },
+    "Choose…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seç…"
+          }
+        }
+      }
+    },
+    "Claude Code isn't installed. Run `claude` once." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code kurulu değil. `claude` komutunu bir kez çalıştır."
+          }
+        }
+      }
+    },
+    "Claude Code token expired: run `claude` in a terminal to sign in again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code belirtecinin süresi dolmuş: terminalde `claude` çalıştırıp girişi yenile."
+          }
+        }
+      }
+    },
+    "Clear everything that isn't pinned" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenmemiş tüm kopyaları temizle"
+          }
+        }
+      }
+    },
+    "Clear history" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmişi temizle"
+          }
+        }
+      }
+    },
+    "Clear search" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aramayı temizle"
+          }
+        }
+      }
+    },
+    "Clear?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temizle?"
+          }
+        }
+      }
+    },
+    "Click a panel to pin it; Escape closes it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panele tıklayınca sabitlenir; Escape ile kapanır."
+          }
+        }
+      }
+    },
+    "Click a row to put it back on the clipboard, then paste with ⌘V." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tıkladığın satır panoya geri konur, ⌘V ile yapıştırırsın."
+          }
+        }
+      }
+    },
+    "Click a shortcut and press the new combination." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kısayola tıklayıp yeni bileşimi tuşla."
+          }
+        }
+      }
+    },
+    "Click a slot to pick a module; drag to move it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slota tıklayıp modül seçin; sürükleyerek yer değiştirin."
+          }
+        }
+      }
+    },
+    "Clipboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pano"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapat"
+          }
+        }
+      }
+    },
+    "Close grace" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapanma payı"
+          }
+        }
+      }
+    },
+    "Close summary" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özeti kapat"
+          }
+        }
+      }
+    },
+    "Codex is in API key mode; run `codex login` with a ChatGPT account to see the ChatGPT quota." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex API anahtarı modunda; ChatGPT kotası için `codex login` ile ChatGPT hesabına gir."
+          }
+        }
+      }
+    },
+    "Codex isn't installed on this Mac." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex bu makinede kurulu değil."
+          }
+        }
+      }
+    },
+    "Codex token expired: run `codex` in a terminal to sign in again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex belirtecinin süresi dolmuş: terminalde `codex` çalıştırıp girişi yenile."
+          }
+        }
+      }
+    },
+    "Coming with Sparkle." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparkle ile gelecek."
+          }
+        }
+      }
+    },
+    "Command %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komut %lld"
+          }
+        }
+      }
+    },
+    "Command Palette" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komut Paleti"
+          }
+        }
+      }
+    },
+    "Command palette" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komut paleti"
+          }
+        }
+      }
+    },
+    "Commit: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit: %@"
+          }
+        }
+      }
+    },
+    "Completions" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamamlama"
+          }
+        }
+      }
+    },
+    "Confirm clearing" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temizlemeyi onayla"
+          }
+        }
+      }
+    },
+    "Connect a Shortcut for Focus" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus için bir Kısayol bağla"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopyalandı"
+          }
+        }
+      }
+    },
+    "Copied `%@` to the clipboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`%@` panoya kopyalandı"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopyala"
+          }
+        }
+      }
+    },
+    "Copy Text" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metni Kopyala"
+          }
+        }
+      }
+    },
+    "Copy command" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komutu kopyala"
+          }
+        }
+      }
+    },
+    "Couldn't add the file" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya alınamadı"
+          }
+        }
+      }
+    },
+    "Couldn't add the file to the shelf: %@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't add the file to the shelf: %1$@ — %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya rafa alınamadı: %@ — %@"
+          }
+        }
+      }
+    },
+    "Couldn't decode Claude Code credentials: run `claude` in a terminal to sign in again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code kimlik bilgisi çözülemedi: terminalde `claude` çalıştırıp girişi yenile."
+          }
+        }
+      }
+    },
+    "Couldn't decode Codex credentials: run `codex login` in a terminal." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex kimlik bilgisi çözülemedi: terminalde `codex login` çalıştır."
+          }
+        }
+      }
+    },
+    "Couldn't get the official quota (%@)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resmî kota alınamadı (%@)"
+          }
+        }
+      }
+    },
+    "Couldn't open SQLite" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQLite açılamadı"
+          }
+        }
+      }
+    },
+    "Couldn't open the note file" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not dosyası açılamadı"
+          }
+        }
+      }
+    },
+    "Couldn't prepare the folder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör hazırlanamadı"
+          }
+        }
+      }
+    },
+    "Couldn't prepare the folder: %@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't prepare the folder: %1$@ — %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör hazırlanamadı: %@ — %@"
+          }
+        }
+      }
+    },
+    "Couldn't reach the server. Check your internet connection and try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucuya ulaşılamadı; internet bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Couldn't read" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okunamadı"
+          }
+        }
+      }
+    },
+    "Couldn't read clipboard history — %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pano geçmişi okunamadı — %@"
+          }
+        }
+      }
+    },
+    "Couldn't read history" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmiş okunamadı"
+          }
+        }
+      }
+    },
+    "Couldn't read table `%@`" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`%@` tablosu okunamadı"
+          }
+        }
+      }
+    },
+    "Couldn't read the file: %@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't read the file: %1$@ — %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya okunamadı: %@ — %@"
+          }
+        }
+      }
+    },
+    "Couldn't read the image" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görsel okunamadı"
+          }
+        }
+      }
+    },
+    "Couldn't read the keychain (%d): run `claude` in a terminal to sign in again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar Zinciri okunamadı (%d): terminalde `claude` çalıştırıp girişi yenile."
+          }
+        }
+      }
+    },
+    "Couldn't read the shelf" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raf okunamadı"
+          }
+        }
+      }
+    },
+    "Couldn't read the shelf index — %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raf dizini okunamadı — %@"
+          }
+        }
+      }
+    },
+    "Couldn't read the text" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin okunamadı"
+          }
+        }
+      }
+    },
+    "Couldn't read ~/.claude/settings.json (not valid JSON). The file was left untouched." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~/.claude/settings.json okunamadı (geçerli JSON değil). Dosyaya dokunulmadı."
+          }
+        }
+      }
+    },
+    "Couldn't run shortcut: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayol çalıştırılamadı: %@"
+          }
+        }
+      }
+    },
+    "Couldn't save" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilemedi"
+          }
+        }
+      }
+    },
+    "Couldn't save clipboard history — %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pano geçmişi kaydedilemedi — %@"
+          }
+        }
+      }
+    },
+    "Couldn't save the file: %@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't save the file: %1$@ — %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya kaydedilemedi: %@ — %@"
+          }
+        }
+      }
+    },
+    "Couldn't save the shelf — %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raf kaydedilemedi — %@"
+          }
+        }
+      }
+    },
+    "Create a new shortcut in the Shortcuts app." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayollar uygulamasında yeni bir kısayol oluştur."
+          }
+        }
+      }
+    },
+    "Cursor doesn't write usage to its local state." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cursor kullanım oranını yerel duruma yazmıyor."
+          }
+        }
+      }
+    },
+    "Cursor wasn't found on this Mac." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cursor bu makinede bulunamadı."
+          }
+        }
+      }
+    },
+    "Cut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kes"
+          }
+        }
+      }
+    },
+    "Default folder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılan klasör"
+          }
+        }
+      }
+    },
+    "Default layout" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılan yerleşim"
+          }
+        }
+      }
+    },
+    "Default timings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılan süreler"
+          }
+        }
+      }
+    },
+    "Defaults use ⌃⌥: most ⌘ shortcuts already do something in some app, and a global shortcut would steal them." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılanlar ⌃⌥ bileşimleridir: ⌘'li kısayolların çoğu bir uygulamada bir işe yarıyor ve global kısayol onları çalar."
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sil"
+          }
+        }
+      }
+    },
+    "Denied" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reddedildi"
+          }
+        }
+      }
+    },
+    "Deny" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reddet"
+          }
+        }
+      }
+    },
+    "Deny (⌘⌫)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reddet (⌘⌫)"
+          }
+        }
+      }
+    },
+    "Dock" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "Done" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitti"
+          }
+        }
+      }
+    },
+    "Done with meetings for today" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugünkü toplantılar bitti"
+          }
+        }
+      }
+    },
+    "Drag things here" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buraya sürükle"
+          }
+        }
+      }
+    },
+    "Drop files, links, text or images. ⌘⇧V for the clipboard." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya, bağlantı, metin ya da görsel bırak. Panodaki için ⌘⇧V."
+          }
+        }
+      }
+    },
+    "Drop files, links, text or images; items are grouped by project." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya, bağlantı, metin ya da görsel bırak; öğeler projeye göre ayrılır."
+          }
+        }
+      }
+    },
+    "EDGELARK-XXXX-XXXX-XXXX" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "Edge Sensitivity" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenar Hassasiyeti"
+          }
+        }
+      }
+    },
+    "Edge map" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenar haritası"
+          }
+        }
+      }
+    },
+    "Edge sounds" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenar sesleri"
+          }
+        }
+      }
+    },
+    "Edgelark" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "Edgelark Settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark Ayarları"
+          }
+        }
+      }
+    },
+    "Edgelark reads your calendars to show your next meeting and its join link. Nothing leaves this Mac." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradaki toplantını ve katılma bağlantısını göstermek için Edgelark takvimlerini okur. Veriler bu Mac'ten çıkmaz."
+          }
+        }
+      }
+    },
+    "Edgelark stays out of it; Claude Code asks in the terminal" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark karar vermez; Claude Code soruyu terminalde sorar"
+          }
+        }
+      }
+    },
+    "Edgelark will be ready in the menu bar when you log in." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark oturum açıldığında menü çubuğunda hazır olur."
+          }
+        }
+      }
+    },
+    "Edgelark — %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark — %@"
+          }
+        }
+      }
+    },
+    "Edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenarlar"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düzen"
+          }
+        }
+      }
+    },
+    "Edit Shortcuts" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayolları Düzenle"
+          }
+        }
+      }
+    },
+    "Edit file" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya düzenle"
+          }
+        }
+      }
+    },
+    "Edit notebook" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not defteri düzenle"
+          }
+        }
+      }
+    },
+    "Elapsed time" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçen süre"
+          }
+        }
+      }
+    },
+    "Empty" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boş"
+          }
+        }
+      }
+    },
+    "Empty task" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boş görev"
+          }
+        }
+      }
+    },
+    "Empty task, line %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boş görev, satır %lld"
+          }
+        }
+      }
+    },
+    "End" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitir"
+          }
+        }
+      }
+    },
+    "End it or keep going, your call." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitirmek ya da sürdürmek sana kalmış."
+          }
+        }
+      }
+    },
+    "End the interrupted session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarım oturumu bitir"
+          }
+        }
+      }
+    },
+    "End the session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumu bitir"
+          }
+        }
+      }
+    },
+    "Ended — %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitti — %@"
+          }
+        }
+      }
+    },
+    "Error: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hata: %@"
+          }
+        }
+      }
+    },
+    "Escape saves and closes." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escape kaydeder ve kapatır."
+          }
+        }
+      }
+    },
+    "Events" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olaylar"
+          }
+        }
+      }
+    },
+    "Every feature is unlocked in this build." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu derlemede tüm özellikler açık."
+          }
+        }
+      }
+    },
+    "Every module returns to its preferred edge." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her modül tercih ettiği kenara döner."
+          }
+        }
+      }
+    },
+    "Expected data schema not found: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beklenen veri şeması bulunamadı: %@"
+          }
+        }
+      }
+    },
+    "Fetch from web" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web'den al"
+          }
+        }
+      }
+    },
+    "File" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya"
+          }
+        }
+      }
+    },
+    "File not found" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya bulunamadı"
+          }
+        }
+      }
+    },
+    "Folder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör"
+          }
+        }
+      }
+    },
+    "Free — Agent HUD and Notes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz — Agent HUD ve Notlar"
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genel"
+          }
+        }
+      }
+    },
+    "Get Started" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başla"
+          }
+        }
+      }
+    },
+    "GitHub" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "GitHub CLI isn't installed: `brew install gh`." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub CLI kurulu değil: `brew install gh`."
+          }
+        }
+      }
+    },
+    "Global shortcuts work on top of every app." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global kısayollar her uygulamanın üstünde çalışır."
+          }
+        }
+      }
+    },
+    "Granted" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verildi"
+          }
+        }
+      }
+    },
+    "Hide" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizle"
+          }
+        }
+      }
+    },
+    "Hide %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'i Gizle"
+          }
+        }
+      }
+    },
+    "Hide Menu Bar Icon" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü Çubuğu Simgesini Gizle"
+          }
+        }
+      }
+    },
+    "Hide Others" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğerlerini Gizle"
+          }
+        }
+      }
+    },
+    "Hide the menu bar icon?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğu simgesi gizlensin mi?"
+          }
+        }
+      }
+    },
+    "History" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmiş"
+          }
+        }
+      }
+    },
+    "Hit the rate limit" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hız sınırına takıldı"
+          }
+        }
+      }
+    },
+    "How long a panel opened by a finished agent stays." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent bitince açılan panelin kalma süresi."
+          }
+        }
+      }
+    },
+    "How long the panel stays after the pointer leaves." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İmleç çıkınca panelin açık kalması."
+          }
+        }
+      }
+    },
+    "If you're already looking at the agent's terminal, the question appears there instead of the panel." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent'ın terminaline zaten bakıyorsan soru panelde değil terminalde çıkar."
+          }
+        }
+      }
+    },
+    "Image" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görsel"
+          }
+        }
+      }
+    },
+    "Image · %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görsel · %@"
+          }
+        }
+      }
+    },
+    "In this project" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu projede"
+          }
+        }
+      }
+    },
+    "Inner radius · chip elevation" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İç yarıçap · çip yükseltisi"
+          }
+        }
+      }
+    },
+    "Install either one and the current track and controls live here." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İkisinden biri kurulunca çalan parça ve kontroller burada olur."
+          }
+        }
+      }
+    },
+    "Interrupted session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarım kalan oturum"
+          }
+        }
+      }
+    },
+    "Join" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katıl"
+          }
+        }
+      }
+    },
+    "Join the %@ meeting" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ toplantısına katıl"
+          }
+        }
+      }
+    },
+    "Join the meeting" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toplantıya katıl"
+          }
+        }
+      }
+    },
+    "Key" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar"
+          }
+        }
+      }
+    },
+    "Keychain access denied: click this row to be asked again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar Zinciri erişimi reddedildi: yeniden sormak için bu satıra tıkla."
+          }
+        }
+      }
+    },
+    "Keychain access needed: click this row and choose \"Always Allow\" in the dialog." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar Zinciri erişimi gerekiyor: bu satıra tıkla, çıkan pencerede \"Her Zaman İzin Ver\"i seç."
+          }
+        }
+      }
+    },
+    "Last refreshed: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son yenileme: %@"
+          }
+        }
+      }
+    },
+    "Last verified" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son doğrulama"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonra"
+          }
+        }
+      }
+    },
+    "Launch at Login" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girişte Başlat"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşim"
+          }
+        }
+      }
+    },
+    "Left edge" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol kenar"
+          }
+        }
+      }
+    },
+    "Left edge, bottom" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol kenar, alt"
+          }
+        }
+      }
+    },
+    "Left edge, top" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol kenar, üst"
+          }
+        }
+      }
+    },
+    "License" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans"
+          }
+        }
+      }
+    },
+    "License key" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans anahtarı"
+          }
+        }
+      }
+    },
+    "Link" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı"
+          }
+        }
+      }
+    },
+    "Listing shortcuts…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayollar listeleniyor…"
+          }
+        }
+      }
+    },
+    "Live Status in Menu Bar" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü Çubuğunda Canlı Durum"
+          }
+        }
+      }
+    },
+    "MCP · %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP · %@"
+          }
+        }
+      }
+    },
+    "Markdown note. Escape saves and closes the panel, Command-Return turns the line into a checkbox." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown notu. Escape kaydedip paneli kapatır, Command-Return satırı onay kutusuna çevirir."
+          }
+        }
+      }
+    },
+    "Membership: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelik: %@"
+          }
+        }
+      }
+    },
+    "Minimize" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simge Durumuna Küçült"
+          }
+        }
+      }
+    },
+    "Model-specific weekly" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modele özel haftalık"
+          }
+        }
+      }
+    },
+    "Modules" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modüller"
+          }
+        }
+      }
+    },
+    "Music" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Müzik"
+          }
+        }
+      }
+    },
+    "NEEDS PERMISSION" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İZİN İSTİYOR"
+          }
+        }
+      }
+    },
+    "Name the shortcut, then pick it from the list below or type its name." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayola bir ad ver; aşağıdaki listeden seç ya da adı yaz."
+          }
+        }
+      }
+    },
+    "Needed to open panels when the pointer reaches an edge, and to tell your project from the front window's title. Your keystrokes are never read." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İmleç kenara gelince paneli açmak ve öndeki pencerenin başlığından projeyi anlamak için gerekir. Tuş vuruşlarınız okunmaz."
+          }
+        }
+      }
+    },
+    "Needed to talk to Spotify and Music to show and control the current track; asked for on first use." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalan parçayı gösterip kontrol etmek için Spotify ve Müzik ile konuşmak gerekir; izin ilk kullanımda istenir."
+          }
+        }
+      }
+    },
+    "Neither Spotify nor Music is installed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify ya da Müzik kurulu değil"
+          }
+        }
+      }
+    },
+    "Neutral glass" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nötr cam"
+          }
+        }
+      }
+    },
+    "Next event" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradaki olay"
+          }
+        }
+      }
+    },
+    "Next track" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki parça"
+          }
+        }
+      }
+    },
+    "Next track (→)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki parça (→)"
+          }
+        }
+      }
+    },
+    "No `rate_limits` in the rollout logs — the schema may have changed." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollout kayıtlarında `rate_limits` bulunamadı — şema değişmiş olabilir."
+          }
+        }
+      }
+    },
+    "No active Copilot quota on this account." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hesapta etkin Copilot kotası bulunamadı."
+          }
+        }
+      }
+    },
+    "No agents running" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalışan agent yok"
+          }
+        }
+      }
+    },
+    "No command matches “%@”" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ile eşleşen komut yok"
+          }
+        }
+      }
+    },
+    "No connection: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı yok: %@"
+          }
+        }
+      }
+    },
+    "No meetings today" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugün toplantı yok"
+          }
+        }
+      }
+    },
+    "No model calls in the last 5 hours." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son 5 saatte model çağrısı yok."
+          }
+        }
+      }
+    },
+    "No player is open" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatıcı açık değil"
+          }
+        }
+      }
+    },
+    "No project detected; the session is saved as general." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proje çözümlenmedi; oturum genel olarak kaydedilir."
+          }
+        }
+      }
+    },
+    "No quota listed for the account" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesap için kota listelenmedi"
+          }
+        }
+      }
+    },
+    "No response within %lld s" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sn içinde yanıt alınamadı"
+          }
+        }
+      }
+    },
+    "No results" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonuç yok"
+          }
+        }
+      }
+    },
+    "No session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum yok"
+          }
+        }
+      }
+    },
+    "No session logs yet." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz oturum kaydı yok."
+          }
+        }
+      }
+    },
+    "No text in the image" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görselde metin yok"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yok"
+          }
+        }
+      }
+    },
+    "None selected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçilmedi"
+          }
+        }
+      }
+    },
+    "Not granted" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verilmedi"
+          }
+        }
+      }
+    },
+    "Not granted yet" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz verilmedi"
+          }
+        }
+      }
+    },
+    "Not placed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşmemiş"
+          }
+        }
+      }
+    },
+    "Not placed on an edge." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kenara yerleşmemiş."
+          }
+        }
+      }
+    },
+    "Not read yet." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz okunmadı."
+          }
+        }
+      }
+    },
+    "Not saved" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilmedi"
+          }
+        }
+      }
+    },
+    "Not signed in to %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için oturum açılmamış"
+          }
+        }
+      }
+    },
+    "Not signed in to %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için oturum açılmamış."
+          }
+        }
+      }
+    },
+    "Not signed in to Claude Code: run `claude` in a terminal and sign in." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code'da giriş yapılmamış: terminalde `claude` çalıştırıp giriş yap."
+          }
+        }
+      }
+    },
+    "Not signed in to Codex. Run `codex login` in a terminal." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex oturumu açık değil. Terminalde `codex login` çalıştır."
+          }
+        }
+      }
+    },
+    "Not signed in to Codex: run `codex login` in a terminal." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex oturumu açık değil: terminalde `codex login` çalıştır."
+          }
+        }
+      }
+    },
+    "Not signed in to Cursor." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cursor'da oturum açılmamış."
+          }
+        }
+      }
+    },
+    "Not signed in to GitHub: `gh auth login`." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub oturumu yok: `gh auth login`."
+          }
+        }
+      }
+    },
+    "Not watching players" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatıcı izlenmiyor"
+          }
+        }
+      }
+    },
+    "Not watching the clipboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pano izlenmiyor"
+          }
+        }
+      }
+    },
+    "Not watching your calendar" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvim izlenmiyor"
+          }
+        }
+      }
+    },
+    "Note edited" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not düzenlendi"
+          }
+        }
+      }
+    },
+    "Note text" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not metni"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notlar"
+          }
+        }
+      }
+    },
+    "Notes move back to Documents › Edgelark." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notlar Belgeler › Edgelark klasörüne geri taşınır."
+          }
+        }
+      }
+    },
+    "Nothing usable on the clipboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panoda uygun içerik yok"
+          }
+        }
+      }
+    },
+    "Nothing you copied matches “%@”." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ile eşleşen kopya yok."
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler"
+          }
+        }
+      }
+    },
+    "Notify When a Session Ends" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum Bitince Bildir"
+          }
+        }
+      }
+    },
+    "Now Playing" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalan"
+          }
+        }
+      }
+    },
+    "Now Playing Track" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalan Parça"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamam"
+          }
+        }
+      }
+    },
+    "Object not found" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nesne bulunamadı"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalı"
+          }
+        }
+      }
+    },
+    "Off — hidden from the edge, keeps its place." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalı — kenarda görünmez, yerleşimi korunur."
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık"
+          }
+        }
+      }
+    },
+    "Once you start, your commits and finished agents are logged to the %@ session." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlayınca commit'lerin ve biten agent'ların %@ oturumuna yazılır."
+          }
+        }
+      }
+    },
+    "One meeting tomorrow: %@ %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "One meeting tomorrow: %1$@ %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarın tek toplantı: %@ %@."
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aç"
+          }
+        }
+      }
+    },
+    "Open %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aç"
+          }
+        }
+      }
+    },
+    "Open %@ and play something; the track, time and controls appear here." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aç ve bir şey çal; parça, süre ve kontroller buraya gelir."
+          }
+        }
+      }
+    },
+    "Open %@ in Calendar" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ olayını Takvim'de aç"
+          }
+        }
+      }
+    },
+    "Open Automation permission in System Settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları'nda Otomasyon iznini aç"
+          }
+        }
+      }
+    },
+    "Open Calendar" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvim'i aç"
+          }
+        }
+      }
+    },
+    "Open Login Items" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş Öğelerini Aç"
+          }
+        }
+      }
+    },
+    "Open System Settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları'nı Aç"
+          }
+        }
+      }
+    },
+    "Open calendar permission in System Settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları'nda takvim iznini aç"
+          }
+        }
+      }
+    },
+    "Open delay" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açılma gecikmesi"
+          }
+        }
+      }
+    },
+    "Open in Browser" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarayıcıda Aç"
+          }
+        }
+      }
+    },
+    "Open in Calendar" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvim'de aç"
+          }
+        }
+      }
+    },
+    "Open source · MIT" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık kaynak · MIT"
+          }
+        }
+      }
+    },
+    "Open the %@ app" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulamasını aç"
+          }
+        }
+      }
+    },
+    "Open the Calendar app" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvim uygulamasını aç"
+          }
+        }
+      }
+    },
+    "Open the Panel Automatically" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paneli Kendiliğinden Aç"
+          }
+        }
+      }
+    },
+    "Open-ended" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık uçlu"
+          }
+        }
+      }
+    },
+    "OpenAI rate limit — retrying after %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI hız sınırı — %@ sonrası yeniden denenecek"
+          }
+        }
+      }
+    },
+    "OpenAI rejected the token: run `codex login` in a terminal." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI belirteci reddetti: terminalde `codex login` çalıştır."
+          }
+        }
+      }
+    },
+    "Other" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer"
+          }
+        }
+      }
+    },
+    "Panel title" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel başlığı"
+          }
+        }
+      }
+    },
+    "Paste" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapıştır"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklat"
+          }
+        }
+      }
+    },
+    "Pause (Space)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklat (Boşluk)"
+          }
+        }
+      }
+    },
+    "Pause the session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumu duraklat"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklatıldı"
+          }
+        }
+      }
+    },
+    "Peek delay" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peek gecikmesi"
+          }
+        }
+      }
+    },
+    "Permissions" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzinler"
+          }
+        }
+      }
+    },
+    "Pick Up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam et"
+          }
+        }
+      }
+    },
+    "Pick up the interrupted session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarım oturuma devam et"
+          }
+        }
+      }
+    },
+    "Pin" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitle"
+          }
+        }
+      }
+    },
+    "Pinned" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenmiş"
+          }
+        }
+      }
+    },
+    "Pinned Items" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenenler"
+          }
+        }
+      }
+    },
+    "Pinned items stay" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenen öğeler kalır"
+          }
+        }
+      }
+    },
+    "Plan: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan: %@"
+          }
+        }
+      }
+    },
+    "Planned time" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlanan süre"
+          }
+        }
+      }
+    },
+    "Planned time is up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlanan süre doldu"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynat"
+          }
+        }
+      }
+    },
+    "Play (Space)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynat (Boşluk)"
+          }
+        }
+      }
+    },
+    "Play Sound" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses Çal"
+          }
+        }
+      }
+    },
+    "Play this project's track in %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu projenin parçasını %@ ile çal"
+          }
+        }
+      }
+    },
+    "Play this project's track: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu projenin parçasını çal: %@"
+          }
+        }
+      }
+    },
+    "Premium requests" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium etkileşim"
+          }
+        }
+      }
+    },
+    "Press keys…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuşlara bas…"
+          }
+        }
+      }
+    },
+    "Previous track" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki parça"
+          }
+        }
+      }
+    },
+    "Previous track (←)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki parça (←)"
+          }
+        }
+      }
+    },
+    "Pro features will turn off. You can enter the key again later." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro özellikleri kapanır. Anahtarı daha sonra yeniden girebilirsiniz."
+          }
+        }
+      }
+    },
+    "Pro · Lifetime" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro · Ömür boyu"
+          }
+        }
+      }
+    },
+    "Pro · until %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro · %@ tarihine kadar"
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlerleme"
+          }
+        }
+      }
+    },
+    "Project Radar" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proje Radarı"
+          }
+        }
+      }
+    },
+    "Providers" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağlayıcılar"
+          }
+        }
+      }
+    },
+    "Push the pointer to an edge: %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İmleci kenara götürün: %@."
+          }
+        }
+      }
+    },
+    "Push the pointer to the edge of the screen; your modules are there." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İmleci ekranın kenarına götürün; modülleriniz orada."
+          }
+        }
+      }
+    },
+    "Put back on the clipboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panoya geri koy"
+          }
+        }
+      }
+    },
+    "Put back on the clipboard (⌘%lld)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panoya geri koy (⌘%lld)"
+          }
+        }
+      }
+    },
+    "Put on Clipboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panoya Koy"
+          }
+        }
+      }
+    },
+    "Puts it back on the clipboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panoya geri koyar"
+          }
+        }
+      }
+    },
+    "Quit %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'ten Çık"
+          }
+        }
+      }
+    },
+    "Quit Edgelark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark'tan Çık"
+          }
+        }
+      }
+    },
+    "Read file" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya oku"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazır"
+          }
+        }
+      }
+    },
+    "Redo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yinele"
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yenile"
+          }
+        }
+      }
+    },
+    "Refresh Edge Panels" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenar Panellerini Yenile"
+          }
+        }
+      }
+    },
+    "Refresh all" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü yenile"
+          }
+        }
+      }
+    },
+    "Refresh list" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listeyi yenile"
+          }
+        }
+      }
+    },
+    "Registered; waiting for approval in System Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıt yapıldı; Sistem Ayarları'nda onay bekliyor."
+          }
+        }
+      }
+    },
+    "Related to the active project" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktif projeyle ilgili"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldır"
+          }
+        }
+      }
+    },
+    "Remove Key…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtarı Kaldır…"
+          }
+        }
+      }
+    },
+    "Remove the license key from this Mac?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans anahtarı bu Mac'ten kaldırılsın mı?"
+          }
+        }
+      }
+    },
+    "Request quota" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstek kotası"
+          }
+        }
+      }
+    },
+    "Requests in the same scope are approved without asking until this Claude Code session ends" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Claude Code oturumu bitene kadar aynı kapsamdaki istekler sorulmadan onaylanır"
+          }
+        }
+      }
+    },
+    "Reset to Defaults" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılanlara Döndür"
+          }
+        }
+      }
+    },
+    "Reset to default" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılana döndür"
+          }
+        }
+      }
+    },
+    "Resets in 3 h 12 min" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 sa 12 dk sonra sıfırlanır"
+          }
+        }
+      }
+    },
+    "Reset…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıfırla…"
+          }
+        }
+      }
+    },
+    "Restore Default" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılana Dön"
+          }
+        }
+      }
+    },
+    "Restore Defaults" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılanlara Dön"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam"
+          }
+        }
+      }
+    },
+    "Resume the session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturuma devam et"
+          }
+        }
+      }
+    },
+    "Resumed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam edildi"
+          }
+        }
+      }
+    },
+    "Right edge" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağ kenar"
+          }
+        }
+      }
+    },
+    "Right edge, bottom" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağ kenar, alt"
+          }
+        }
+      }
+    },
+    "Right edge, top" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağ kenar, üst"
+          }
+        }
+      }
+    },
+    "Row title" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satır başlığı"
+          }
+        }
+      }
+    },
+    "Row value · 1,234" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satır değeri · 1 234"
+          }
+        }
+      }
+    },
+    "Run Claude Code, Codex or Copilot and your quota and live sessions show up here." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code, Codex ya da Copilot çalıştırınca kotan ve koşan oturumların burada görünür."
+          }
+        }
+      }
+    },
+    "Run command" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komut çalıştır"
+          }
+        }
+      }
+    },
+    "Running" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalışıyor"
+          }
+        }
+      }
+    },
+    "SUPublicEDKey is empty; it's set in signed release builds." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUPublicEDKey boş; imzalı sürüm derlemesinde etkinleşir."
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedildi"
+          }
+        }
+      }
+    },
+    "Saves as you type" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazdıkça kaydediyor"
+          }
+        }
+      }
+    },
+    "Saves you opening Edgelark by hand each time." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark'ı her oturumda elle açmanız gerekmez."
+          }
+        }
+      }
+    },
+    "Saving is off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydetme kapalı"
+          }
+        }
+      }
+    },
+    "Screenshot" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran Görüntüsü"
+          }
+        }
+      }
+    },
+    "Screenshot watching is off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran görüntüsü izleme kapalı"
+          }
+        }
+      }
+    },
+    "Search Edgelark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark'ta ara"
+          }
+        }
+      }
+    },
+    "Search clipboard history" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pano geçmişinde ara"
+          }
+        }
+      }
+    },
+    "Search files" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyalarda ara"
+          }
+        }
+      }
+    },
+    "Search history" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmişte ara"
+          }
+        }
+      }
+    },
+    "Search the web" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web'de ara"
+          }
+        }
+      }
+    },
+    "Section title" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölüm başlığı"
+          }
+        }
+      }
+    },
+    "Select All" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü Seç"
+          }
+        }
+      }
+    },
+    "Self-opening panel" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendiliğinden açılan panel"
+          }
+        }
+      }
+    },
+    "Send to Shelf" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rafa Gönder"
+          }
+        }
+      }
+    },
+    "Sends a system notification." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem bildirimi gönderilir."
+          }
+        }
+      }
+    },
+    "Sent to Shelf" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rafa gönderildi"
+          }
+        }
+      }
+    },
+    "Services" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servisler"
+          }
+        }
+      }
+    },
+    "Session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum"
+          }
+        }
+      }
+    },
+    "Session summary" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum özeti"
+          }
+        }
+      }
+    },
+    "Session: %@ elapsed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum: %@ sürüyor"
+          }
+        }
+      }
+    },
+    "Session: %@ left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum: %@ kaldı"
+          }
+        }
+      }
+    },
+    "Session: paused" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum: duraklatıldı"
+          }
+        }
+      }
+    },
+    "Set a 5-hour token budget in Settings to see a ratio." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oran için Ayarlar'da 5 saatlik token bütçesi tanımla."
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar…"
+          }
+        }
+      }
+    },
+    "Shelf" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raf"
+          }
+        }
+      }
+    },
+    "Shortcut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayol"
+          }
+        }
+      }
+    },
+    "Shortcut for Do Not Disturb" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rahatsız Etmeyin için Kısayol"
+          }
+        }
+      }
+    },
+    "Shortcut name" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayol adı"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayollar"
+          }
+        }
+      }
+    },
+    "Show All" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü Göster"
+          }
+        }
+      }
+    },
+    "Show in Finder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder'da Göster"
+          }
+        }
+      }
+    },
+    "Show the note file in Finder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not dosyasını Finder'da göster"
+          }
+        }
+      }
+    },
+    "Shown" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gösterilen"
+          }
+        }
+      }
+    },
+    "Shows how to set up the Do Not Disturb shortcut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rahatsız Etmeyin kısayolunun nasıl kurulacağını gösterir"
+          }
+        }
+      }
+    },
+    "Shows the time left in a session next to the icon, and tints the icon when a quota is critical." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Süren oturumun kalan süresi işaretin yanında, kota kritikse işaret uyarı renginde."
+          }
+        }
+      }
+    },
+    "Signed out of Claude Code: run `claude` in a terminal and sign in." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code'dan çıkış yapılmış: terminalde `claude` çalıştırıp giriş yap."
+          }
+        }
+      }
+    },
+    "Source code" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaynak kod"
+          }
+        }
+      }
+    },
+    "Source text is empty" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaynak metin boş"
+          }
+        }
+      }
+    },
+    "Space" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boşluk"
+          }
+        }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başla"
+          }
+        }
+      }
+    },
+    "Start a track; its title, progress and controls land here." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir parça çalmaya başla; başlık, ilerleme ve kontroller buraya düşer."
+          }
+        }
+      }
+    },
+    "Start subagent" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt agent başlat"
+          }
+        }
+      }
+    },
+    "Start the session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumu başlat"
+          }
+        }
+      }
+    },
+    "Start typing; it's written to disk as you go." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazmaya başla; yazdıkların kendiliğinden diske yazılır."
+          }
+        }
+      }
+    },
+    "Started" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başladı"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durum"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adım %lld / %lld"
+          }
+        }
+      }
+    },
+    "Subtitle and hint" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt başlık ve ipucu"
+          }
+        }
+      }
+    },
+    "Switched to project: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeye geçildi: %@"
+          }
+        }
+      }
+    },
+    "Tasks" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görevler"
+          }
+        }
+      }
+    },
+    "Tasks — %lld left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görevler — %lld kaldı"
+          }
+        }
+      }
+    },
+    "Tasks — all done" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görevler — hepsi bitti"
+          }
+        }
+      }
+    },
+    "Text" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin"
+          }
+        }
+      }
+    },
+    "Text copied" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin kopyalandı"
+          }
+        }
+      }
+    },
+    "Text: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin: %@"
+          }
+        }
+      }
+    },
+    "The Dock is here; this edge isn't used" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock burada; bu kenar kullanılmaz"
+          }
+        }
+      }
+    },
+    "The `shortcuts` tool wasn't found" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`shortcuts` aracı bulunamadı"
+          }
+        }
+      }
+    },
+    "The account is reported as unlimited." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesap sınırsız olarak bildirildi."
+          }
+        }
+      }
+    },
+    "The app is slow to answer. Still checking; the track appears here once it responds." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulama komutlara geç dönüyor. Yoklama sürüyor; yanıt verince parça burada görünür."
+          }
+        }
+      }
+    },
+    "The file isn't UTF-8 text: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya UTF-8 metni değil: %@"
+          }
+        }
+      }
+    },
+    "The key is stored only in this Mac's keychain and verified with Polar once a day." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar yalnız bu Mac'in anahtar zincirinde saklanır ve günde bir kez Polar ile doğrulanır."
+          }
+        }
+      }
+    },
+    "The keychain isn't responding right now; retrying shortly." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar Zinciri şu an yanıt vermiyor; birazdan yeniden denenecek."
+          }
+        }
+      }
+    },
+    "The license expired on %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisansın süresi %@ tarihinde doldu."
+          }
+        }
+      }
+    },
+    "The license hasn't been verified for over 7 days. It will be retried once you're online." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans 7 günü aşkın süredir doğrulanamadı. İnternete bağlanınca yeniden denenir."
+          }
+        }
+      }
+    },
+    "The license key has been disabled." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans anahtarı devre dışı bırakılmış."
+          }
+        }
+      }
+    },
+    "The license key has been revoked." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans anahtarı iptal edilmiş."
+          }
+        }
+      }
+    },
+    "The license key is empty." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans anahtarı boş."
+          }
+        }
+      }
+    },
+    "The license key wasn't accepted (%lld)." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisans anahtarı kabul edilmedi (%lld)."
+          }
+        }
+      }
+    },
+    "The note is written to disk this long after you stop typing." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazma durduktan sonra not bu kadar süre içinde diske yazılır."
+          }
+        }
+      }
+    },
+    "The panel opens without the pointer and closes by itself if you ignore it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel imleç beklemeden açılır; ilgilenmezseniz kendiliğinden kapanır."
+          }
+        }
+      }
+    },
+    "There are no shortcuts yet; set one up with the steps above." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayollar'da hiç kısayol yok; yukarıdaki adımlarla bir tane kur."
+          }
+        }
+      }
+    },
+    "This build can't be registered as a login item (unsigned, or outside Applications)." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu build giriş öğesi olarak kaydedilemiyor (imzasız ya da Uygulamalar dışında)."
+          }
+        }
+      }
+    },
+    "This combination is assigned to “%@”." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu bileşim “%@” eylemine atanmış."
+          }
+        }
+      }
+    },
+    "This is the default layout; click a slot to change its module. You can always edit it in Settings › Edges." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılan yerleşim budur; bir slota tıklayıp modülü değiştirebilirsiniz. Ayarlar › Kenarlar'dan her zaman düzenlenir."
+          }
+        }
+      }
+    },
+    "This license key wasn't found." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu lisans anahtarı bulunamadı."
+          }
+        }
+      }
+    },
+    "This note is empty" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu not boş"
+          }
+        }
+      }
+    },
+    "This project" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu proje"
+          }
+        }
+      }
+    },
+    "This session was running when Edgelark quit. Pick up where you left off?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark kapanırken bu oturum sürüyordu. Kaldığın yerden devam edilsin mi?"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat"
+          }
+        }
+      }
+    },
+    "Time until it ends" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitmesine kalan süre"
+          }
+        }
+      }
+    },
+    "Time until it starts" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlamasına kalan süre"
+          }
+        }
+      }
+    },
+    "Timer stopped" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayaç durdu"
+          }
+        }
+      }
+    },
+    "To open panels when the pointer reaches an edge, and to tell your project from the window title." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İmleç kenara gelince paneli açmak ve hangi projede olduğunuzu pencere başlığından anlamak için."
+          }
+        }
+      }
+    },
+    "To reach Settings, open Edgelark again from Finder or Spotlight." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar'a Edgelark'ı Finder ya da Spotlight'tan yeniden açarak ulaşırsınız."
+          }
+        }
+      }
+    },
+    "To tell you when an agent session finishes or waits for input." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir agent oturumu bitince ya da girdi beklediğinde haber vermek için."
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugün"
+          }
+        }
+      }
+    },
+    "Token rejected (HTTP %lld)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belirteç reddedildi (HTTP %lld)"
+          }
+        }
+      }
+    },
+    "Tomorrow" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarın"
+          }
+        }
+      }
+    },
+    "Tomorrow is clear too." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarın da boş."
+          }
+        }
+      }
+    },
+    "Top edge" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üst kenar"
+          }
+        }
+      }
+    },
+    "Top left corner" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol üst köşe"
+          }
+        }
+      }
+    },
+    "Top right corner" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağ üst köşe"
+          }
+        }
+      }
+    },
+    "Track isn't in the library" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parça kütüphanede değil"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden dene"
+          }
+        }
+      }
+    },
+    "Turn on %@ for Edgelark in System Settings › Privacy & Security › Automation." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon altında Edgelark için %@ seçeneğini aç."
+          }
+        }
+      }
+    },
+    "Turn on Edgelark in System Settings › General › Login Items." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları › Genel › Giriş Öğeleri'nde Edgelark'ı açın."
+          }
+        }
+      }
+    },
+    "Turn on full access for Edgelark in System Settings › Privacy & Security › Calendars." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları › Gizlilik ve Güvenlik › Takvimler altında Edgelark için tam erişimi aç."
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanılamıyor"
+          }
+        }
+      }
+    },
+    "Unchecked" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İşaretsiz"
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Al"
+          }
+        }
+      }
+    },
+    "Unexpected response (HTTP %lld)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beklenmeyen yanıt (HTTP %lld)"
+          }
+        }
+      }
+    },
+    "Unknown AppleScript error" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilinmeyen AppleScript hatası"
+          }
+        }
+      }
+    },
+    "Unpin" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlemeyi Çöz"
+          }
+        }
+      }
+    },
+    "Untitled event" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adsız olay"
+          }
+        }
+      }
+    },
+    "Update checks are off in development builds." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geliştirme derlemesinde güncelleme denetimi kapalı."
+          }
+        }
+      }
+    },
+    "Updates" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeler"
+          }
+        }
+      }
+    },
+    "Usage" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanım"
+          }
+        }
+      }
+    },
+    "Vendor rate limit" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satıcı hız sınırı"
+          }
+        }
+      }
+    },
+    "Vendor rate limit — retrying after %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satıcı hız sınırı — %@ sonrası yeniden denenecek"
+          }
+        }
+      }
+    },
+    "Vendor rate limit — retrying in %lld s" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satıcı hız sınırı — %lld sn sonra yeniden denenecek"
+          }
+        }
+      }
+    },
+    "Verify Again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden Doğrula"
+          }
+        }
+      }
+    },
+    "Verifying…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doğrulanıyor…"
+          }
+        }
+      }
+    },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürüm %@ (%@)"
+          }
+        }
+      }
+    },
+    "Volume" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses"
+          }
+        }
+      }
+    },
+    "WAITING FOR YOU" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YANIT BEKLİYOR"
+          }
+        }
+      }
+    },
+    "Waiting for approval" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onay bekliyor"
+          }
+        }
+      }
+    },
+    "Waiting for input" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girdi bekleniyor"
+          }
+        }
+      }
+    },
+    "Waiting for your first copy" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlk kopyanı bekliyor"
+          }
+        }
+      }
+    },
+    "Watching" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzliyor"
+          }
+        }
+      }
+    },
+    "Watching for screenshots" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran görüntülerini izliyor"
+          }
+        }
+      }
+    },
+    "Watching is off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzleme kapalı"
+          }
+        }
+      }
+    },
+    "Watching players" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatıcıları izliyor"
+          }
+        }
+      }
+    },
+    "Watching screenshots" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran görüntüleri izleniyor"
+          }
+        }
+      }
+    },
+    "Watching your calendar" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvimi izliyor"
+          }
+        }
+      }
+    },
+    "Welcome to Edgelark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edgelark'a Hoş Geldiniz"
+          }
+        }
+      }
+    },
+    "What you copy isn't being saved right now. History starts building again once watching is back on." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu an kopyaladıkların kaydedilmiyor. İzleme geri açılınca geçmiş birikmeye başlar."
+          }
+        }
+      }
+    },
+    "What you type can't be saved. Choose a notes folder in Settings › Modules." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazdıkların kaydedilemez. Ayarlar › Modüller altından not klasörünü seç."
+          }
+        }
+      }
+    },
+    "When Claude Code asks for permission, the question drops down from the notch. Adds a single hook to ~/.claude/settings.json and removes it when you turn this off. If Edgelark isn't running, Claude Code asks in the terminal." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code izin sorduğunda soru çentikten iner. ~/.claude/settings.json'a tek bir kanca eklenir; kapatınca kaldırılır. Edgelark kapalıyken soru terminalde sorulur."
+          }
+        }
+      }
+    },
+    "Window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencere"
+          }
+        }
+      }
+    },
+    "With the icon hidden, you can only reach Settings and Quit by opening Edgelark again from Finder or Spotlight. Edge panels keep working." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simge gizlenince Ayarlar'a ve çıkış komutuna yalnız Edgelark'ı Finder ya da Spotlight'tan yeniden açarak ulaşabilirsiniz. Kenar panelleri çalışmaya devam eder."
+          }
+        }
+      }
+    },
+    "Write file" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya yaz"
+          }
+        }
+      }
+    },
+    "You've hidden %lld providers." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You've hidden %lld provider."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You've hidden %lld providers."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlediğin %lld sağlayıcı var."
+          }
+        }
+      }
+    },
+    "Your tools sit at the edges of the screen and open when you push the pointer there. Notes and agents know which project you're in." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Araçlarınız ekranın kenarlarında durur; imleci kenara götürünce açılır. Notlar ve agent'lar hangi projede olduğunuzu bilir."
+          }
+        }
+      }
+    },
+    "`%@` exited with code %d: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "`%1$@` exited with code %2$d: %3$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`%@` %d koduyla bitti: %@"
+          }
+        }
+      }
+    },
+    "`/api/oauth/usage` response isn't a JSON object" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`/api/oauth/usage` yanıtı JSON nesnesi değil"
+          }
+        }
+      }
+    },
+    "`/wham/usage` response isn't a JSON object" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`/wham/usage` yanıtı JSON nesnesi değil"
+          }
+        }
+      }
+    },
+    "`gh api` response isn't a JSON object" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`gh api` yanıtı JSON nesnesi değil"
+          }
+        }
+      }
+    },
+    "`quota_snapshots` field is missing" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`quota_snapshots` alanı yok"
+          }
+        }
+      }
+    },
+    "adds the clipboard to the shelf" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "panodakini rafa ekler"
+          }
+        }
+      }
+    },
+    "agents" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent"
+          }
+        }
+      }
+    },
+    "all day" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tüm gün"
+          }
+        }
+      }
+    },
+    "all done" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hepsi bitti"
+          }
+        }
+      }
+    },
+    "bottom" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alt"
+          }
+        }
+      }
+    },
+    "bring them back from the + menu" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ menüsünden geri aç"
+          }
+        }
+      }
+    },
+    "center" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "orta"
+          }
+        }
+      }
+    },
+    "changes permissions in bulk" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "izinleri toplu değiştirir"
+          }
+        }
+      }
+    },
+    "clears the search" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aramayı temizler"
+          }
+        }
+      }
+    },
+    "close" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kapat"
+          }
+        }
+      }
+    },
+    "commits" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "commit"
+          }
+        }
+      }
+    },
+    "completed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tamamlandı"
+          }
+        }
+      }
+    },
+    "copy something and it lands here" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bir şey kopyala, buraya düşsün"
+          }
+        }
+      }
+    },
+    "daily window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "günlük pencere"
+          }
+        }
+      }
+    },
+    "deletes app settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uygulama ayarlarını siler"
+          }
+        }
+      }
+    },
+    "deletes untracked files" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "izlenmeyen dosyaları siler"
+          }
+        }
+      }
+    },
+    "derived" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "türetilmiş"
+          }
+        }
+      }
+    },
+    "discards uncommitted changes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kaydedilmemiş değişiklikleri siler"
+          }
+        }
+      }
+    },
+    "edits inside the project" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "proje içi düzenlemeler"
+          }
+        }
+      }
+    },
+    "end" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "son"
+          }
+        }
+      }
+    },
+    "ended by hand" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "elle bitirildi"
+          }
+        }
+      }
+    },
+    "estimated" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tahmini"
+          }
+        }
+      }
+    },
+    "finished" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bitti"
+          }
+        }
+      }
+    },
+    "focus" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "odak"
+          }
+        }
+      }
+    },
+    "in %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "in %1$@ · %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sonra · %@"
+          }
+        }
+      }
+    },
+    "interrupted" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yarım"
+          }
+        }
+      }
+    },
+    "just now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "az önce"
+          }
+        }
+      }
+    },
+    "kills processes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "süreçleri sonlandırır"
+          }
+        }
+      }
+    },
+    "left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sol"
+          }
+        }
+      }
+    },
+    "left unfinished" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yarım kaldı"
+          }
+        }
+      }
+    },
+    "link" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bağlantı"
+          }
+        }
+      }
+    },
+    "long window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uzun pencere"
+          }
+        }
+      }
+    },
+    "manual" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "elle"
+          }
+        }
+      }
+    },
+    "monthly window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aylık pencere"
+          }
+        }
+      }
+    },
+    "needs access" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yetki gerekiyor"
+          }
+        }
+      }
+    },
+    "not measured" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ölçüm yok"
+          }
+        }
+      }
+    },
+    "now · %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "şimdi · %@"
+          }
+        }
+      }
+    },
+    "official" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resmî"
+          }
+        }
+      }
+    },
+    "open" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aç"
+          }
+        }
+      }
+    },
+    "overwrites the remote branch's history" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uzak dalın geçmişini ezer"
+          }
+        }
+      }
+    },
+    "permanently deletes files" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dosyaları kalıcı olarak siler"
+          }
+        }
+      }
+    },
+    "pin a provider from the + menu" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sağlayıcıyı + menüsünden sabitleyebilirsin"
+          }
+        }
+      }
+    },
+    "refreshing…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yenileniyor…"
+          }
+        }
+      }
+    },
+    "resets in %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sıfırlanmaya %@"
+          }
+        }
+      }
+    },
+    "right" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sağ"
+          }
+        }
+      }
+    },
+    "running" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "koşuyor"
+          }
+        }
+      }
+    },
+    "runs a script downloaded from the internet" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "internetten indirdiği betiği çalıştırır"
+          }
+        }
+      }
+    },
+    "runs with administrator rights" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yönetici yetkisiyle çalışır"
+          }
+        }
+      }
+    },
+    "screenshots you take land here" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aldığın ekran görüntüsü buraya düşer"
+          }
+        }
+      }
+    },
+    "select" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seç"
+          }
+        }
+      }
+    },
+    "session window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oturum penceresi"
+          }
+        }
+      }
+    },
+    "shuts down system services" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sistem servislerini kapatır"
+          }
+        }
+      }
+    },
+    "sign-in needed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bağlantı gerekiyor"
+          }
+        }
+      }
+    },
+    "stale — %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eski — %@"
+          }
+        }
+      }
+    },
+    "start" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "baş"
+          }
+        }
+      }
+    },
+    "start the timer" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "başlat, sayaç dönsün"
+          }
+        }
+      }
+    },
+    "start: Do Not Disturb turns on, the timer runs" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "başlat: Rahatsız Etmeyin açılır, sayaç döner"
+          }
+        }
+      }
+    },
+    "tomorrow %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yarın %@"
+          }
+        }
+      }
+    },
+    "top" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "üst"
+          }
+        }
+      }
+    },
+    "turns the line into a checkbox" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "satırı onay kutusuna çevirir"
+          }
+        }
+      }
+    },
+    "unassigned" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "atanmamış"
+          }
+        }
+      }
+    },
+    "unlimited" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sınırsız"
+          }
+        }
+      }
+    },
+    "until it ends" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bitmesine"
+          }
+        }
+      }
+    },
+    "until it starts" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "başlamasına"
+          }
+        }
+      }
+    },
+    "waiting %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bekliyor"
+          }
+        }
+      }
+    },
+    "waiting for input" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "girdi bekliyor"
+          }
+        }
+      }
+    },
+    "weekly window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "haftalık pencere"
+          }
+        }
+      }
+    },
+    "window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pencere"
+          }
+        }
+      }
+    },
+    "writes directly to a disk" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diske doğrudan yazar"
+          }
+        }
+      }
+    },
+    "writes to a disk" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diski yazar"
+          }
+        }
+      }
+    },
+    "writes to a file outside the project" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "proje dışındaki bir dosyaya yazar"
+          }
+        }
+      }
+    },
+    "·" : {
+      "localizations" : {},
+      "shouldTranslate" : false
+    },
+    "⎋ cancel · ⌫ remove shortcut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⎋ vazgeç · ⌫ kısayolu kaldır"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -13,7 +13,7 @@ public final class SessionNotifier {
     public static let shared = SessionNotifier()
 
     /// Bildirim kategorisi — ileride eylem düğmeleri buraya bağlanır.
-    public static let categoryIdentifier = "com.hamzacakmak.perch.agent-session"
+    public static let categoryIdentifier = "com.hamzacakmak.edgelark.agent-session"
 
     private let preferences: AgentHUDPreferences
     private var authorizationRequested = false
@@ -42,9 +42,9 @@ public final class SessionNotifier {
             let message = error?.localizedDescription
             Task { @MainActor in
                 if let message {
-                    PerchLog.ui.error("Bildirim izni alınamadı: \(message, privacy: .public)")
+                    EdgelarkLog.ui.error("Couldn't get notification permission: \(message, privacy: .public)")
                 } else {
-                    PerchLog.ui.info("Bildirim izni: \(granted, privacy: .public)")
+                    EdgelarkLog.ui.info("Notification permission: \(granted, privacy: .public)")
                 }
             }
         }
@@ -61,9 +61,9 @@ public final class SessionNotifier {
         // Varsayılan kapalı: yalnız kullanıcı açtıysa sistem sesi çalar.
         content.sound = preferences.playSound ? .default : nil
         content.userInfo = [
-            PerchNotificationKey.providerID: transition.session.providerID.rawValue,
-            PerchNotificationKey.sessionID: transition.session.id,
-            PerchNotificationKey.state: transition.newState.rawValue,
+            EdgelarkNotificationKey.providerID: transition.session.providerID.rawValue,
+            EdgelarkNotificationKey.sessionID: transition.session.id,
+            EdgelarkNotificationKey.state: transition.newState.rawValue,
         ]
 
         let request = UNNotificationRequest(
@@ -74,7 +74,7 @@ public final class SessionNotifier {
         UNUserNotificationCenter.current().add(request) { error in
             guard let message = error?.localizedDescription else { return }
             Task { @MainActor in
-                PerchLog.ui.error("Bildirim gönderilemedi: \(message, privacy: .public)")
+                EdgelarkLog.ui.error("Couldn't send notification: \(message, privacy: .public)")
             }
         }
     }
@@ -82,9 +82,9 @@ public final class SessionNotifier {
     /// Bildirim başlığı: ne oldu.
     static func title(for transition: SessionTransition) -> String {
         switch transition.newState {
-        case .finished: "\(transition.providerDisplayName) oturumu bitti"
-        case .waitingForInput: "\(transition.providerDisplayName) girdi bekliyor"
-        case .running: "\(transition.providerDisplayName) koşuyor"
+        case .finished: String(localized: "\(transition.providerDisplayName) session finished")
+        case .waitingForInput: String(localized: "\(transition.providerDisplayName) is waiting for input")
+        case .running: String(localized: "\(transition.providerDisplayName) is running")
         }
     }
 

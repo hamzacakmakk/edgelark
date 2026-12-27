@@ -29,11 +29,11 @@ nonisolated public enum Feature: String, CaseIterable, Sendable {
     public var localizedName: String {
         switch self {
         case .agentHUD: "Agent HUD"
-        case .notes: "Notlar"
-        case .nowPlaying: "Çalan Parça"
-        case .shelf: "Raf"
-        case .session: "Oturum"
-        case .radar: "Proje Radarı"
+        case .notes: String(localized: "Notes")
+        case .nowPlaying: String(localized: "Now Playing Track")
+        case .shelf: String(localized: "Shelf")
+        case .session: String(localized: "Session")
+        case .radar: String(localized: "Project Radar")
         }
     }
 }
