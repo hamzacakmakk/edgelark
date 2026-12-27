@@ -32,16 +32,16 @@
 	<string>Edgelark reads your calendar to show your next meeting at the edge and let you join in one click.</string>
 	<key>NSAppleScriptEnabled</key>
 	<false/>
-	<!-- Sparkle: otomatik güncelleme. Appcast GitHub Pages'te (docs/) yayımlanır. -->
+	<!-- Sparkle: otomatik güncelleme. Appcast edgelark-site deposunda yayımlanır. -->
 	<key>SUFeedURL</key>
 	<string>https://hamzacakmakk.github.io/edgelark-site/appcast.xml</string>
 	<!--
-	  SUPublicEDKey: Sparkle'ın EdDSA açık anahtarı. BOŞ bırakıldı; `generate_keys` çalıştırılınca
-	  yazdırdığı base64 değer buraya girilir (özel anahtar keychain'de kalır, repoya girmez).
+	  SUPublicEDKey: Sparkle'ın EdDSA açık anahtarı; özel anahtar keychain'de kalır, repoya girmez.
+	  Fork'unu dağıtacaksan `generate_keys` ile kendi anahtarını üret.
 	  Boşken UpdateController güncelleyiciyi hiç başlatmaz — bkz. docs/RELEASE.md.
 	-->
 	<key>SUPublicEDKey</key>
-	<string></string>
+	<string>tx4V2EBtRkE9rDepdESc540mOrnsSHu4r/35JiEvU/I=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<!-- Güncellemeyi kullanıcı onaylar; sessiz kurulum yok (bilinçli karar). -->

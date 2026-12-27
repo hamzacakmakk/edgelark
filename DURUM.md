@@ -1,12 +1,12 @@
 # Edgelark — Durum
 
-## 2026-12-28 — İndirilebilir sürüm (0.1.0) hazırlığı
+## 2026-12-28 — 0.1.0 yayınlandı
 
-- Repo ve site herkese açık. DMG hattı geliştirme sertifikasıyla uçtan uca prova edildi: arşiv → dışa aktarma →
-  DMG → açılış (arm64 ve Rosetta). Notarization provası yapılamadı.
-- **Eksik:** Developer ID Application sertifikası, `edgelark-notary` profili, Sparkle anahtarı (`SUPublicEDKey`).
-- Üçü tamamlanınca: `DEVELOPMENT_TEAM=… make release`, sonra betiğin yazdığı push / release / appcast adımları.
-- README ve sitedeki indirme düğmesi yerelde commit'li; **sürüm GitHub'a çıkmadan push etme**, bağlantı boşa gider.
+- DMG GitHub Releases'ta, appcast `edgelark-site`'ta; README ve sitede indirme düğmesi var.
+- İmza ve notarization Xcode hesabıyla (`Scripts/build-notarized.sh`); yerel Developer ID ve uygulama parolası yok.
+- Sparkle özel anahtarı bu Mac'in keychain'inde; **yedeği alınmalı** (docs/RELEASE.md §3).
+- Sonraki sürüm: `MARKETING_VERSION` + CHANGELOG `[Unreleased]` → `DEVELOPMENT_TEAM=… make release`.
+- Gerçek Intel Mac'te denenmedi (Rosetta'da açılıyor).
 
 ## 2026-12-27 — Ad değişti, açık kaynağa hazırlık
 

@@ -10,6 +10,8 @@
 #   SIGNING_IDENTITY   Varsayılan "Developer ID Application".
 #   NOTARY_PROFILE     notarize.sh'e geçer.
 #   SKIP_NOTARIZE=1    DMG'yi notarize etme (yalnız yerel deneme).
+#   UNSIGNED_DMG=1     DMG'yi imzalama ve gönderme. Yerel Developer ID yoksa kullanılır; içindeki
+#                      uygulama notarize ve zımbalı olduğu için Gatekeeper'dan geçer.
 #   DRY_RUN=1
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -24,7 +26,7 @@ VOLUME="$APP_NAME $VERSION"
 STAGING="$BUILD_DIR/dmg-staging"
 
 require_path "$APP_PATH" "Önce Scripts/build-release.sh çalıştırın."
-require_signing_identity "$IDENTITY"
+[[ "${UNSIGNED_DMG:-0}" == "1" ]] || require_signing_identity "$IDENTITY"
 
 log "DMG hazırlanıyor: $DMG (volume: '$VOLUME')"
 run rm -rf "$STAGING"
@@ -42,6 +44,12 @@ run_logged dmg hdiutil create \
   -fs HFS+ \
   "$DMG"
 run rm -rf "$STAGING"
+
+if [[ "${UNSIGNED_DMG:-0}" == "1" ]]; then
+  is_dry || xcrun stapler validate "$APP_PATH" >/dev/null || die "Uygulama notarize edilmemiş; imzasız DMG'ye konmaz."
+  log "Hazır: $DMG (imzasız DMG, notarize uygulama)"
+  exit 0
+fi
 
 log "DMG imzalanıyor ('$IDENTITY', timestamp)"
 run codesign --force --sign "$IDENTITY" --timestamp "$DMG"

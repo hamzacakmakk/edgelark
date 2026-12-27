@@ -64,9 +64,15 @@ fi
 
 # Uzun derlemeden önce: imza, notarization ve güncelleme anahtarı hazır mı?
 preflight() { if is_dry; then warn "$1"; else die "$1"; fi; }
-require_signing_identity "${SIGNING_IDENTITY:-Developer ID Application}"
-xcrun notarytool history --keychain-profile "${NOTARY_PROFILE:-edgelark-notary}" >/dev/null 2>&1 \
-  || preflight "notarytool profili '${NOTARY_PROFILE:-edgelark-notary}' yok ya da geçersiz (docs/RELEASE.md §2)."
+# Yerel Developer ID varsa klasik yol (notarytool), yoksa Xcode'daki hesap kullanılır.
+if security find-identity -v -p codesigning | grep "${SIGNING_IDENTITY:-Developer ID Application}" >/dev/null; then
+  VIA_XCODE=0
+  xcrun notarytool history --keychain-profile "${NOTARY_PROFILE:-edgelark-notary}" >/dev/null 2>&1 \
+    || preflight "notarytool profili '${NOTARY_PROFILE:-edgelark-notary}' yok ya da geçersiz (docs/RELEASE.md §2)."
+else
+  VIA_XCODE=1
+  log "Yerel Developer ID yok; imza ve notarization Xcode hesabıyla yapılacak."
+fi
 [[ -n "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$ROOT_DIR/Sources/App/Info.plist")" ]] \
   || preflight "Info.plist'te SUPublicEDKey boş; bu sürümü kuranlar güncelleme alamaz (docs/RELEASE.md §3)."
 
@@ -109,11 +115,17 @@ fi
 
 # --- 4–7. Derle → notarize → DMG → appcast -----------------------------------
 
-log "─── build-release.sh"
-"$SCRIPTS_DIR/build-release.sh"
+if [[ "$VIA_XCODE" == "1" ]]; then
+  log "─── build-notarized.sh"
+  "$SCRIPTS_DIR/build-notarized.sh"
+  export UNSIGNED_DMG=1
+else
+  log "─── build-release.sh"
+  "$SCRIPTS_DIR/build-release.sh"
 
-log "─── notarize.sh (app)"
-"$SCRIPTS_DIR/notarize.sh" "$DIST_DIR/$APP_NAME.app"
+  log "─── notarize.sh (app)"
+  "$SCRIPTS_DIR/notarize.sh" "$DIST_DIR/$APP_NAME.app"
+fi
 
 log "─── make-dmg.sh (DMG + imza + notarize)"
 "$SCRIPTS_DIR/make-dmg.sh"
