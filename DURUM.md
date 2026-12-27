@@ -1,10 +1,12 @@
 # Edgelark — Durum
 
-## 2026-12-28 — 0.1.0 yayınlandı
+## 2026-12-28 — 1.0.0 yayınlandı
 
+- İlk yayın 0.1.0 numarasıyla çıkmıştı; aynı gün 1.0.0 olarak yenilendi.
 - DMG GitHub Releases'ta, appcast `edgelark-site`'ta; README ve sitede indirme düğmesi var.
 - İmza ve notarization Xcode hesabıyla (`Scripts/build-notarized.sh`); yerel Developer ID ve uygulama parolası yok.
-- Sparkle özel anahtarı bu Mac'in keychain'inde; **yedeği alınmalı** (docs/RELEASE.md §3).
+- Sparkle özel anahtarı bu Mac'in keychain'inde; yerel yedeği
+  `~/Documents/Edgelark-yedek/`'te. Mac dışında kopya yok.
 - Sonraki sürüm: `MARKETING_VERSION` + CHANGELOG `[Unreleased]` → `DEVELOPMENT_TEAM=… make release`.
 - Gerçek Intel Mac'te denenmedi (Rosetta'da açılıyor).
 

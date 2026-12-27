@@ -25,7 +25,7 @@ DRY_RUN=1 make release
 
 ---
 
-> **Kısa yol (0.1.0 böyle çıktı):** Xcode › Settings › Accounts'ta oturum açıksa §1.3–§2 gerekmez.
+> **Kısa yol (1.0.0 böyle çıktı):** Xcode › Settings › Accounts'ta oturum açıksa §1.3–§2 gerekmez.
 > Yerel Developer ID yokken `release.sh`, `build-notarized.sh`'i kullanır: Xcode bulut sertifikasıyla
 > imzalar, Apple'a yükler ve onaylı uygulamayı geri alır.
 

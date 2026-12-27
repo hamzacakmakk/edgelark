@@ -8,7 +8,7 @@ and versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-28
+## [1.0.0] - 2026-12-28
 
 First public release.
 
@@ -23,3 +23,7 @@ First public release.
 - Clipboard: searchable copy history per project.
 - Command palette on ⌥Space, and a global shortcut for every module.
 - English and Turkish interface.
+
+## [0.1.0] - 2026-12-28
+
+Preview build with the same features as 1.0.0.
